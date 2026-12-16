@@ -22,8 +22,10 @@
 ```bash
 flutter pub get
 flutter test
-flutter build apk --release
+flutter build apk --debug
 ```
+`--release` 需要你自己的签名密钥：在 `android/key.properties` 里写 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`（这个文件不进仓库）。官方发布的安装包用作者的密钥签名，你自己打的包不能覆盖安装官方版，反过来也一样。
+
 阅读引擎是 [foliate-js](https://github.com/johnfactotum/foliate-js)，跑在 WebView 里；书笺对它的每处改动都登记在 `assets/reader/foliate/PATCHES.md`。
 
 ## 版权与协议

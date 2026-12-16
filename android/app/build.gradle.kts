@@ -1,7 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// 正式签名：密钥和密码在仓库外，路径写在 android/key.properties（不进仓库）。
+// 没有这个文件就不许打 release 包（下面 taskGraph 检查），不再悄悄退回调试签名。
+// 发给用户的包还要再过一遍 tools/sign-release.py，补上「调试密钥 → 正式密钥」的传承证明，旧版用户才能覆盖安装。
+val keyProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    // 按 UTF-8 读：密钥路径里有中文，Properties 默认的 ISO-8859-1 会读成乱码
+    if (f.exists()) f.reader(Charsets.UTF_8).use { load(it) }
 }
 
 android {
@@ -29,12 +40,30 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (!keyProps.isEmpty) {
+                storeFile = file(keyProps.getProperty("storeFile"))
+                storePassword = keyProps.getProperty("storePassword")
+                keyAlias = keyProps.getProperty("keyAlias")
+                keyPassword = keyProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    if (keyProps.isEmpty && allTasks.any { it.name.contains("Release") }) {
+        throw GradleException(
+            "没有 android/key.properties，不能打 release 包。正式密钥在仓库外，见 README「从源码构建」；" +
+                "自己编译可以用 flutter build apk --debug。"
+        )
     }
 }
 

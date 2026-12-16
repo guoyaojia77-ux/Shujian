@@ -24,8 +24,10 @@ Requires Flutter 3.50+ and the Android SDK.
 ```bash
 flutter pub get
 flutter test
-flutter build apk --release
+flutter build apk --debug
 ```
+`--release` needs your own signing key: put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in `android/key.properties` (never committed). Official releases are signed with the author's key, so your own build cannot update the official app, and vice versa.
+
 The reading engine is [foliate-js](https://github.com/johnfactotum/foliate-js) running in a WebView; every change Shujian makes to it is recorded in `assets/reader/foliate/PATCHES.md`.
 
 ## Copyright & license

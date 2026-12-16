@@ -24,8 +24,10 @@ Flutter 3.50 以上と Android SDK が必要です。
 ```bash
 flutter pub get
 flutter test
-flutter build apk --release
+flutter build apk --debug
 ```
+`--release` には自分の署名鍵が必要です：`android/key.properties` に `storeFile`、`storePassword`、`keyAlias`、`keyPassword` を書いてください（このファイルはコミットしません）。公式リリースは作者の鍵で署名されているため、自分でビルドしたものは公式版に上書きインストールできません（逆も同じ）。
+
 読書エンジンは WebView 上で動く [foliate-js](https://github.com/johnfactotum/foliate-js) です。書箋による変更はすべて `assets/reader/foliate/PATCHES.md` に記録しています。
 
 ## 著作権とライセンス
