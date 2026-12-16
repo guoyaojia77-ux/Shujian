@@ -1,0 +1,241 @@
+package com.shujian.shujian
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.OpenableColumns
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.ActionMode
+import android.view.KeyEvent
+import android.view.ViewGroup
+import android.webkit.WebView
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.View
+import android.widget.PopupMenu
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
+
+class MainActivity : FlutterActivity() {
+    // ── 外部导入（作者 12-14）：别的 App「用其他应用打开 / 分享」给书笺的文件 ──
+    // 先把 content:// 里的内容复制进缓存目录 intake/，再把本地路径交给 Dart 的导入器。
+    // Dart 还没准备好时先攒着（pending），Dart 端开始监听后调 takePending 取走。
+    private var intakeChannel: MethodChannel? = null
+
+    // ── 音量键翻页（作者 12-14）：只在阅读页打开开关时拦截，其余时候音量键照常调音量 ──
+    private var volumeChannel: MethodChannel? = null
+    private var volumeKeysEnabled = false
+    private var selectionChannel: MethodChannel? = null
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val code = event.keyCode
+        if (volumeKeysEnabled && (code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_UP)) {
+            // 按下那一下翻页；长按连发和抬起都吞掉，不让系统弹音量条
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                volumeChannel?.invokeMethod("turn", if (code == KeyEvent.KEYCODE_VOLUME_DOWN) 1 else -1)
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+    private val pending = mutableListOf<String>()
+    private var dartListening = false
+    private val main = Handler(Looper.getMainLooper())
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) receive(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        receive(intent)
+    }
+
+    private fun urisOf(intent: Intent?): List<Uri> {
+        if (intent == null) return emptyList()
+        return when (intent.action) {
+            Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+            Intent.ACTION_SEND -> listOfNotNull(
+                @Suppress("DEPRECATION") intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            )
+            Intent.ACTION_SEND_MULTIPLE ->
+                @Suppress("DEPRECATION") (intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM) ?: arrayListOf())
+            else -> emptyList()
+        }
+    }
+
+    private fun displayName(uri: Uri): String {
+        if (uri.scheme == "content") {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0)?.let { if (it.isNotBlank()) return it }
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "未命名文件"
+    }
+
+    private fun receive(intent: Intent?) {
+        val uris = urisOf(intent)
+        if (uris.isEmpty()) return
+        Thread {
+            val paths = mutableListOf<String>()
+            val errors = mutableListOf<String>()
+            val dir = File(cacheDir, "intake/${System.currentTimeMillis()}").apply { mkdirs() }
+            for (uri in uris) {
+                try {
+                    // 文件名里的路径分隔符换掉，防止写出目录
+                    val name = displayName(uri).replace('/', '_').replace('\\', '_')
+                    val out = File(dir, name)
+                    val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("打不开 $uri")
+                    input.use { i -> out.outputStream().use { o -> i.copyTo(o) } }
+                    paths.add(out.absolutePath)
+                } catch (e: Exception) {
+                    errors.add("${e.javaClass.simpleName}: ${e.message}")
+                }
+            }
+            main.post { deliver(paths, errors) }
+        }.start()
+    }
+
+    private fun deliver(paths: List<String>, errors: List<String>) {
+        val ch = intakeChannel
+        if (dartListening && ch != null) {
+            if (paths.isNotEmpty()) ch.invokeMethod("incoming", paths)
+            for (e in errors) ch.invokeMethod("failed", e)
+        } else {
+            pending.addAll(paths)
+            pendingErrors.addAll(errors)
+        }
+    }
+    private val pendingErrors = mutableListOf<String>()
+
+    /**
+     * 阅读页选字时，WebView 会起系统浮动工具条（复制/分享/全选/网页搜索），它是独立窗口，
+     * 会盖住我们自己的「高亮标记 | 添加笔记 | 拷贝 | 搜索」菜单（照 Apple Books）。
+     * 这里把浮动 ActionMode 换成一个不显示任何东西的空壳：
+     * 不能返回 null —— Chromium 拿到 null 会当作失败并清掉选区；返回空壳后选区保留，
+     * 选字菜单完全由 Flutter 画。Flutter 自己的输入框不用 ActionMode，不受影响。
+     */
+    override fun onWindowStartingActionMode(callback: ActionMode.Callback, type: Int): ActionMode? {
+        if (type != ActionMode.TYPE_FLOATING) return super.onWindowStartingActionMode(callback, type)
+        // Chromium 新建浮动工具条 = 选区稳定（长按松手、拖把手结束）。拖把手时 Flutter 和网页都收不到触点，
+        // 只有这里知道拖完了；通知 Dart 让引擎此刻再把越出当前页的选区夹回（拖动途中改选区会让把手消失）
+        selectionChannel?.invokeMethod("settled", null)
+        return SilentActionMode(this, callback) { selectionChannel?.invokeMethod("dragging", null) }
+    }
+
+    private class SilentActionMode(
+        activity: FlutterActivity,
+        private val callback: ActionMode.Callback,
+        private val onDragStart: () -> Unit,
+    ) : ActionMode() {
+        private val anchor = View(activity)
+        private val menu: Menu = PopupMenu(activity, anchor).menu
+        private var finished = false
+        override fun setTitle(title: CharSequence?) {}
+        override fun setTitle(resId: Int) {}
+        override fun setSubtitle(subtitle: CharSequence?) {}
+        override fun setSubtitle(resId: Int) {}
+        override fun setCustomView(view: View?) {}
+        override fun invalidate() {}
+        // Chromium 开始拖把手时调 hide(正数) 把工具条藏起来（拖得久会再调）；拖完新建一个工具条（见上面 settled）
+        override fun hide(duration: Long) { if (duration > 0) onDragStart() }
+        override fun finish() {
+            if (finished) return
+            finished = true
+            // 让 WebView 知道工具条已收起，它才会复位自己的状态
+            callback.onDestroyActionMode(this)
+        }
+        // 必须报自己是浮动类型：否则 Chromium 当它是普通工具条，拖把手开始 / 结束时不走 hide / 重建流程
+        override fun getType(): Int = ActionMode.TYPE_FLOATING
+        override fun getMenu(): Menu = menu
+        override fun getTitle(): CharSequence? = null
+        override fun getSubtitle(): CharSequence? = null
+        override fun getCustomView(): View? = null
+        override fun getMenuInflater(): MenuInflater = MenuInflater(anchor.context)
+    }
+
+    /** 找到正在显示的阅读页 WebView（平台视图挂在 Flutter 的视图树里）。 */
+    private fun findWebView(v: View): WebView? {
+        if (v is WebView && v.isShown) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) findWebView(v.getChildAt(i))?.let { return it }
+        return null
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        volumeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/volume_keys").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method != "setEnabled") return@setMethodCallHandler result.notImplemented()
+                volumeKeysEnabled = call.arguments as? Boolean ?: false
+                result.success(null)
+            }
+        }
+        selectionChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/selection")
+        intakeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/intake").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method != "takePending") return@setMethodCallHandler result.notImplemented()
+                dartListening = true
+                result.success(mapOf("paths" to pending.toList(), "errors" to pendingErrors.toList()))
+                pending.clear()
+                pendingErrors.clear()
+            }
+        }
+        // 仿真翻页：把当前书页拍成快照交给 Flutter 去卷。只拍 WebView 本身，不含 Flutter 叠在上面的东西，
+        // 所以翻页动画盖住页面时也能拍到底下换好的新页。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/snapshot").setMethodCallHandler { call, result ->
+            if (call.method != "capture") return@setMethodCallHandler result.notImplemented()
+            val scale = (call.argument<Double>("scale") ?: 0.6).toFloat()
+            val web = findWebView(window.decorView)
+            if (web == null || web.width == 0 || web.height == 0) {
+                result.error("no_webview", "没有找到正在显示的阅读页 WebView", null)
+                return@setMethodCallHandler
+            }
+            try {
+                val w = (web.width * scale).toInt().coerceAtLeast(1)
+                val h = (web.height * scale).toInt().coerceAtLeast(1)
+                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bmp)
+                canvas.scale(scale, scale)
+                web.draw(canvas)
+                val buf = ByteBuffer.allocate(bmp.byteCount)
+                bmp.copyPixelsToBuffer(buf) // ARGB_8888 在内存里按 RGBA 字节排列
+                bmp.recycle()
+                result.success(mapOf("width" to w, "height" to h, "pixels" to buf.array()))
+            } catch (e: Exception) {
+                result.error("capture_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+            }
+        }
+        // TXT 导入：GB18030 等编码交给 java.nio.charset 解码（Dart 只有 UTF-8 / Latin-1）
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/charset").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "decode" -> {
+                    val bytes = call.argument<ByteArray>("bytes")
+                    val name = call.argument<String>("charset")
+                    if (bytes == null || name == null) {
+                        result.error("bad_args", "缺少 bytes 或 charset", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        // 遇到非法字节直接报错，不静默替换成问号（报真话）
+                        val decoder = Charset.forName(name).newDecoder()
+                            .onMalformedInput(CodingErrorAction.REPORT)
+                            .onUnmappableCharacter(CodingErrorAction.REPORT)
+                        result.success(decoder.decode(ByteBuffer.wrap(bytes)).toString())
+                    } catch (e: Exception) {
+                        result.error("decode_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+}

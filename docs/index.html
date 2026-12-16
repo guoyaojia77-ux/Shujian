@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>书笺 · 划下的每一句，都会变成便签</title>
+<meta name="description" content="书笺：安卓本地阅读器加便签。每划一条线，便签页就多一条书摘便签，点一下回到原文。开源、免费、无账号、无联网。">
+<meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16130f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c23f2a'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='serif'%3E笺%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f6f1e7; --paper2:#efe7d8; --ink:#231d16; --ink2:#5d5348; --ink3:#9a8f82;
+  --cinnabar:#c23f2a; --hl:#f7d154; --hl-g:#8fd19e; --hl-b:#8ec5f2; --hl-p:#f4a3c0;
+  --glass:rgba(255,252,246,.62); --line:rgba(35,29,22,.09); --shadow:0 30px 60px -28px rgba(60,40,20,.35);
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","Noto Serif JP","Hiragino Mincho ProN",serif;
+  --sans:-apple-system,"PingFang SC","Hiragino Sans","Noto Sans SC","Noto Sans JP","Microsoft YaHei",sans-serif;
+  --spring:cubic-bezier(.2,1.3,.35,1); --fluid:cubic-bezier(.25,.8,.25,1);
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#16130f; --paper2:#1f1a15; --ink:#efe6d8; --ink2:#b9ad9d; --ink3:#7e7365;
+  --cinnabar:#e05d49; --glass:rgba(40,33,26,.6); --line:rgba(239,230,216,.1); --shadow:0 30px 60px -28px rgba(0,0,0,.7);
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+.bg{position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;
+  background:radial-gradient(40vmax 40vmax at 15% 10%,color-mix(in srgb,var(--cinnabar) 18%,transparent),transparent 70%),
+             radial-gradient(45vmax 45vmax at 90% 30%,color-mix(in srgb,var(--hl) 22%,transparent),transparent 70%),
+             radial-gradient(40vmax 40vmax at 50% 100%,color-mix(in srgb,var(--hl-b) 16%,transparent),transparent 70%);
+  animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(3vmax,-2vmax,0) scale(1.05)}}
+
+/* 顶栏：玻璃胶囊 */
+.nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10;display:flex;gap:6px;align-items:center;
+  padding:6px 6px 6px 16px;border-radius:999px;background:var(--glass);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);
+  border:1px solid var(--line);box-shadow:0 8px 30px -12px rgba(0,0,0,.25);white-space:nowrap}
+.brand{font-family:var(--serif);font-weight:600;font-size:17px;display:flex;align-items:center;gap:8px;margin-right:6px;text-decoration:none}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--cinnabar);display:inline-block;box-shadow:0 0 0 4px color-mix(in srgb,var(--cinnabar) 20%,transparent)}
+.langs{display:flex;position:relative;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:999px;padding:3px}
+.langs button{position:relative;z-index:1;border:0;background:none;font:500 13px var(--sans);color:var(--ink2);padding:6px 12px;border-radius:999px;cursor:pointer;transition:color .3s}
+.langs button[aria-pressed=true]{color:var(--ink)}
+.langs .pill{position:absolute;top:3px;bottom:3px;border-radius:999px;background:var(--paper);box-shadow:0 2px 8px rgba(0,0,0,.12);transition:left .5s var(--spring),width .5s var(--spring)}
+.gh{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;text-decoration:none}
+.gh:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+
+main{max-width:1120px;margin:0 auto;padding:0 24px}
+section{padding:110px 0 40px}
+.hero{min-height:100svh;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding-top:110px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2);padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px)}
+h1{text-wrap:balance;font-family:var(--serif);font-weight:600;font-size:clamp(40px,6.2vw,72px);line-height:1.12;letter-spacing:-.01em;margin:22px 0 18px}
+h1 mark{white-space:nowrap;background:linear-gradient(transparent 58%,color-mix(in srgb,var(--hl) 75%,transparent) 58%);color:inherit;padding:0 .05em;
+  background-size:0 100%;background-repeat:no-repeat;animation:sweep 1.2s .5s var(--fluid) forwards}
+@keyframes sweep{to{background-size:100% 100%}}
+.lead{font-size:clamp(16px,1.6vw,19px);color:var(--ink2);max-width:34em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:18px;font-weight:600;text-decoration:none;
+  transition:transform .35s var(--spring),box-shadow .35s;will-change:transform}
+.btn:active{transform:scale(.95)}
+.btn.primary{background:var(--cinnabar);color:#fff;box-shadow:0 14px 30px -12px color-mix(in srgb,var(--cinnabar) 80%,transparent)}
+.btn.primary:hover{transform:translateY(-2px)}
+.btn.ghost{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px)}
+.fine{font-size:13px;color:var(--ink3);margin-top:14px}
+
+/* 手机示意 */
+.stage{position:relative;height:640px;perspective:1400px;text-align:left}
+.phone{position:absolute;width:290px;height:600px;border-radius:44px;background:var(--paper2);border:9px solid #1b1714;box-shadow:var(--shadow);overflow:hidden;
+  transition:transform 1s var(--fluid)}
+.phone .notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:84px;height:22px;border-radius:12px;background:#1b1714;z-index:3}
+.p1{left:0;top:10px;transform:rotateY(10deg) rotateZ(-3deg)}
+.p2{right:0;top:40px;transform:rotateY(-12deg) rotateZ(3deg)}
+.stage:hover .p1{transform:rotateY(4deg) rotateZ(-1deg) translateX(-8px)}
+.stage:hover .p2{transform:rotateY(-4deg) rotateZ(1deg) translateX(8px)}
+.page{position:absolute;inset:0;padding:58px 24px 20px;background:#fbf7ee;color:#2a241c;font-family:var(--serif)}
+@media (prefers-color-scheme:dark){.page{background:#201b16;color:#e7dccb}}
+.page h4{font-size:12px;color:#9a8f82;font-weight:400;text-align:center;margin-bottom:18px;font-family:var(--sans)}
+.page p{font-size:15.5px;line-height:2;text-indent:2em;margin-bottom:6px}
+.page .hl{background:linear-gradient(transparent 15%,color-mix(in srgb,var(--hl) 70%,transparent) 15%,color-mix(in srgb,var(--hl) 70%,transparent) 90%,transparent 90%);
+  background-size:0 100%;background-repeat:no-repeat;animation:sweep 1.4s 1.4s var(--fluid) forwards}
+.chips{position:absolute;left:50%;transform:translateX(-50%) scale(.9);top:50px;display:flex;gap:8px;padding:8px 10px;border-radius:999px;
+  background:rgba(30,26,22,.82);backdrop-filter:blur(14px);opacity:0;animation:pop .6s 2.8s var(--spring) forwards}
+.chips b{width:18px;height:18px;border-radius:50%;display:block}
+@keyframes pop{to{opacity:1;transform:translateX(-50%) scale(1)}}
+.notes{position:absolute;inset:0;padding:52px 16px 16px;background:var(--paper);font-family:var(--sans)}
+.notes h5{font-family:var(--serif);font-size:28px;font-weight:600;margin:8px 4px 2px}
+.notes small{color:var(--ink3);font-size:12px;margin-left:4px}
+.card{margin-top:12px;padding:14px 14px 12px 18px;border-radius:18px;background:var(--glass);border:1px solid var(--line);position:relative;
+  box-shadow:0 10px 24px -18px rgba(0,0,0,.4);opacity:0;transform:translateY(14px);animation:rise .8s var(--spring) forwards}
+.card::before{content:"";position:absolute;left:8px;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--hl)}
+.card.g::before{background:var(--hl-g)} .card.b::before{background:var(--hl-b)}
+.card q{font-family:var(--serif);font-size:14px;display:block;quotes:none}
+.card span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--ink2);margin-top:6px}
+.card em{font-style:normal;font-size:11px;color:var(--cinnabar);margin-top:6px;display:block}
+.card:nth-of-type(1){animation-delay:3.2s}.card:nth-of-type(2){animation-delay:3.4s}.card:nth-of-type(3){animation-delay:3.6s}
+@keyframes rise{to{opacity:1;transform:none}}
+.tabbar{position:absolute;left:14px;right:14px;bottom:14px;height:52px;border-radius:999px;background:var(--glass);backdrop-filter:blur(18px);
+  border:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--ink3)}
+.tabbar .on{color:var(--cinnabar);font-weight:600}
+.caption{position:absolute;bottom:-28px;left:0;right:0;text-align:center;font-size:12px;color:var(--ink3)}
+
+/* 流程 */
+.h2{font-family:var(--serif);font-size:clamp(28px,3.6vw,42px);font-weight:600;line-height:1.25;margin-bottom:12px}
+.sub{color:var(--ink2);max-width:40em}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:42px;counter-reset:s}
+.step{padding:26px;border-radius:26px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);position:relative;counter-increment:s;
+  transition:transform .5s var(--spring)}
+.step:hover{transform:translateY(-6px)}
+.step::before{content:counter(s,cjk-ideographic);font-family:var(--serif);font-size:46px;color:var(--cinnabar);opacity:.85;line-height:1;display:block;margin-bottom:14px}
+:lang(en) .step::before,:lang(ja) .step::before{content:"0" counter(s)}
+.step h3{font-size:19px;margin-bottom:6px}
+.step p{color:var(--ink2);font-size:15px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:40px}
+.feat{padding:22px;border-radius:22px;border:1px solid var(--line);background:color-mix(in srgb,var(--paper2) 60%,transparent);transition:background .4s,transform .5s var(--spring)}
+.feat:hover{background:var(--glass);transform:scale(1.02)}
+.feat .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;margin-bottom:12px;font-size:19px;background:color-mix(in srgb,var(--cinnabar) 12%,transparent);color:var(--cinnabar)}
+.feat h3{font-size:16.5px;margin-bottom:4px}
+.feat p{font-size:14.5px;color:var(--ink2)}
+.formats{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.formats span{font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--glass)}
+
+.promise{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:36px}
+.promise div{padding:20px;border-radius:20px;text-align:center;border:1px dashed color-mix(in srgb,var(--ink) 18%,transparent)}
+.promise b{display:block;font-family:var(--serif);font-size:22px;margin-bottom:4px}
+.promise small{color:var(--ink2);font-size:13.5px}
+
+.dl{margin:60px 0 30px;padding:46px;border-radius:34px;text-align:center;background:linear-gradient(135deg,color-mix(in srgb,var(--cinnabar) 92%,#000),var(--cinnabar));color:#fff;position:relative;overflow:hidden}
+.dl::after{content:"笺";position:absolute;right:-20px;bottom:-70px;font:600 260px var(--serif);opacity:.1}
+.dl .h2{color:#fff}
+.dl p{opacity:.9}
+.dl .btn{background:#fff;color:var(--cinnabar);margin-top:22px}
+footer{padding:30px 24px 60px;text-align:center;color:var(--ink3);font-size:13px}
+footer a{text-decoration:underline;text-underline-offset:3px}
+
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s var(--fluid),transform .9s var(--fluid)}
+.reveal.in{opacity:1;transform:none}
+[data-lang-fade]{transition:opacity .25s}
+body.switching [data-i18n]{opacity:.15}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;text-align:center;padding-top:120px}
+  .lead{margin:0 auto}.cta{justify-content:center}
+  .stage{height:600px;width:100%;max-width:460px;margin:0 auto 40px}
+  .p1{left:0;top:0;transform:rotateZ(-3deg) scale(.86);transform-origin:top left}
+  .p2{right:0;top:60px;transform:rotateZ(3deg) scale(.86);transform-origin:top right;z-index:2}
+  .stage:hover .p1,.stage:hover .p2{transform:none}
+  .flow,.promise{grid-template-columns:1fr 1fr}
+  .brand span{display:none}
+}
+@media (max-width:560px){.flow,.promise{grid-template-columns:1fr}.dl{padding:34px 20px}.langs button{padding:6px 9px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}
+  .card,.chips{opacity:1;transform:none}.reveal{opacity:1;transform:none}h1 mark,.page .hl{background-size:100% 100%}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<nav class="nav" aria-label="site">
+  <a class="brand" href="#top"><i></i><span data-i18n="name">书笺</span></a>
+  <div class="langs" role="group" aria-label="Language">
+    <span class="pill"></span>
+    <button data-set-lang="zh-CN">中文</button>
+    <button data-set-lang="en">EN</button>
+    <button data-set-lang="ja">日本語</button>
+  </div>
+  <a class="gh" href="https://github.com/guoyaojia77-ux/Shujian" aria-label="GitHub" title="GitHub">
+    <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+  </a>
+</nav>
+
+<main id="top">
+  <section class="hero">
+    <div>
+      <span class="eyebrow"><span data-i18n="eyebrow">安卓 · 开源免费 · 本地阅读器 + 便签</span></span>
+      <h1 data-i18n-html="title">划下的每一句，<br>都会变成<mark>一条便签</mark>。</h1>
+      <p class="lead" data-i18n="lead">书笺把读书和记笔记接成一条线：读到哪里划到哪里，便签页里就按书名多一条书摘。上面是原文，下面写你的想法，点一下小字就回到书里那一页。</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/guoyaojia77-ux/Shujian/releases/latest">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
+          <span data-i18n="download">下载安卓安装包</span></a>
+        <a class="btn ghost" href="https://github.com/guoyaojia77-ux/Shujian"><span data-i18n="source">查看源码</span></a>
+      </div>
+      <p class="fine" data-i18n="fine">Android 7.0 以上 · 无账号、不联网、不收集任何数据</p>
+    </div>
+
+    <div class="stage" aria-hidden="true">
+      <div class="phone p1"><div class="notch"></div>
+        <div class="page">
+          <h4 data-i18n="bookTitle">论语 · 学而第一</h4>
+          <p><span class="hl">学而时习之，不亦说乎？</span>有朋自远方来，不亦乐乎？人不知而不愠，不亦君子乎？</p>
+          <p>有子曰：「其为人也孝弟，而好犯上者，鲜矣；不好犯上，而好作乱者，未之有也。」</p>
+          <p>曾子曰：「吾日三省吾身：为人谋而不忠乎？与朋友交而不信乎？传不习乎？」</p>
+          <div class="chips"><b style="background:var(--hl)"></b><b style="background:var(--hl-g)"></b><b style="background:var(--hl-b)"></b><b style="background:var(--hl-p)"></b><b style="background:#c3a6f0"></b></div>
+        </div>
+      </div>
+      <div class="phone p2"><div class="notch"></div>
+        <div class="notes">
+          <h5 data-i18n="notesTitle">便签</h5><small data-i18n="notesCount">论语 · 3 条书摘</small>
+          <div class="card"><q>学而时习之，不亦说乎？</q><span data-i18n="note1">学过的东西隔几天再翻一遍，才是真的学会。</span><em data-i18n="back">回到原文 · 学而第一 · 2%</em></div>
+          <div class="card g"><q>吾日三省吾身</q><span data-i18n="note2">睡前三问，写进日记。</span><em data-i18n="back2">回到原文 · 学而第一 · 3%</em></div>
+          <div class="card b"><q>温故而知新，可以为师矣。</q><span data-i18n="note3">复习不是重复，是重新理解。</span><em data-i18n="back3">回到原文 · 为政第二 · 6%</em></div>
+          <div class="tabbar"><span data-i18n="tabRead">阅读</span><span data-i18n="tabLib">书库</span><span class="on" data-i18n="tabNotes">便签</span><span data-i18n="tabSearch">搜索</span></div>
+        </div>
+      </div>
+      <div class="caption" data-i18n="caption">示意图（界面按 App 设计重绘，书文为公版《论语》）</div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2 class="h2" data-i18n="howTitle">高亮，就是便签</h2>
+    <p class="sub" data-i18n="howSub">很多人划完线就再也没打开过。书笺让划线自己找到你。</p>
+    <div class="flow">
+      <div class="step"><h3 data-i18n="s1t">读到好句子，划一下</h3><p data-i18n="s1p">长按选字，五种颜色加下划线。开着「选中即高亮」，松手就划好。</p></div>
+      <div class="step"><h3 data-i18n="s2t">便签页自动多一条</h3><p data-i18n="s2p">按书名归类，上面是原文，下面是一整块你自己的笔记，可以随时接着写。</p></div>
+      <div class="step"><h3 data-i18n="s3t">点小字，回到原文</h3><p data-i18n="s3p">每条书摘都记着章节和位置，一点就跳回书里那一处，前后文都在。</p></div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2 class="h2" data-i18n="featTitle">一个好用的阅读器，本来就该有的</h2>
+    <div class="grid">
+      <div class="feat"><div class="ic">❦</div><h3 data-i18n="f1t">四种翻页</h3><p data-i18n="f1p">仿真卷页、左右平滑、淡入淡出、上下滚动；松手只会翻过去或回原样，不会停在半路。</p></div>
+      <div class="feat"><div class="ic">◐</div><h3 data-i18n="f2t">深浅色与主题</h3><p data-i18n="f2p">纸色主题卡、自定义主题，字号拖动时书页实时预览。</p></div>
+      <div class="feat"><div class="ic">文</div><h3 data-i18n="f3t">好看的中文字体</h3><p data-i18n="f3p">可下载霞鹜文楷、新致宋、新晰黑、朱雀仿宋，从字体作者官方地址直接获取。</p></div>
+      <div class="feat"><div class="ic">☰</div><h3 data-i18n="f4t">目录、书签、逐行导读</h3><p data-i18n="f4p">几千章的目录也能快速拖动；逐行导读帮你一行一行读下去；音量键翻页。</p></div>
+      <div class="feat"><div class="ic">▦</div><h3 data-i18n="f5t">书架两种摆法</h3><p data-i18n="f5p">手风琴或平铺；长按多选，一次移到书架。也能从别的 App「用书笺打开」。</p></div>
+      <div class="feat"><div class="ic">✎</div><h3 data-i18n="f6t">真正的便签本</h3><p data-i18n="f6p">普通便签、笔记库、标题与富文本、撤回与重做；删除都能撤销。</p></div>
+    </div>
+    <div class="formats"><span>EPUB</span><span>PDF</span><span>TXT</span><span>MOBI</span><span>AZW3</span><span>FB2</span><span>CBZ</span></div>
+  </section>
+
+  <section class="reveal">
+    <h2 class="h2" data-i18n="privTitle">你的书和笔记，只在你的手机里</h2>
+    <div class="promise">
+      <div><b data-i18n="p1b">无账号</b><small data-i18n="p1s">打开就用</small></div>
+      <div><b data-i18n="p2b">不联网</b><small data-i18n="p2s">只有下载字体时才会</small></div>
+      <div><b data-i18n="p3b">不收集</b><small data-i18n="p3s">没有统计、没有广告</small></div>
+      <div><b data-i18n="p4b">开源</b><small data-i18n="p4s">MIT 协议，代码都在</small></div>
+    </div>
+  </section>
+
+  <section class="dl reveal" id="download">
+    <h2 class="h2" data-i18n="dlTitle">开始用书笺读书</h2>
+    <p data-i18n="dlSub">免费下载安卓安装包。不支持有版权加密（DRM）的书。</p>
+    <a class="btn" href="https://github.com/guoyaojia77-ux/Shujian/releases/latest" data-i18n="download">下载安卓安装包</a>
+  </section>
+</main>
+
+<footer>
+  <p data-i18n-html="footer">© 2026 小郭奉孝 · 以 <a href="https://github.com/guoyaojia77-ux/Shujian/blob/main/LICENSE">MIT 协议</a>开源 · 阅读引擎基于 <a href="https://github.com/johnfactotum/foliate-js">foliate-js</a>（<a href="https://github.com/guoyaojia77-ux/Shujian/blob/main/THIRD_PARTY_NOTICES.md">第三方声明</a>）</p>
+</footer>
+
+<script>
+const I18N = {
+  "en": {
+    name:"Shujian", eyebrow:"Android · Free & open source · Local reader + notes",
+    title:"Every line you highlight<br>becomes <mark>a note</mark>.",
+    lead:"Shujian ties reading and note-taking into one thread. Highlight as you read, and the Notes tab gains a quote card filed under the book: the original passage on top, your thoughts below. Tap the small link to jump straight back to that page.",
+    download:"Download for Android", source:"View source", fine:"Android 7.0+ · No account, no network, no data collection",
+    bookTitle:"The Analects · Book I", notesTitle:"Notes", notesCount:"The Analects · 3 quotes",
+    note1:"Revisit what you learned a few days later — that's when it sticks.", note2:"Three questions before bed, into the journal.", note3:"Review isn't repetition; it's understanding anew.",
+    back:"Back to text · Book I · 2%", back2:"Back to text · Book I · 3%", back3:"Back to text · Book II · 6%",
+    tabRead:"Read", tabLib:"Library", tabNotes:"Notes", tabSearch:"Search",
+    caption:"Illustration (UI redrawn from the app design; text from the public-domain Analects)",
+    howTitle:"A highlight is a note", howSub:"Most highlights are never opened again. Shujian makes them come to you.",
+    s1t:"Highlight a good line", s1p:"Long-press to select. Five colors plus underline. With “highlight on select”, lifting your finger is enough.",
+    s2t:"A note appears on its own", s2p:"Filed by book: the passage on top, a whole block of your own notes below, ready to continue anytime.",
+    s3t:"Tap to go back", s3p:"Every quote remembers its chapter and position. One tap returns you to the exact spot, context intact.",
+    featTitle:"Everything a good reader should have",
+    f1t:"Four ways to turn pages", f1p:"Page curl, slide, fade and scroll. Let go and the page either turns or settles back — never stuck halfway.",
+    f2t:"Light, dark and themes", f2p:"Paper-tone theme cards, custom themes, and live preview while you drag the font size.",
+    f3t:"Beautiful CJK fonts", f3p:"Optional LXGW WenKai, Neo ZhiSong, Neo XiHei and Zhuque Fangsong, fetched from their authors' official releases.",
+    f4t:"Contents, bookmarks, line guide", f4p:"Scrub through thousands of chapters; a line guide to read line by line; turn pages with the volume keys.",
+    f5t:"Two shelf layouts", f5p:"Accordion or grid. Long-press to multi-select and move to a shelf at once. Open books from other apps.",
+    f6t:"A real notebook", f6p:"Plain notes, notebooks, titles and rich text, undo and redo — and every delete can be undone.",
+    privTitle:"Your books and notes stay on your phone",
+    p1b:"No account", p1s:"Open and read", p2b:"Offline", p2s:"Only when you download a font", p3b:"No tracking", p3s:"No analytics, no ads", p4b:"Open source", p4s:"MIT licensed",
+    dlTitle:"Start reading with Shujian", dlSub:"Free Android APK. DRM-protected books are not supported.",
+    footer:"© 2026 小郭奉孝 (Xiao Guo Fengxiao) · Open source under the <a href=\"https://github.com/guoyaojia77-ux/Shujian/blob/main/LICENSE\">MIT License</a> · Reading engine based on <a href=\"https://github.com/johnfactotum/foliate-js\">foliate-js</a> (<a href=\"https://github.com/guoyaojia77-ux/Shujian/blob/main/THIRD_PARTY_NOTICES.md\">third-party notices</a>)",
+    _title:"Shujian · Every line you highlight becomes a note"
+  },
+  "ja": {
+    name:"書箋", eyebrow:"Android · 無料・オープンソース · ローカルリーダー＋メモ",
+    title:"引いた線が、<br>そのまま<mark>メモ</mark>になる。",
+    lead:"書箋は読書とメモを一本の線でつなぎます。読みながらハイライトすると、メモ画面に本ごとの抜き書きが増えます。上に原文、下にあなたの考え。小さなリンクをタップすれば、本のその場所へ戻れます。",
+    download:"Android 版をダウンロード", source:"ソースを見る", fine:"Android 7.0 以上 · アカウント不要・通信なし・データ収集なし",
+    bookTitle:"論語 · 学而第一", notesTitle:"メモ", notesCount:"論語 · 抜き書き 3 件",
+    note1:"数日後に読み返してこそ、本当に身につく。", note2:"寝る前の三つの問い、日記へ。", note3:"復習は繰り返しではなく、読み直し。",
+    back:"原文へ戻る · 学而第一 · 2%", back2:"原文へ戻る · 学而第一 · 3%", back3:"原文へ戻る · 為政第二 · 6%",
+    tabRead:"読む", tabLib:"本棚", tabNotes:"メモ", tabSearch:"検索",
+    caption:"イメージ図（アプリのデザインを再描画、本文はパブリックドメインの『論語』）",
+    howTitle:"ハイライトは、メモ", howSub:"引いた線は、たいてい二度と開かれません。書箋では線のほうからやって来ます。",
+    s1t:"いい一文に線を引く", s1p:"長押しで選択、5 色と下線。「選択したらハイライト」をオンにすれば、指を離すだけ。",
+    s2t:"メモが自動で増える", s2p:"本ごとに整理。上に原文、下にあなたのメモ。いつでも書き足せます。",
+    s3t:"タップで原文へ", s3p:"抜き書きは章と位置を覚えています。ワンタップで本のその場所へ。",
+    featTitle:"よいリーダーに、あって当然のもの",
+    f1t:"4 種類のページめくり", f1p:"本物のようなめくり、スライド、フェード、スクロール。指を離せば、めくるか戻るか。途中で止まりません。",
+    f2t:"ライト・ダークとテーマ", f2p:"紙色のテーマカード、カスタムテーマ。文字サイズはドラッグ中にそのままプレビュー。",
+    f3t:"美しい中文フォント", f3p:"霞鹜文楷・新致宋・新晰黒・朱雀仿宋を作者の公式配布から直接ダウンロード。",
+    f4t:"目次・しおり・行ガイド", f4p:"数千章の目次も素早くスクロール。一行ずつ読める行ガイド。音量キーでページめくり。",
+    f5t:"2 種類の本棚", f5p:"アコーディオンとグリッド。長押しで複数選択してまとめて移動。他のアプリから「書箋で開く」。",
+    f6t:"ちゃんとしたメモ帳", f6p:"メモ、ノートブック、見出しとリッチテキスト、元に戻す・やり直し。削除も取り消せます。",
+    privTitle:"本もメモも、あなたのスマホの中だけに",
+    p1b:"アカウント不要", p1s:"開いてすぐ読める", p2b:"通信しない", p2s:"フォントのダウンロード時のみ", p3b:"収集しない", p3s:"解析も広告もなし", p4b:"オープンソース", p4s:"MIT ライセンス",
+    dlTitle:"書箋で読みはじめよう", dlSub:"Android 版 APK を無料でダウンロード。DRM 付きの本には対応していません。",
+    footer:"© 2026 小郭奉孝 · <a href=\"https://github.com/guoyaojia77-ux/Shujian/blob/main/LICENSE\">MIT ライセンス</a>で公開 · 読書エンジンは <a href=\"https://github.com/johnfactotum/foliate-js\">foliate-js</a> をベースにしています（<a href=\"https://github.com/guoyaojia77-ux/Shujian/blob/main/THIRD_PARTY_NOTICES.md\">サードパーティ表記</a>）",
+    _title:"書箋 · 引いた線が、そのままメモになる"
+  }
+};
+// 中文原文从页面里取，切回中文时还原
+const zh = {}; document.querySelectorAll('[data-i18n]').forEach(e=>zh[e.dataset.i18n]=e.textContent);
+document.querySelectorAll('[data-i18n-html]').forEach(e=>zh[e.dataset.i18nHtml]=e.innerHTML);
+zh._title = document.title; I18N["zh-CN"] = zh;
+
+const pill = document.querySelector('.langs .pill');
+function movePill(btn){ pill.style.left = btn.offsetLeft+'px'; pill.style.width = btn.offsetWidth+'px'; }
+function apply(lang, animate){
+  const d = I18N[lang] || zh;
+  const run = () => {
+    document.querySelectorAll('[data-i18n]').forEach(e=>{ if(d[e.dataset.i18n]!=null) e.textContent = d[e.dataset.i18n]; });
+    document.querySelectorAll('[data-i18n-html]').forEach(e=>{ if(d[e.dataset.i18nHtml]!=null) e.innerHTML = d[e.dataset.i18nHtml]; });
+    document.documentElement.lang = lang; document.title = d._title;
+    document.body.classList.remove('switching');
+  };
+  document.querySelectorAll('[data-set-lang]').forEach(b=>{ const on=b.dataset.setLang===lang; b.setAttribute('aria-pressed',on); if(on) movePill(b); });
+  if (animate){ document.body.classList.add('switching'); setTimeout(run, 180); } else run();
+  try{ localStorage.setItem('shujian-lang', lang); }catch(e){}
+}
+function initial(){
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q && (I18N[q])) return q;
+  try{ const s = localStorage.getItem('shujian-lang'); if (s && I18N[s]) return s; }catch(e){}
+  const n = (navigator.language||'zh').toLowerCase();
+  return n.startsWith('zh') ? 'zh-CN' : n.startsWith('ja') ? 'ja' : 'en';
+}
+document.querySelectorAll('[data-set-lang]').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.setLang,true)));
+document.querySelectorAll('[data-i18n]').forEach(e=>e.setAttribute('data-lang-fade',''));
+apply(initial(), false);
+addEventListener('resize', ()=>movePill(document.querySelector('[aria-pressed=true]')));
+
+const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} }),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(e=>io.observe(e));
+</script>
+</body>
+</html>

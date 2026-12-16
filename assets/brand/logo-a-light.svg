@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="书笺标志 方案A 浅色版（纯白底：作者 12-14 定，米白作图标显脏）">
+  <rect width="128" height="128" rx="30" fill="#FFFFFF"/>
+  <circle cx="64" cy="21" r="3.6" stroke="#1D1D1F" stroke-width="3.4"/>
+  <path d="M46 49.5 C46 33 53.5 25.5 64 25.5 C74.5 25.5 82 33 82 49.5" stroke="#1D1D1F" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42.5 50 Q64 55.8 85.5 50" stroke="#1D1D1F" stroke-opacity="0.38" stroke-width="3.6" stroke-linecap="round"/>
+  <circle cx="64" cy="54.8" r="3" fill="#1D1D1F"/>
+  <path d="M64 57.6 Q64.5 63.2 67 67" stroke="#1D1D1F" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+  <path d="M62.6 66 L72.2 64.8 Q75.1 76 77.2 85.8 L67.2 87.8 Q64.7 77.5 62.6 66 Z" fill="#C23F2A"/>
+  <path d="M23 87 C36.5 79.5 51 83 64 96 C77 83 91.5 79.5 105 87" stroke="#1D1D1F" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M30.5 98 C43 93.2 54 96.2 64 105.8 C74 96.2 85 93.2 97.5 98" stroke="#1D1D1F" stroke-opacity="0.38" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

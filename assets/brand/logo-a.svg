@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="书笺标志 方案A 风起书笺">
+  <!-- 书笺 · 方案 A（推荐）：风起书笺 — 上为留白风铃弧罩，中悬随风朱砂纸笺，下托轻盈翻开的书页 -->
+  <!-- 风铃悬环 -->
+  <circle cx="64" cy="18.5" r="3.8" stroke="#1D1D1F" stroke-width="3.6"/>
+  <!-- 风铃穹顶 -->
+  <path d="M45 48 C45 31 53 23 64 23 C75 23 83 31 83 48" stroke="#1D1D1F" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 风铃下沿柔弧 -->
+  <path d="M41.5 48.5 Q64 54.5 86.5 48.5" stroke="#1D1D1F" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round"/>
+  <!-- 铃舌与细绳 -->
+  <circle cx="64" cy="53.5" r="3.1" fill="#1D1D1F"/>
+  <path d="M64 56.5 Q64.5 62.5 67.2 66.5" stroke="#1D1D1F" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- 随风微倾的朱砂纸笺（风铃短册 / 书签） -->
+  <path d="M62.5 65.5 L72.5 64.2 Q75.5 76.0 77.6 86.2 L67.2 88.2 Q64.6 77.5 62.5 65.5 Z" fill="#C23F2A"/>
+  <!-- 翻开的轻盈书页 -->
+  <path d="M21 87 C35 79 50.5 82.5 64 96 C77.5 82.5 93 79 107 87" stroke="#1D1D1F" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 书页下方轻描叠层 -->
+  <path d="M29 98.5 C42 93.5 53.5 96.5 64 106.5 C74.5 96.5 86 93.5 99 98.5" stroke="#1D1D1F" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

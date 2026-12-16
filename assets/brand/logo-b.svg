@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="书笺标志 方案B 檐下书铃">
+  <!-- 书笺 · 方案 B：檐下书铃 — 翻开的书页化作风铃顶檐，书脊正中悬下朱砂纸笺，一笔清风掠过 -->
+  <!-- 顶部悬丝 -->
+  <path d="M64 16 L64 31" stroke="#1D1D1F" stroke-opacity="0.55" stroke-width="3.4" stroke-linecap="round"/>
+  <!-- 书页化作的风铃双弧檐 -->
+  <path d="M22 57 C34 36 51 32 64 44 C77 32 94 36 106 57" stroke="#1D1D1F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 内页留白弧线 -->
+  <path d="M33 61 C44 48 54 46 64 54 C74 46 84 48 95 61" stroke="#1D1D1F" stroke-opacity="0.38" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 铃舌与丝线 -->
+  <circle cx="64" cy="60.5" r="3.4" fill="#1D1D1F"/>
+  <path d="M64 64 L64 73" stroke="#1D1D1F" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- 朱砂书笺纸牌 -->
+  <rect x="57.5" y="73" width="13" height="33" rx="4.5" fill="#C23F2A"/>
+  <!-- 右侧一笔轻风弧 -->
+  <path d="M80 86 Q93 83 100 74" stroke="#1D1D1F" stroke-opacity="0.45" stroke-width="3.6" stroke-linecap="round"/>
+</svg>

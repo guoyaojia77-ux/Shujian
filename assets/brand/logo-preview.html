@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>书笺 · 品牌标志方案预览（书 + 风铃 · 留白）</title>
+  <style>
+    :root {
+      --paper: #F4F3EF;
+      --card: #FFFFFF;
+      --ink: #1A1B1E;
+      --ink2: #63656B;
+      --ink3: #9C9E9F;
+      --cinnabar: #C23F2A;
+      --dark-bg: #0E0F12;
+      --dark-card: #1A1B1F;
+      --dark-ink: #F0EFF2;
+      --dark-cinnabar: #E05D49;
+      --border: rgba(0, 0, 0, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 24px 72px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header { margin-bottom: 36px; }
+    h1 { font-size: 30px; font-weight: 600; letter-spacing: -0.5px; margin: 0 0 8px; }
+    .sub { color: var(--ink2); font-size: 15px; margin: 0; }
+    .proposals {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 22px;
+      margin-bottom: 40px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 26px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card.recommended {
+      border: 1.5px solid rgba(194, 63, 42, 0.35);
+      box-shadow: 0 16px 40px rgba(194, 63, 42, 0.08);
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .card-title { font-size: 19px; font-weight: 600; margin: 0; }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(194, 63, 42, 0.12);
+      color: var(--cinnabar);
+    }
+    .desc { color: var(--ink2); font-size: 13.5px; margin: 0; }
+    .scene-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .scene {
+      border-radius: 18px;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 144px;
+    }
+    .scene.light { background: var(--paper); color: var(--ink); border: 1px solid rgba(0,0,0,0.05); }
+    .scene.dark { background: var(--dark-bg); color: var(--dark-ink); border: 1px solid rgba(255,255,255,0.08); }
+    .scene-label { font-size: 11.5px; opacity: 0.65; }
+    .app-icon-row { display: flex; align-items: center; gap: 12px; }
+    .app-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+      overflow: hidden;
+    }
+    .app-icon.light-tile {
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+    .app-icon.dark-tile {
+      background: radial-gradient(circle at 35% 22%, #262831 0%, #17181D 60%, #0E0F12 100%);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .small-row { display: flex; align-items: flex-end; gap: 14px; }
+    .size-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .size-tag { font-size: 10.5px; opacity: 0.55; }
+    .section-title { font-size: 20px; font-weight: 600; margin: 0 0 14px; }
+    .compare-bar {
+      background: var(--card);
+      border-radius: 26px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+    }
+    .compare-box {
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .compare-box.light { background: var(--paper); color: var(--ink); }
+    .compare-box.dark { background: var(--dark-bg); color: var(--dark-ink); }
+    .compare-meta h3 { margin: 0 0 4px; font-size: 16px; }
+    .compare-meta p { margin: 0; font-size: 12.5px; opacity: 0.72; }
+    /* 深色下将笔画与朱砂自动切到深色令牌 */
+    .dark-svg .s-ink { stroke: #F2F0EC; }
+    .dark-svg .f-ink { fill: #F2F0EC; }
+    .dark-svg .f-accent { fill: #E05D49; }
+    .light-svg .s-ink { stroke: #1D1D1F; }
+    .light-svg .f-ink { fill: #1D1D1F; }
+    .light-svg .f-accent { fill: #C23F2A; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>书笺 · 品牌标志方案（书 + 风铃 · 留白）</h1>
+      <p class="sub">去除生硬科技感，以宣纸留白、轻盈弧线与家族朱砂红重新诠释「书笺」。三个方案均在 48px / 32px 小尺寸下保持清晰可辨。</p>
+    </header>
+
+    <div class="proposals">
+      <!-- 方案 A（推荐） -->
+      <section class="card recommended">
+        <div class="card-head">
+          <h2 class="card-title">方案 A · 风起书笺</h2>
+          <span class="badge">推荐 · 已接入 App</span>
+        </div>
+        <p class="desc">上方通透的风铃弧罩与下方舒展的翻开书页遥相呼应，中段大片留白里垂下一枚随风微倾的朱砂短册（书签 / 纸笺），同时点题「书」「风铃」「笺」。</p>
+        <div class="scene-grid">
+          <div class="scene light">
+            <div class="app-icon-row">
+              <div class="app-icon light-tile">
+                <svg class="light-svg" width="58" height="58" viewBox="0 0 128 128" fill="none">
+                  <circle class="s-ink" cx="64" cy="18.5" r="3.8" stroke-width="3.6"/>
+                  <path class="s-ink" d="M45 48 C45 31 53 23 64 23 C75 23 83 31 83 48" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M41.5 48.5 Q64 54.5 86.5 48.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round"/>
+                  <circle class="f-ink" cx="64" cy="53.5" r="3.1"/>
+                  <path class="s-ink" d="M64 56.5 Q64.5 62.5 67.2 66.5" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+                  <path class="f-accent" d="M62.5 65.5 L72.5 64.2 Q75.5 76.0 77.6 86.2 L67.2 88.2 Q64.6 77.5 62.5 65.5 Z"/>
+                  <path class="s-ink" d="M21 87 C35 79 50.5 82.5 64 96 C77.5 82.5 93 79 107 87" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M29 98.5 C42 93.5 53.5 96.5 64 106.5 C74.5 96.5 86 93.5 99 98.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="app-icon dark-tile">
+                <svg class="dark-svg" width="58" height="58" viewBox="0 0 128 128" fill="none">
+                  <circle class="s-ink" cx="64" cy="18.5" r="3.8" stroke-width="3.6"/>
+                  <path class="s-ink" d="M45 48 C45 31 53 23 64 23 C75 23 83 31 83 48" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M41.5 48.5 Q64 54.5 86.5 48.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round"/>
+                  <circle class="f-ink" cx="64" cy="53.5" r="3.1"/>
+                  <path class="s-ink" d="M64 56.5 Q64.5 62.5 67.2 66.5" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+                  <path class="f-accent" d="M62.5 65.5 L72.5 64.2 Q75.5 76.0 77.6 86.2 L67.2 88.2 Q64.6 77.5 62.5 65.5 Z"/>
+                  <path class="s-ink" d="M21 87 C35 79 50.5 82.5 64 96 C77.5 82.5 93 79 107 87" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M29 98.5 C42 93.5 53.5 96.5 64 106.5 C74.5 96.5 86 93.5 99 98.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <span class="scene-label">启动图标（浅 / 深）</span>
+          </div>
+          <div class="scene light">
+            <div class="small-row">
+              <div class="size-col">
+                <svg class="light-svg" width="48" height="48" viewBox="0 0 128 128" fill="none">
+                  <circle class="s-ink" cx="64" cy="18.5" r="3.8" stroke-width="3.6"/>
+                  <path class="s-ink" d="M45 48 C45 31 53 23 64 23 C75 23 83 31 83 48" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M41.5 48.5 Q64 54.5 86.5 48.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round"/>
+                  <circle class="f-ink" cx="64" cy="53.5" r="3.1"/>
+                  <path class="s-ink" d="M64 56.5 Q64.5 62.5 67.2 66.5" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+                  <path class="f-accent" d="M62.5 65.5 L72.5 64.2 Q75.5 76.0 77.6 86.2 L67.2 88.2 Q64.6 77.5 62.5 65.5 Z"/>
+                  <path class="s-ink" d="M21 87 C35 79 50.5 82.5 64 96 C77.5 82.5 93 79 107 87" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M29 98.5 C42 93.5 53.5 96.5 64 106.5 C74.5 96.5 86 93.5 99 98.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="size-tag">48px</span>
+              </div>
+              <div class="size-col">
+                <svg class="light-svg" width="32" height="32" viewBox="0 0 128 128" fill="none">
+                  <circle class="s-ink" cx="64" cy="18.5" r="3.8" stroke-width="3.6"/>
+                  <path class="s-ink" d="M45 48 C45 31 53 23 64 23 C75 23 83 31 83 48" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M41.5 48.5 Q64 54.5 86.5 48.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round"/>
+                  <circle class="f-ink" cx="64" cy="53.5" r="3.1"/>
+                  <path class="s-ink" d="M64 56.5 Q64.5 62.5 67.2 66.5" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+                  <path class="f-accent" d="M62.5 65.5 L72.5 64.2 Q75.5 76.0 77.6 86.2 L67.2 88.2 Q64.6 77.5 62.5 65.5 Z"/>
+                  <path class="s-ink" d="M21 87 C35 79 50.5 82.5 64 96 C77.5 82.5 93 79 107 87" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M29 98.5 C42 93.5 53.5 96.5 64 106.5 C74.5 96.5 86 93.5 99 98.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="size-tag">32px</span>
+              </div>
+            </div>
+            <span class="scene-label">小尺寸清晰度</span>
+          </div>
+          <div class="scene light">
+            <svg class="light-svg" width="84" height="84" viewBox="0 0 128 128" fill="none">
+              <circle class="s-ink" cx="64" cy="18.5" r="3.8" stroke-width="3.6"/>
+              <path class="s-ink" d="M45 48 C45 31 53 23 64 23 C75 23 83 31 83 48" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="s-ink" d="M41.5 48.5 Q64 54.5 86.5 48.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round"/>
+              <circle class="f-ink" cx="64" cy="53.5" r="3.1"/>
+              <path class="s-ink" d="M64 56.5 Q64.5 62.5 67.2 66.5" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+              <path class="f-accent" d="M62.5 65.5 L72.5 64.2 Q75.5 76.0 77.6 86.2 L67.2 88.2 Q64.6 77.5 62.5 65.5 Z"/>
+              <path class="s-ink" d="M21 87 C35 79 50.5 82.5 64 96 C77.5 82.5 93 79 107 87" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="s-ink" d="M29 98.5 C42 93.5 53.5 96.5 64 106.5 C74.5 96.5 86 93.5 99 98.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="scene-label">浅底（暖宣纸）</span>
+          </div>
+          <div class="scene dark">
+            <svg class="dark-svg" width="84" height="84" viewBox="0 0 128 128" fill="none">
+              <circle class="s-ink" cx="64" cy="18.5" r="3.8" stroke-width="3.6"/>
+              <path class="s-ink" d="M45 48 C45 31 53 23 64 23 C75 23 83 31 83 48" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="s-ink" d="M41.5 48.5 Q64 54.5 86.5 48.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round"/>
+              <circle class="f-ink" cx="64" cy="53.5" r="3.1"/>
+              <path class="s-ink" d="M64 56.5 Q64.5 62.5 67.2 66.5" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+              <path class="f-accent" d="M62.5 65.5 L72.5 64.2 Q75.5 76.0 77.6 86.2 L67.2 88.2 Q64.6 77.5 62.5 65.5 Z"/>
+              <path class="s-ink" d="M21 87 C35 79 50.5 82.5 64 96 C77.5 82.5 93 79 107 87" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="s-ink" d="M29 98.5 C42 93.5 53.5 96.5 64 106.5 C74.5 96.5 86 93.5 99 98.5" stroke-opacity="0.42" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="scene-label">深底（玄墨）</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 方案 B -->
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">方案 B · 檐下书铃</h2>
+        </div>
+        <p class="desc">将翻开的书直接化作风铃顶檐，书脊中心悬下一枚挺拔温润的朱砂纸笺，一笔轻风从右侧掠过。结构更凝练，极简徽章感强。</p>
+        <div class="scene-grid">
+          <div class="scene light">
+            <div class="app-icon-row">
+              <div class="app-icon light-tile">
+                <svg class="light-svg" width="58" height="58" viewBox="0 0 128 128" fill="none">
+                  <path class="s-ink" d="M64 16 L64 31" stroke-opacity="0.55" stroke-width="3.4" stroke-linecap="round"/>
+                  <path class="s-ink" d="M22 57 C34 36 51 32 64 44 C77 32 94 36 106 57" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M33 61 C44 48 54 46 64 54 C74 46 84 48 95 61" stroke-opacity="0.38" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle class="f-ink" cx="64" cy="60.5" r="3.4"/>
+                  <path class="s-ink" d="M64 64 L64 73" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+                  <rect class="f-accent" x="57.5" y="73" width="13" height="33" rx="4.5"/>
+                  <path class="s-ink" d="M80 86 Q93 83 100 74" stroke-opacity="0.45" stroke-width="3.6" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="app-icon dark-tile">
+                <svg class="dark-svg" width="58" height="58" viewBox="0 0 128 128" fill="none">
+                  <path class="s-ink" d="M64 16 L64 31" stroke-opacity="0.55" stroke-width="3.4" stroke-linecap="round"/>
+                  <path class="s-ink" d="M22 57 C34 36 51 32 64 44 C77 32 94 36 106 57" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M33 61 C44 48 54 46 64 54 C74 46 84 48 95 61" stroke-opacity="0.38" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle class="f-ink" cx="64" cy="60.5" r="3.4"/>
+                  <path class="s-ink" d="M64 64 L64 73" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+                  <rect class="f-accent" x="57.5" y="73" width="13" height="33" rx="4.5"/>
+                  <path class="s-ink" d="M80 86 Q93 83 100 74" stroke-opacity="0.45" stroke-width="3.6" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+            <span class="scene-label">启动图标（浅 / 深）</span>
+          </div>
+          <div class="scene light">
+            <div class="small-row">
+              <div class="size-col">
+                <svg class="light-svg" width="48" height="48" viewBox="0 0 128 128" fill="none">
+                  <path class="s-ink" d="M64 16 L64 31" stroke-opacity="0.55" stroke-width="3.4" stroke-linecap="round"/>
+                  <path class="s-ink" d="M22 57 C34 36 51 32 64 44 C77 32 94 36 106 57" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M33 61 C44 48 54 46 64 54 C74 46 84 48 95 61" stroke-opacity="0.38" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle class="f-ink" cx="64" cy="60.5" r="3.4"/>
+                  <path class="s-ink" d="M64 64 L64 73" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+                  <rect class="f-accent" x="57.5" y="73" width="13" height="33" rx="4.5"/>
+                  <path class="s-ink" d="M80 86 Q93 83 100 74" stroke-opacity="0.45" stroke-width="3.6" stroke-linecap="round"/>
+                </svg>
+                <span class="size-tag">48px</span>
+              </div>
+              <div class="size-col">
+                <svg class="light-svg" width="32" height="32" viewBox="0 0 128 128" fill="none">
+                  <path class="s-ink" d="M64 16 L64 31" stroke-opacity="0.55" stroke-width="3.4" stroke-linecap="round"/>
+                  <path class="s-ink" d="M22 57 C34 36 51 32 64 44 C77 32 94 36 106 57" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M33 61 C44 48 54 46 64 54 C74 46 84 48 95 61" stroke-opacity="0.38" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle class="f-ink" cx="64" cy="60.5" r="3.4"/>
+                  <path class="s-ink" d="M64 64 L64 73" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+                  <rect class="f-accent" x="57.5" y="73" width="13" height="33" rx="4.5"/>
+                  <path class="s-ink" d="M80 86 Q93 83 100 74" stroke-opacity="0.45" stroke-width="3.6" stroke-linecap="round"/>
+                </svg>
+                <span class="size-tag">32px</span>
+              </div>
+            </div>
+            <span class="scene-label">小尺寸清晰度</span>
+          </div>
+          <div class="scene light">
+            <svg class="light-svg" width="84" height="84" viewBox="0 0 128 128" fill="none">
+              <path class="s-ink" d="M64 16 L64 31" stroke-opacity="0.55" stroke-width="3.4" stroke-linecap="round"/>
+              <path class="s-ink" d="M22 57 C34 36 51 32 64 44 C77 32 94 36 106 57" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="s-ink" d="M33 61 C44 48 54 46 64 54 C74 46 84 48 95 61" stroke-opacity="0.38" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle class="f-ink" cx="64" cy="60.5" r="3.4"/>
+              <path class="s-ink" d="M64 64 L64 73" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+              <rect class="f-accent" x="57.5" y="73" width="13" height="33" rx="4.5"/>
+              <path class="s-ink" d="M80 86 Q93 83 100 74" stroke-opacity="0.45" stroke-width="3.6" stroke-linecap="round"/>
+            </svg>
+            <span class="scene-label">浅底（暖宣纸）</span>
+          </div>
+          <div class="scene dark">
+            <svg class="dark-svg" width="84" height="84" viewBox="0 0 128 128" fill="none">
+              <path class="s-ink" d="M64 16 L64 31" stroke-opacity="0.55" stroke-width="3.4" stroke-linecap="round"/>
+              <path class="s-ink" d="M22 57 C34 36 51 32 64 44 C77 32 94 36 106 57" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="s-ink" d="M33 61 C44 48 54 46 64 54 C74 46 84 48 95 61" stroke-opacity="0.38" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle class="f-ink" cx="64" cy="60.5" r="3.4"/>
+              <path class="s-ink" d="M64 64 L64 73" stroke-opacity="0.65" stroke-width="3.2" stroke-linecap="round"/>
+              <rect class="f-accent" x="57.5" y="73" width="13" height="33" rx="4.5"/>
+              <path class="s-ink" d="M80 86 Q93 83 100 74" stroke-opacity="0.45" stroke-width="3.6" stroke-linecap="round"/>
+            </svg>
+            <span class="scene-label">深底（玄墨）</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 方案 C -->
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">方案 C · 一页清风</h2>
+        </div>
+        <p class="desc">非对称构图：左侧一册轻立的书页自然延展为右侧悬空的风铃穹弧，右下方留白里轻轻荡开一枚朱砂风铃签，更具东方文人画卷气韵。</p>
+        <div class="scene-grid">
+          <div class="scene light">
+            <div class="app-icon-row">
+              <div class="app-icon light-tile">
+                <svg class="light-svg" width="58" height="58" viewBox="0 0 128 128" fill="none">
+                  <path class="s-ink" d="M28 96 L28 40 C28 31 35 26 44 26 L62 26 C79 26 94 38 94 56" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M28 96 C38 89 51 89 62 96 L62 42" stroke-opacity="0.45" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M68 56 Q81 61 98 56" stroke-width="4.6" stroke-linecap="round"/>
+                  <circle class="f-ink" cx="83" cy="62" r="3"/>
+                  <path class="s-ink" d="M83 65 Q84 71 86.5 75" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
+                  <path class="f-accent" d="M81 74 L92 72.5 Q95 86 97 98 L85.5 100 Q83 87 81 74 Z"/>
+                </svg>
+              </div>
+              <div class="app-icon dark-tile">
+                <svg class="dark-svg" width="58" height="58" viewBox="0 0 128 128" fill="none">
+                  <path class="s-ink" d="M28 96 L28 40 C28 31 35 26 44 26 L62 26 C79 26 94 38 94 56" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M28 96 C38 89 51 89 62 96 L62 42" stroke-opacity="0.45" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M68 56 Q81 61 98 56" stroke-width="4.6" stroke-linecap="round"/>
+                  <circle class="f-ink" cx="83" cy="62" r="3"/>
+                  <path class="s-ink" d="M83 65 Q84 71 86.5 75" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
+                  <path class="f-accent" d="M81 74 L92 72.5 Q95 86 97 98 L85.5 100 Q83 87 81 74 Z"/>
+                </svg>
+              </div>
+            </div>
+            <span class="scene-label">启动图标（浅 / 深）</span>
+          </div>
+          <div class="scene light">
+            <div class="small-row">
+              <div class="size-col">
+                <svg class="light-svg" width="48" height="48" viewBox="0 0 128 128" fill="none">
+                  <path class="s-ink" d="M28 96 L28 40 C28 31 35 26 44 26 L62 26 C79 26 94 38 94 56" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M28 96 C38 89 51 89 62 96 L62 42" stroke-opacity="0.45" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M68 56 Q81 61 98 56" stroke-width="4.6" stroke-linecap="round"/>
+                  <circle class="f-ink" cx="83" cy="62" r="3"/>
+                  <path class="s-ink" d="M83 65 Q84 71 86.5 75" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
+                  <path class="f-accent" d="M81 74 L92 72.5 Q95 86 97 98 L85.5 100 Q83 87 81 74 Z"/>
+                </svg>
+                <span class="size-tag">48px</span>
+              </div>
+              <div class="size-col">
+                <svg class="light-svg" width="32" height="32" viewBox="0 0 128 128" fill="none">
+                  <path class="s-ink" d="M28 96 L28 40 C28 31 35 26 44 26 L62 26 C79 26 94 38 94 56" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M28 96 C38 89 51 89 62 96 L62 42" stroke-opacity="0.45" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="s-ink" d="M68 56 Q81 61 98 56" stroke-width="4.6" stroke-linecap="round"/>
+                  <circle class="f-ink" cx="83" cy="62" r="3"/>
+                  <path class="s-ink" d="M83 65 Q84 71 86.5 75" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
+                  <path class="f-accent" d="M81 74 L92 72.5 Q95 86 97 98 L85.5 100 Q83 87 81 74 Z"/>
+                </svg>
+                <span class="size-tag">32px</span>
+              </div>
+            </div>
+            <span class="scene-label">小尺寸清晰度</span>
+          </div>
+          <div class="scene light">
+            <svg class="light-svg" width="84" height="84" viewBox="0 0 128 128" fill="none">
+              <path class="s-ink" d="M28 96 L28 40 C28 31 35 26 44 26 L62 26 C79 26 94 38 94 56" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="s-ink" d="M28 96 C38 89 51 89 62 96 L62 42" stroke-opacity="0.45" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="s-ink" d="M68 56 Q81 61 98 56" stroke-width="4.6" stroke-linecap="round"/>
+              <circle class="f-ink" cx="83" cy="62" r="3"/>
+              <path class="s-ink" d="M83 65 Q84 71 86.5 75" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
+              <path class="f-accent" d="M81 74 L92 72.5 Q95 86 97 98 L85.5 100 Q83 87 81 74 Z"/>
+            </svg>
+            <span class="scene-label">浅底（暖宣纸）</span>
+          </div>
+          <div class="scene dark">
+            <svg class="dark-svg" width="84" height="84" viewBox="0 0 128 128" fill="none">
+              <path class="s-ink" d="M28 96 L28 40 C28 31 35 26 44 26 L62 26 C79 26 94 38 94 56" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="s-ink" d="M28 96 C38 89 51 89 62 96 L62 42" stroke-opacity="0.45" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="s-ink" d="M68 56 Q81 61 98 56" stroke-width="4.6" stroke-linecap="round"/>
+              <circle class="f-ink" cx="83" cy="62" r="3"/>
+              <path class="s-ink" d="M83 65 Q84 71 86.5 75" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
+              <path class="f-accent" d="M81 74 L92 72.5 Q95 86 97 98 L85.5 100 Q83 87 81 74 Z"/>
+            </svg>
+            <span class="scene-label">深底（玄墨）</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <h2 class="section-title">推荐方案（方案 A）· 独立浅色 / 深色启动图标源文件</h2>
+    <div class="compare-bar">
+      <div class="compare-box light">
+        <div class="app-icon light-tile" style="width:92px;height:92px;border-radius:22px;flex-shrink:0;">
+          <svg class="light-svg" width="80" height="80" viewBox="0 0 128 128" fill="none">
+            <circle class="s-ink" cx="64" cy="21" r="3.6" stroke-width="3.4"/>
+            <path class="s-ink" d="M46 49.5 C46 33 53.5 25.5 64 25.5 C74.5 25.5 82 33 82 49.5" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="s-ink" d="M42.5 50 Q64 55.8 85.5 50" stroke-opacity="0.38" stroke-width="3.6" stroke-linecap="round"/>
+            <circle class="f-ink" cx="64" cy="54.8" r="3"/>
+            <path class="s-ink" d="M64 57.6 Q64.5 63.2 67 67" stroke-opacity="0.62" stroke-width="3" stroke-linecap="round"/>
+            <path class="f-accent" d="M62.6 66 L72.2 64.8 Q75.1 76 77.2 85.8 L67.2 87.8 Q64.7 77.5 62.6 66 Z"/>
+            <path class="s-ink" d="M23 87 C36.5 79.5 51 83 64 96 C77 83 91.5 79.5 105 87" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="s-ink" d="M30.5 98 C43 93.2 54 96.2 64 105.8 C74 96.2 85 93.2 97.5 98" stroke-opacity="0.38" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="compare-meta">
+          <h3>浅色版 · logo-a-light.svg</h3>
+          <p>纯白底（#FFFFFF）+ 家族墨色（#1D1D1F）+ 朱砂（#C23F2A），适合日常浅色桌面与设置页。</p>
+        </div>
+      </div>
+      <div class="compare-box dark">
+        <div class="app-icon dark-tile" style="width:92px;height:92px;border-radius:22px;flex-shrink:0;">
+          <svg class="dark-svg" width="80" height="80" viewBox="0 0 128 128" fill="none">
+            <circle class="s-ink" cx="64" cy="21" r="3.6" stroke-width="3.4"/>
+            <path class="s-ink" d="M46 49.5 C46 33 53.5 25.5 64 25.5 C74.5 25.5 82 33 82 49.5" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="s-ink" d="M42.5 50 Q64 55.8 85.5 50" stroke-opacity="0.42" stroke-width="3.6" stroke-linecap="round"/>
+            <circle class="f-ink" cx="64" cy="54.8" r="3"/>
+            <path class="s-ink" d="M64 57.6 Q64.5 63.2 67 67" stroke-opacity="0.65" stroke-width="3" stroke-linecap="round"/>
+            <path class="f-accent" d="M62.6 66 L72.2 64.8 Q75.1 76 77.2 85.8 L67.2 87.8 Q64.7 77.5 62.6 66 Z"/>
+            <path class="s-ink" d="M23 87 C36.5 79.5 51 83 64 96 C77 83 91.5 79.5 105 87" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="s-ink" d="M30.5 98 C43 93.2 54 96.2 64 105.8 C74 96.2 85 93.2 97.5 98" stroke-opacity="0.42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="compare-meta">
+          <h3>深色版 · logo-a-dark.svg</h3>
+          <p>玄墨深灰微光底（#17181D）+ 素纸白（#F2F0EC）+ 亮朱砂（#E05D49），适配深色桌面与夜间阅读模式。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

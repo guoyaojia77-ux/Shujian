@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 书里的脚本一律不许跑（书页是同源 blob iframe，sandbox 挡不住，只能靠 CSP；见 foliate-js README 安全一节、DeepSeek 盲审第 5 条）。
+     wasm-unsafe-eval 只为 pdf.js 的 JBIG2/JPEG2000 解码器。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' blob: data:; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #FBFAF7; }
+  foliate-view { position: absolute; inset: 0; }
+  html { --overlayer-highlight-opacity: .62; }
+</style>
+</head>
+<body>
+<script type="module" src="bridge.js"></script>
+</body>
+</html>

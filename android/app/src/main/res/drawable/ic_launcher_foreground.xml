@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 书笺启动图标前景：方案 A「风起书笺」（assets/brand/logo-a.svg 的 128 单位图形），
+     缩放 0.68 放进 108dp 自适应图标的 66dp 安全区正中。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.68" android:scaleY="0.68" android:translateX="10.48" android:translateY="12.18">
+        <path android:pathData="M60.4,21 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" android:strokeColor="#1D1D1F" android:strokeWidth="3.4"/>
+        <path android:pathData="M46,49.5 C46,33 53.5,25.5 64,25.5 C74.5,25.5 82,33 82,49.5" android:strokeColor="#1D1D1F" android:strokeWidth="5.4" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M42.5,50 Q64,55.8 85.5,50" android:strokeColor="#1D1D1F" android:strokeAlpha="0.38" android:strokeWidth="3.6" android:strokeLineCap="round"/>
+        <path android:pathData="M61,54.8 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z" android:fillColor="#1D1D1F"/>
+        <path android:pathData="M64,57.6 Q64.5,63.2 67,67" android:strokeColor="#1D1D1F" android:strokeAlpha="0.62" android:strokeWidth="3" android:strokeLineCap="round"/>
+        <path android:pathData="M62.6,66 L72.2,64.8 Q75.1,76 77.2,85.8 L67.2,87.8 Q64.7,77.5 62.6,66 Z" android:fillColor="#C23F2A"/>
+        <path android:pathData="M23,87 C36.5,79.5 51,83 64,96 C77,83 91.5,79.5 105,87" android:strokeColor="#1D1D1F" android:strokeWidth="5.4" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M30.5,98 C43,93.2 54,96.2 64,105.8 C74,96.2 85,93.2 97.5,98" android:strokeColor="#1D1D1F" android:strokeAlpha="0.38" android:strokeWidth="3.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+</vector>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="书笺标志 方案C 一页清风">
+  <!-- 书笺 · 方案 C：一页清风 — 左侧立页舒卷成右侧风铃弧线，留白处垂下一枚轻摆的朱砂风铃签 -->
+  <!-- 立页与风铃连笔弧 -->
+  <path d="M28 96 L28 40 C28 31 35 26 44 26 L62 26 C79 26 94 38 94 56" stroke="#1D1D1F" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 书页下缘柔折 -->
+  <path d="M28 96 C38 89 51 89 62 96 L62 42" stroke="#1D1D1F" stroke-opacity="0.45" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 风铃开口轻弧 -->
+  <path d="M68 56 Q81 61 98 56" stroke="#1D1D1F" stroke-width="4.6" stroke-linecap="round"/>
+  <!-- 垂线与铃珠 -->
+  <circle cx="83" cy="62" r="3" fill="#1D1D1F"/>
+  <path d="M83 65 Q84 71 86.5 75" stroke="#1D1D1F" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
+  <!-- 随风朱砂签 -->
+  <path d="M81 74 L92 72.5 Q95 86 97 98 L85.5 100 Q83 87 81 74 Z" fill="#C23F2A"/>
+</svg>

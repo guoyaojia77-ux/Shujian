@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="书笺标志 方案A 深色版">
+  <defs>
+    <radialGradient id="inkGlow" cx="35%" cy="22%" r="80%">
+      <stop offset="0%" stop-color="#262831"/>
+      <stop offset="60%" stop-color="#17181D"/>
+      <stop offset="100%" stop-color="#0E0F12"/>
+    </radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#inkGlow)"/>
+  <circle cx="64" cy="21" r="3.6" stroke="#F2F0EC" stroke-width="3.4"/>
+  <path d="M46 49.5 C46 33 53.5 25.5 64 25.5 C74.5 25.5 82 33 82 49.5" stroke="#F2F0EC" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42.5 50 Q64 55.8 85.5 50" stroke="#F2F0EC" stroke-opacity="0.42" stroke-width="3.6" stroke-linecap="round"/>
+  <circle cx="64" cy="54.8" r="3" fill="#F2F0EC"/>
+  <path d="M64 57.6 Q64.5 63.2 67 67" stroke="#F2F0EC" stroke-opacity="0.65" stroke-width="3" stroke-linecap="round"/>
+  <path d="M62.6 66 L72.2 64.8 Q75.1 76 77.2 85.8 L67.2 87.8 Q64.7 77.5 62.6 66 Z" fill="#E05D49"/>
+  <path d="M23 87 C36.5 79.5 51 83 64 96 C77 83 91.5 79.5 105 87" stroke="#F2F0EC" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M30.5 98 C43 93.2 54 96.2 64 105.8 C74 96.2 85 93.2 97.5 98" stroke="#F2F0EC" stroke-opacity="0.42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
