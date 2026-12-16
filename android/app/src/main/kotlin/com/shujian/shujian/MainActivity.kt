@@ -2,10 +2,12 @@ package com.shujian.shujian
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.ActionMode
@@ -16,6 +18,7 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.View
 import android.widget.PopupMenu
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -212,6 +215,85 @@ class MainActivity : FlutterActivity() {
                 result.success(mapOf("width" to w, "height" to h, "pixels" to buf.array()))
             } catch (e: Exception) {
                 result.error("capture_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+            }
+        }
+        // 软件内更新：读当前版本号；把下载好的安装包交给系统安装器（用户在系统界面确认）
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/update").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "version" -> try {
+                    result.success(packageManager.getPackageInfo(packageName, 0).versionName)
+                } catch (e: Exception) {
+                    result.error("version_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+                }
+                "install" -> {
+                    val path = call.argument<String>("path")
+                    val file = path?.let { File(it) }
+                    if (file == null || !file.exists()) {
+                        result.error("no_file", "安装包不存在：$path", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        // 安卓 8.0 起，每个 App 要单独被允许「安装未知应用」：没允许就带用户去那个设置页
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                            result.success("needs_permission")
+                            return@setMethodCallHandler
+                        }
+                        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success("started")
+                    } catch (e: Exception) {
+                        result.error("install_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+        // 错误报告：设备信息写进报告头；打开邮件 App，收件人/标题/正文/附件都填好，由用户最后确认发送
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/report").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "deviceInfo" -> try {
+                    val pi = packageManager.getPackageInfo(packageName, 0)
+                    @Suppress("DEPRECATION")
+                    val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pi.longVersionCode else pi.versionCode.toLong()
+                    result.success(mapOf(
+                        "版本" to "${pi.versionName} ($code)",
+                        "安卓" to "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                        "机型" to "${Build.MANUFACTURER} ${Build.MODEL}",
+                    ))
+                } catch (e: Exception) {
+                    result.error("info_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+                }
+                "email" -> {
+                    val path = call.argument<String>("path")
+                    val file = path?.let { File(it) }
+                    if (file == null || !file.exists()) {
+                        result.error("no_file", "报告文件不存在：$path", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_EMAIL, arrayOf(call.argument<String>("to")))
+                            putExtra(Intent.EXTRA_SUBJECT, call.argument<String>("subject"))
+                            putExtra(Intent.EXTRA_TEXT, call.argument<String>("body"))
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(send, "用哪个 App 发送错误报告").apply {
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        })
+                        result.success(null)
+                    } catch (e: Exception) {
+                        result.error("email_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+                    }
+                }
+                else -> result.notImplemented()
             }
         }
         // TXT 导入：GB18030 等编码交给 java.nio.charset 解码（Dart 只有 UTF-8 / Latin-1）

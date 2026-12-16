@@ -19,6 +19,8 @@ import 'reader/reader_services.dart';
 import 'ui/app_shell.dart';
 import 'ui/notes/note_launcher_impl.dart';
 import 'ui/theme/tokens.dart';
+import 'report/email_reporter.dart';
+import 'update/github_updater.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -82,6 +84,8 @@ Future<AppServices> _assemble() async {
     settings: store,
     diagnostics: diagnostics,
     intake: AndroidIntake(diagnostics),
+    updater: GitHubUpdater(settings: store, diagnostics: diagnostics),
+    reporter: EmailErrorReporter(),
   );
 }
 

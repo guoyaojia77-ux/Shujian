@@ -47,3 +47,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // 软件内更新用 FileProvider 把安装包交给系统安装器
+    implementation("androidx.core:core:1.13.1")
+}

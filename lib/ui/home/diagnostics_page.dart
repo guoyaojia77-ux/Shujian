@@ -103,6 +103,25 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
     }
   }
 
+  bool _sending = false;
+
+  /// 把全部诊断日志整理成报告，打开邮件 App 发给作者；发不发由用户在邮件 App 里决定。
+  Future<void> _sendReport() async {
+    final reporter = _boundServices?.reporter;
+    if (reporter == null || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await reporter.send(_boundServices!.diagnostics.exportText());
+    } catch (err, st) {
+      if (mounted) {
+        await showErrorSheet(context, source: '发送错误报告', error: err, stackTrace: st,
+            userHint: '也可以点右上角「复制全部」，自己发到 $kReportEmail。');
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
   Future<void> _clearAll() async {
     final services = _boundServices;
     if (services == null) return;
@@ -234,6 +253,10 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (services.reporter != null) ...[
+                    _SendReportBar(onTap: _sendReport, sending: _sending),
+                    const SizedBox(height: 10),
+                  ],
                   SelectableText(
                     logPath,
                     key: const ValueKey('diag_log_path'),
@@ -250,6 +273,52 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 「遇到问题？发给作者」：写明收件邮箱，点了打开邮件 App（附件是完整日志），发前能看到全部内容。
+class _SendReportBar extends StatelessWidget {
+  final VoidCallback onTap;
+  final bool sending;
+  const _SendReportBar({required this.onTap, required this.sending});
+
+  @override
+  Widget build(BuildContext context) {
+    final tok = Tok.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('遇到问题？把诊断日志发给作者', style: tok.cardTitleStyle.copyWith(fontSize: 14)),
+              const SizedBox(height: 2),
+              Text('打开邮件 App 发到 $kReportEmail，发送前可以看全部内容',
+                  key: const ValueKey('diag_report_hint'),
+                  style: tok.microStyle.copyWith(color: tok.label3, height: 1.35)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Pressable(
+          key: const ValueKey('diag_send_report_btn'),
+          onTap: sending ? null : onTap,
+          pressedScale: 0.94,
+          child: AnimatedOpacity(
+            duration: Fx.quick,
+            opacity: sending ? 0.55 : 1,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(color: tok.accent, shape: Fx.squircle(17)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Text(sending ? '准备中…' : '发给作者',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Tok.toastFg)),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

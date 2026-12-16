@@ -15,7 +15,9 @@ Each highlight adds a quote card under the book in the Notes tab: the original p
 - **Import**: EPUB, PDF (including scanned), TXT, MOBI, AZW3, FB2, CBZ; open or share books from other apps. DRM-protected books are not supported.
 - **Reading**: four page-turn styles (page curl, slide, fade, scroll); contents, bookmarks, five highlight colors plus underline, notes on highlights; themes and dark mode; live font-size preview; line guide; volume-key page turning; optional CJK fonts such as LXGW WenKai.
 - **Notes**: quote notes and plain notes, notebooks, titles and rich text, undo/redo; deletes can be undone.
-- **Privacy**: no account, no network (except when you choose to download a font), no data collection. Everything lives in one SQLite file on your phone.
+- **Privacy**: no account, no data collection. Your books and notes live in one SQLite file on your phone and are never uploaded. The app goes online only to reach GitHub, carrying none of your data: when you choose to download a font, and when it checks for updates (at most once a day on launch; auto-check can be turned off in Settings).
+- **In-app updates**: Settings → Check for updates. The new APK is verified by size and sha256 before install, and you confirm the install in the system dialog.
+- **Error reports**: Settings → Diagnostics → "发给作者" (send to author) opens your email app with the diagnostic log attached, addressed to guoyaojia77@gmail.com. You decide whether to send it; the app never uploads anything by itself.
 
 ## Build from source
 Requires Flutter 3.50+ and the Android SDK.

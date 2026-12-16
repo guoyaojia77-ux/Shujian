@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>书笺 · 划下的每一句，都会变成便签</title>
-<meta name="description" content="书笺：安卓本地阅读器加便签。每划一条线，便签页就多一条书摘便签，点一下回到原文。开源、免费、无账号、无联网。">
+<meta name="description" content="书笺：安卓本地阅读器加便签。每划一条线，便签页就多一条书摘便签，点一下回到原文。开源、免费、无账号、数据不出手机。">
 <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#16130f" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c23f2a'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='serif'%3E笺%3C/text%3E%3C/svg%3E">
@@ -181,7 +181,7 @@ body.switching [data-i18n]{opacity:.15}
           <span data-i18n="download">下载安卓安装包</span></a>
         <a class="btn ghost" href="https://github.com/guoyaojia77-ux/Shujian"><span data-i18n="source">查看源码</span></a>
       </div>
-      <p class="fine" data-i18n="fine">Android 7.0 以上 · 无账号、不联网、不收集任何数据</p>
+      <p class="fine" data-i18n="fine">Android 7.0 以上 · 无账号、不收集数据、书和便签不出手机</p>
     </div>
 
     <div class="stage" aria-hidden="true">
@@ -234,7 +234,7 @@ body.switching [data-i18n]{opacity:.15}
     <h2 class="h2" data-i18n="privTitle">你的书和笔记，只在你的手机里</h2>
     <div class="promise">
       <div><b data-i18n="p1b">无账号</b><small data-i18n="p1s">打开就用</small></div>
-      <div><b data-i18n="p2b">不联网</b><small data-i18n="p2s">只有下载字体时才会</small></div>
+      <div><b data-i18n="p2b">不上传</b><small data-i18n="p2s">只为字体和更新连 GitHub</small></div>
       <div><b data-i18n="p3b">不收集</b><small data-i18n="p3s">没有统计、没有广告</small></div>
       <div><b data-i18n="p4b">开源</b><small data-i18n="p4s">MIT 协议，代码都在</small></div>
     </div>
@@ -257,7 +257,7 @@ const I18N = {
     name:"Shujian", eyebrow:"Android · Free & open source · Local reader + notes",
     title:"Every line you highlight<br>becomes <mark>a note</mark>.",
     lead:"Shujian ties reading and note-taking into one thread. Highlight as you read, and the Notes tab gains a quote card filed under the book: the original passage on top, your thoughts below. Tap the small link to jump straight back to that page.",
-    download:"Download for Android", source:"View source", fine:"Android 7.0+ · No account, no network, no data collection",
+    download:"Download for Android", source:"View source", fine:"Android 7.0+ · No account, no data collection, nothing leaves your phone",
     bookTitle:"The Analects · Book I", notesTitle:"Notes", notesCount:"The Analects · 3 quotes",
     note1:"Revisit what you learned a few days later — that's when it sticks.", note2:"Three questions before bed, into the journal.", note3:"Review isn't repetition; it's understanding anew.",
     back:"Back to text · Book I · 2%", back2:"Back to text · Book I · 3%", back3:"Back to text · Book II · 6%",
@@ -275,7 +275,7 @@ const I18N = {
     f5t:"Two shelf layouts", f5p:"Accordion or grid. Long-press to multi-select and move to a shelf at once. Open books from other apps.",
     f6t:"A real notebook", f6p:"Plain notes, notebooks, titles and rich text, undo and redo — and every delete can be undone.",
     privTitle:"Your books and notes stay on your phone",
-    p1b:"No account", p1s:"Open and read", p2b:"Offline", p2s:"Only when you download a font", p3b:"No tracking", p3s:"No analytics, no ads", p4b:"Open source", p4s:"MIT licensed",
+    p1b:"No account", p1s:"Open and read", p2b:"Stays on device", p2s:"Online only for fonts & updates", p3b:"No tracking", p3s:"No analytics, no ads", p4b:"Open source", p4s:"MIT licensed",
     dlTitle:"Start reading with Shujian", dlSub:"Free Android APK. DRM-protected books are not supported.",
     footer:"© 2026 小郭奉孝 (Xiao Guo Fengxiao) · Open source under the <a href=\"https://github.com/guoyaojia77-ux/Shujian/blob/main/LICENSE\">MIT License</a> · Reading engine based on <a href=\"https://github.com/johnfactotum/foliate-js\">foliate-js</a> (<a href=\"https://github.com/guoyaojia77-ux/Shujian/blob/main/THIRD_PARTY_NOTICES.md\">third-party notices</a>)",
     _title:"Shujian · Every line you highlight becomes a note"
@@ -284,7 +284,7 @@ const I18N = {
     name:"書箋", eyebrow:"Android · 無料・オープンソース · ローカルリーダー＋メモ",
     title:"引いた線が、<br>そのまま<mark>メモ</mark>になる。",
     lead:"書箋は読書とメモを一本の線でつなぎます。読みながらハイライトすると、メモ画面に本ごとの抜き書きが増えます。上に原文、下にあなたの考え。小さなリンクをタップすれば、本のその場所へ戻れます。",
-    download:"Android 版をダウンロード", source:"ソースを見る", fine:"Android 7.0 以上 · アカウント不要・通信なし・データ収集なし",
+    download:"Android 版をダウンロード", source:"ソースを見る", fine:"Android 7.0 以上 · アカウント不要・データ収集なし・端末の外に出ません",
     bookTitle:"論語 · 学而第一", notesTitle:"メモ", notesCount:"論語 · 抜き書き 3 件",
     note1:"数日後に読み返してこそ、本当に身につく。", note2:"寝る前の三つの問い、日記へ。", note3:"復習は繰り返しではなく、読み直し。",
     back:"原文へ戻る · 学而第一 · 2%", back2:"原文へ戻る · 学而第一 · 3%", back3:"原文へ戻る · 為政第二 · 6%",
@@ -302,7 +302,7 @@ const I18N = {
     f5t:"2 種類の本棚", f5p:"アコーディオンとグリッド。長押しで複数選択してまとめて移動。他のアプリから「書箋で開く」。",
     f6t:"ちゃんとしたメモ帳", f6p:"メモ、ノートブック、見出しとリッチテキスト、元に戻す・やり直し。削除も取り消せます。",
     privTitle:"本もメモも、あなたのスマホの中だけに",
-    p1b:"アカウント不要", p1s:"開いてすぐ読める", p2b:"通信しない", p2s:"フォントのダウンロード時のみ", p3b:"収集しない", p3s:"解析も広告もなし", p4b:"オープンソース", p4s:"MIT ライセンス",
+    p1b:"アカウント不要", p1s:"開いてすぐ読める", p2b:"端末の外に出ない", p2s:"通信はフォントと更新のみ", p3b:"収集しない", p3s:"解析も広告もなし", p4b:"オープンソース", p4s:"MIT ライセンス",
     dlTitle:"書箋で読みはじめよう", dlSub:"Android 版 APK を無料でダウンロード。DRM 付きの本には対応していません。",
     footer:"© 2026 小郭奉孝 · <a href=\"https://github.com/guoyaojia77-ux/Shujian/blob/main/LICENSE\">MIT ライセンス</a>で公開 · 読書エンジンは <a href=\"https://github.com/johnfactotum/foliate-js\">foliate-js</a> をベースにしています（<a href=\"https://github.com/guoyaojia77-ux/Shujian/blob/main/THIRD_PARTY_NOTICES.md\">サードパーティ表記</a>）",
     _title:"書箋 · 引いた線が、そのままメモになる"

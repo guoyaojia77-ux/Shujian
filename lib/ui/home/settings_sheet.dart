@@ -8,6 +8,7 @@ import '../widgets/error_dialog.dart';
 import '../widgets/glass_sheet.dart';
 import '../widgets/shujian_logo.dart';
 import 'diagnostics_page.dart';
+import 'update_ui.dart';
 
 /// 主页左上角「设置」玻璃底部面板：
 /// - 第一项为「外观」分段控件（跟随系统 / 浅色 / 深色），调用 [AppearanceController.set]；
@@ -142,6 +143,10 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
               unreadErrors: unreadErrors,
               onTap: () => Navigator.of(context).pop(true),
             ),
+            if (services.updater != null) ...[
+              const SizedBox(height: 10),
+              UpdateSettingsSection(updater: services.updater!),
+            ],
           ],
           const SoftInsetDivider(indent: 0, verticalMargin: 16),
           Row(

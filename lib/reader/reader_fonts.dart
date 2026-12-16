@@ -12,6 +12,8 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../net/http_download.dart';
+
 /// 一款阅读字体的规格说明。
 class ReaderFontSpec {
   final String id;
@@ -135,10 +137,14 @@ ReaderFontSpec? readerFontById(String id) {
 }
 
 /// 下载取消令牌。
-class FontCancelToken {
+class FontCancelToken implements DownloadCancel {
   bool _cancelled = false;
+
+  @override
+  Exception cancelledError() => FontCancelledException();
   final List<VoidCallback> _listeners = [];
 
+  @override
   bool get isCancelled => _cancelled;
 
   void cancel() {
@@ -150,6 +156,7 @@ class FontCancelToken {
     _listeners.clear();
   }
 
+  @override
   void onCancel(VoidCallback cb) {
     if (_cancelled) {
       cb();
@@ -174,7 +181,7 @@ abstract interface class FontDownloader {
   });
 }
 
-/// 基于 dart:io HttpClient 的直连下载器：只连官方地址，失败按原话抛出。
+/// 基于 dart:io HttpClient 的直连下载器：只连官方地址，失败按原话抛出（实现在 net/http_download.dart，与软件更新共用）。
 class HttpFontDownloader implements FontDownloader {
   const HttpFontDownloader();
 
@@ -184,45 +191,8 @@ class HttpFontDownloader implements FontDownloader {
     File dest, {
     required void Function(int received, int? total) onProgress,
     required FontCancelToken cancel,
-  }) async {
-    if (cancel.isCancelled) throw FontCancelledException();
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
-    cancel.onCancel(() => client.close(force: true));
-    IOSink? sink;
-    try {
-      final req = await client.getUrl(url);
-      req.followRedirects = true;
-      req.headers.set(HttpHeaders.userAgentHeader, 'ShujianReader/1.0');
-      final res = await req.close();
-      if (cancel.isCancelled) throw FontCancelledException();
-      if (res.statusCode != HttpStatus.ok) {
-        throw HttpException('HTTP ${res.statusCode} ${res.reasonPhrase}', uri: url);
-      }
-      final total = res.contentLength > 0 ? res.contentLength : null;
-      sink = dest.openWrite();
-      var received = 0;
-      await for (final chunk in res) {
-        if (cancel.isCancelled) throw FontCancelledException();
-        sink.add(chunk);
-        received += chunk.length;
-        onProgress(received, total);
-      }
-      await sink.flush();
-      await sink.close();
-      sink = null;
-      if (cancel.isCancelled) throw FontCancelledException();
-    } catch (e) {
-      if (sink != null) {
-        try {
-          await sink.close();
-        } catch (_) {}
-      }
-      if (cancel.isCancelled) throw FontCancelledException();
-      rethrow;
-    } finally {
-      client.close(force: true);
-    }
-  }
+  }) =>
+      downloadToFile(url, dest, onProgress: onProgress, cancel: cancel);
 }
 
 typedef FlutterFontLoader = Future<void> Function(String family, Uint8List bytes);

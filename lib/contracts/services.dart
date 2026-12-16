@@ -6,8 +6,12 @@ import 'package:flutter/widgets.dart';
 import 'diagnostics.dart';
 import 'formats.dart';
 import 'repositories.dart';
+import 'report.dart';
+import 'update.dart';
 
 export 'diagnostics.dart';
+export 'report.dart';
+export 'update.dart';
 
 /// 打开阅读页（主控实现，lib/reader/）。
 abstract interface class ReaderLauncher {
@@ -30,6 +34,12 @@ class AppServices {
   final SettingsStore settings;
   final Diagnostics diagnostics;
   final ExternalIntake intake;
+
+  /// 软件内更新；为 null 时界面不显示更新入口（开发预览、测试）。
+  final AppUpdater? updater;
+
+  /// 错误报告（发给作者邮箱）；为 null 时诊断页不显示「发给作者」。
+  final ErrorReporter? reporter;
   const AppServices({
     required this.library,
     required this.annotations,
@@ -40,6 +50,8 @@ class AppServices {
     required this.settings,
     required this.diagnostics,
     required this.intake,
+    this.updater,
+    this.reporter,
   });
 }
 

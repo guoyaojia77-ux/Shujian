@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../contracts/services.dart';
 import '../design/fx.dart';
 import 'home/home_page.dart';
+import 'home/update_ui.dart';
 import 'library/library_page.dart';
 import 'notes/notes_page.dart';
 import 'search/search_page.dart';
@@ -15,6 +16,7 @@ import 'widgets/error_dialog.dart';
 import 'widgets/floating_capsule_bar.dart';
 import 'widgets/fluid_transition.dart';
 import 'widgets/import_flow.dart';
+import 'widgets/shujian_toast.dart';
 
 /// 书笺主界面壳组件（视觉语言 v2 + 流体切换动效）：
 /// - 模块互切使用 [FluidPageTransitionStack]：旧页模糊（0→12）淡出微缩（0.98）、新页清晰淡入放大回 1.0，
@@ -86,7 +88,33 @@ class _AppShellState extends State<AppShell> {
         _onIntakeBatch,
         onError: _onIntakeError,
       );
+      _scheduleAutoUpdateCheck(services);
     }
+  }
+
+  /// 启动后自动检查更新（开关和「一天一次」由 updater 自己管；出错只记诊断，不打扰）。
+  /// 等首屏稳定几秒再查，不跟启动抢资源。
+  void _scheduleAutoUpdateCheck(AppServices services) {
+    final updater = services.updater;
+    if (updater == null) return;
+    Future<void>.delayed(const Duration(seconds: 3), () async {
+      final release = await updater.autoCheck();
+      if (release == null || !mounted || !identical(_boundServices, services)) return;
+      String? current;
+      try {
+        current = await updater.currentVersion();
+      } catch (_) {
+        current = null; // 读不到当前版本也照样提示新版，面板里就不写「当前」那一行
+      }
+      if (!mounted) return;
+      ShujianToast.show(
+        context,
+        message: '书笺有新版本 ${release.version}',
+        actionLabel: '查看',
+        duration: const Duration(seconds: 8),
+        onAction: () => showUpdateSheet(context, updater: updater, release: release, currentVersion: current),
+      );
+    });
   }
 
   @override
