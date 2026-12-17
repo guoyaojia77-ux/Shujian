@@ -7,7 +7,7 @@
 ハイライトするたびに、メモ画面の本ごとの欄に抜き書きが一件増えます。上に原文、下にあなたのメモ。「原文へ戻る」をタップすると本のその場所へ戻れます。
 
 - 紹介ページ：https://guoyaojia77-ux.github.io/Shujian/
-- ダウンロード：[Releases](https://github.com/guoyaojia77-ux/Shujian/releases/latest)（Android 7.0 以上）。ほとんどのスマホは `-arm64-v8a.apk`。分からなければ末尾に何も付かない共通版（少し大きいが、どの端末にも入ります）。アプリ内更新は合う方を自動で選びます
+- ダウンロード：[Releases](https://github.com/guoyaojia77-ux/Shujian/releases/latest)（Android 7.0 以上）。ほとんどのスマホは `-arm64-v8a.apk`。分からなければ共通版 `-all.apk`（少し大きいが、どの端末にも入ります）。アプリ内更新は合う方を自動で選びます
 
 ## 機能
 - **取り込み**：EPUB、PDF（スキャン版を含む）、TXT、MOBI、AZW3、FB2、CBZ。他のアプリから「開く／共有」で取り込めます。DRM 付きの本には対応していません。

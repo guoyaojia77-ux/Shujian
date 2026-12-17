@@ -129,7 +129,7 @@ void main() {
           ],
         };
     const all = [
-      'shujian-0.2.0.apk',
+      'shujian-0.2.0-all.apk',
       'shujian-0.2.0-arm64-v8a.apk',
       'shujian-0.2.0-armeabi-v7a.apk',
       'shujian-0.2.0-x86_64.apk',
@@ -140,8 +140,13 @@ void main() {
           endsWith('-arm64-v8a.apk'));
       expect(parseRelease(split(all), abis: ['armeabi-v7a']).apkUrl.path, endsWith('-armeabi-v7a.apk'));
       expect(parseRelease(split(all), abis: ['x86_64', 'x86']).apkUrl.path, endsWith('-x86_64.apk'));
-      expect(parseRelease(split(all), abis: ['riscv64']).apkUrl.path, endsWith('shujian-0.2.0.apk'));
-      expect(parseRelease(split(all)).apkUrl.path, endsWith('shujian-0.2.0.apk'));
+      expect(parseRelease(split(all), abis: ['riscv64']).apkUrl.path, endsWith('shujian-0.2.0-all.apk'));
+      expect(parseRelease(split(all)).apkUrl.path, endsWith('shujian-0.2.0-all.apk'));
+    });
+
+    test('老版本只认第一个 .apk：按 GitHub 的文件名排序，通用包（-all）排在最前', () {
+      final sorted = [...all]..sort();
+      expect(sorted.first, 'shujian-0.2.0-all.apk');
     });
 
     test('没有对应架构也没有通用包时报错，并列出有哪些包', () {

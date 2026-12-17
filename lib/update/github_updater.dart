@@ -177,7 +177,8 @@ const List<String> kApkAbis = ['arm64-v8a', 'armeabi-v7a', 'x86_64'];
 /// 把 GitHub「最新发布」的 JSON 解析成 [AppRelease]。缺字段或没有合适的 apk 附件时按原样报错。
 ///
 /// 挑安装包：按 [abis]（手机支持的架构，最合适的在前）找「-<架构>.apk」；都没有就用通用包
-/// （文件名不带架构的 .apk）。发布时通用包放第一个，0.1.2 及更早的版本只认第一个 .apk。
+/// （文件名不带架构的 .apk，发布里叫 -all.apk）。GitHub 按文件名排序列附件，-all 排第一，
+/// 0.1.2 及更早的版本只认第一个 .apk，拿到的就是通用包。
 AppRelease parseRelease(Map<String, dynamic> json, {List<String> abis = const []}) {
   final tag = json['tag_name'];
   if (tag is! String || tag.isEmpty) throw FormatException('发布信息里没有 tag_name', jsonEncode(json));

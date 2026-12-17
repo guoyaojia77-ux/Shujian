@@ -7,7 +7,7 @@
 Each highlight adds a quote card under the book in the Notes tab: the original passage on top, your notes below. Tap "Back to text" to jump straight to that spot in the book.
 
 - Website: https://guoyaojia77-ux.github.io/Shujian/
-- Download: [Releases](https://github.com/guoyaojia77-ux/Shujian/releases/latest) (Android 7.0+). Most phones want `-arm64-v8a.apk`; if unsure, take the universal APK without a suffix (larger, installs anywhere). In-app updates pick the right one automatically
+- Download: [Releases](https://github.com/guoyaojia77-ux/Shujian/releases/latest) (Android 7.0+). Most phones want `-arm64-v8a.apk`; if unsure, take the universal `-all.apk` (larger, installs anywhere). In-app updates pick the right one automatically
 
 ## Features
 - **Import**: EPUB, PDF (including scanned), TXT, MOBI, AZW3, FB2, CBZ; open or share books from other apps. DRM-protected books are not supported.

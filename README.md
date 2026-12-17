@@ -7,7 +7,7 @@
 每划一条线，便签页对应书名下就多一条「书摘便签」：上面是原文，下面是你的笔记，点「回到原文」小字就跳回书里那一处。
 
 - 宣传页：https://guoyaojia77-ux.github.io/Shujian/
-- 下载：[Releases](https://github.com/guoyaojia77-ux/Shujian/releases/latest)（安卓 7.0 以上）。一般手机下 `-arm64-v8a.apk`；不确定就下不带后缀的通用包（大一些，哪台手机都能装）。装好以后软件内更新会自动挑合适的包
+- 下载：[Releases](https://github.com/guoyaojia77-ux/Shujian/releases/latest)（安卓 7.0 以上）。一般手机下 `-arm64-v8a.apk`；不确定就下 `-all.apk` 通用包（大一些，哪台手机都能装）。装好以后软件内更新会自动挑合适的包
 
 ## 功能
 - **导入**：EPUB、PDF（含扫描版）、TXT、MOBI、AZW3、FB2、CBZ；支持从别的 App「打开方式 / 分享」导入。不支持有版权加密（DRM）的书。

@@ -6,11 +6,12 @@
 所有包的版本号完全一样，互相覆盖安装都没问题。
 
 输出到 build/dist/：
-  shujian-<版本>.apk                 通用包（所有手机都能装；0.1.2 及更早的软件内更新只认发布里的第一个 .apk）
+  shujian-<版本>-all.apk             通用包（所有手机都能装；0.1.2 及更早的软件内更新只认发布里的第一个 .apk）
   shujian-<版本>-arm64-v8a.apk       绝大多数手机
   shujian-<版本>-armeabi-v7a.apk     老的 32 位手机
   shujian-<版本>-x86_64.apk          模拟器、少数平板
-发布时通用包必须第一个上传（脚本最后打印的命令就是这个顺序）。
+GitHub 接口按文件名排序列出附件（不是上传顺序），「-all」排在「-arm64」前面，所以老版本拿到的是通用包。
+0.2.0 发布时实测过这一点。通用包的名字别改成会排到后面的样子。
 
 用法：python tools/build-release.py      （先 source tools/env.sh，让 flutter 和 ANDROID_HOME 可用）
 """
@@ -92,7 +93,7 @@ def main() -> None:
         if not abi and not set(t[1] for t in TARGETS if t[1]) <= set(abis):
             die(f"通用包缺架构：包里只有 {abis}")
 
-        name = f"shujian-{version}.apk" if not abi else f"shujian-{version}-{abi}.apk"
+        name = f"shujian-{version}-{abi or 'all'}.apk"
         out = DIST / name
         run([sys.executable, str(ROOT / "tools" / "sign-release.py"), str(BUILT), str(out)])
         outputs.append(out)
@@ -101,7 +102,7 @@ def main() -> None:
     for f in outputs:
         print(f"  {f.stat().st_size / 1024 / 1024:6.1f} MB  {f.relative_to(ROOT)}")
     universal, rest = outputs[0], outputs[1:]
-    print("\n发布（通用包必须第一个上传，老版本的软件内更新只认第一个 .apk）：")
+    print("\n发布（GitHub 按文件名排序列附件，-all 排第一；老版本的软件内更新只认第一个 .apk）：")
     print(f'  gh release create v{version} "{universal.relative_to(ROOT).as_posix()}" --title ... --notes-file ...')
     print("  gh release upload v" + version + " " + " ".join(f'"{f.relative_to(ROOT).as_posix()}"' for f in rest))
 
