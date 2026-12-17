@@ -132,9 +132,13 @@ abstract interface class NotesRepository implements ChangeSource {
   Future<UndoToken> deleteNotes(List<String> noteIds);
 }
 
+/// 撤销句柄删掉的是什么。提示语由界面按语言拼（L10n.undoMessage），数据层不写文字。
+enum UndoKind { deletedBooks, deletedHighlight, deletedNotes }
+
 /// 撤销句柄：调用 undo() 恢复本次软删除的全部行（同一事务）。
 abstract interface class UndoToken {
-  String get description; // 例：「已删除 3 本书」
+  UndoKind get kind;
+  int get count; // 这次删了几项（deletedHighlight 恒为 1）
   Future<void> undo();
 }
 

@@ -8,6 +8,7 @@ import '../theme/tokens.dart';
 import 'error_dialog.dart';
 import 'glass_sheet.dart';
 import 'shujian_toast.dart';
+import '../../l10n/l10n.dart';
 
 /// 文件选择器抽象回调，默认调用 `FilePicker.pickFiles`，测试可注入替代。
 typedef BookFilePicker = Future<List<PickedBookFile>> Function();
@@ -52,7 +53,7 @@ Future<void> showBookImportSheet(
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text('导入书籍', style: tok.groupTitleStyle.copyWith(fontSize: 19)),
+              child: Text(context.l.importBooks, style: tok.groupTitleStyle.copyWith(fontSize: 19)),
             ),
             const SizedBox(height: 14),
             Pressable(
@@ -88,9 +89,9 @@ Future<void> showBookImportSheet(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('从手机文件选择', style: tok.cardTitleStyle.copyWith(fontSize: 15.5)),
+                            Text(context.l.pickFromFiles, style: tok.cardTitleStyle.copyWith(fontSize: 15.5)),
                             const SizedBox(height: 2),
-                            Text('支持 EPUB、PDF、TXT，可多选导入', style: tok.microStyle),
+                            Text(context.l.pickFromFilesHint, style: tok.microStyle),
                           ],
                         ),
                       ),
@@ -102,18 +103,18 @@ Future<void> showBookImportSheet(
               ),
             ),
             const SizedBox(height: 12),
-            const _ExternalImportGuideCard(
+            _ExternalImportGuideCard(
               key: ValueKey('import_guide_wechat'),
               icon: Icons.chat_bubble_outline_rounded,
-              title: '从微信 / QQ 导入',
-              steps: '在微信里打开那本书的文件 → 右上角「···」→「用其他应用打开」→ 选「书笺」',
+              title: context.l.importFromWechat,
+              steps: context.l.importFromWechatSteps,
             ),
             const SizedBox(height: 10),
-            const _ExternalImportGuideCard(
+            _ExternalImportGuideCard(
               key: ValueKey('import_guide_cloud'),
               icon: Icons.cloud_outlined,
-              title: '从谷歌云盘 / 网盘导入',
-              steps: '在云盘 App 里选文件 →「打开方式」或「分享」→ 选「书笺」',
+              title: context.l.importFromCloud,
+              steps: context.l.importFromCloudSteps,
             ),
           ],
         ),
@@ -184,7 +185,7 @@ class _ExternalImportGuideCard extends StatelessWidget {
   }
 }
 
-/// 触发多文件书籍导入（P-43）：选文件 → 毛玻璃进度面板 → 失败逐条显示 `userMessage` 和原样 `detail`（D-026）。
+/// 触发多文件书籍导入（P-43）：选文件 → 毛玻璃进度面板 → 失败逐条按原因显示一句人话和原样 `detail`（D-026）。
 Future<void> runBookImportFlow(
   BuildContext context, {
   BookFilePicker filePicker = defaultBookFilePicker,
@@ -196,10 +197,10 @@ Future<void> runBookImportFlow(
     if (context.mounted) {
       await showErrorSheet(
         context,
-        source: '选择文件',
+        source: context.l.errPickFiles,
         error: err,
         stackTrace: st,
-        userHint: '无法打开系统文件选择器。',
+        userHint: context.l.hintPickFiles,
       );
     }
     return;
@@ -216,7 +217,6 @@ Future<void> runBookImportFlow(
         ImportFailure(
           fileName: item.name,
           code: ImportFailureCode.unreadable,
-          userMessage: '无法读取所选文件的本地路径',
           detail: 'Picked file has no local path (uri=${item.rawUri})',
         ),
       );
@@ -259,7 +259,7 @@ Future<void> runBookImportPaths(
       intakeErrors: intakeErrors,
       onAllSucceeded: (count) {
         if (context.mounted) {
-          ShujianToast.show(context, message: '已导入 $count 本');
+          ShujianToast.show(context, message: context.l.importedCount(count));
         }
       },
     ),
@@ -331,7 +331,7 @@ class _ImportProgressSheetState extends State<_ImportProgressSheet> {
         widget.diagnostics.record(
           DiagLevel.error,
           'import',
-          '${f.fileName}：${f.userMessage}（${f.detail}）',
+          '${f.fileName}：${f.code.name}（${f.detail}）',
         );
       }
       for (final err in intakeErrors) {
@@ -380,7 +380,7 @@ class _ImportProgressSheetState extends State<_ImportProgressSheet> {
             Row(
               children: [
                 Expanded(
-                  child: Text(_running ? '正在导入书籍' : '导入结果', style: tok.groupTitleStyle),
+                  child: Text(_running ? context.l.importing : context.l.importResult, style: tok.groupTitleStyle),
                 ),
                 if (!_running)
                   Pressable(
@@ -406,10 +406,10 @@ class _ImportProgressSheetState extends State<_ImportProgressSheet> {
                 ),
               ),
               const SizedBox(height: 10),
-              Text('已完成 $_done / $_total', style: tok.metaStyle),
+              Text(context.l.progressDone(_done, _total), style: tok.metaStyle),
             ] else ...[
               Text(
-                '成功 $_okCount 本 · 失败 $failCount 本',
+                context.l.importSummary(_okCount, failCount),
                 style: tok.metaStyle.copyWith(color: tok.label),
               ),
               if (_fatalError != null) ...[
@@ -422,7 +422,7 @@ class _ImportProgressSheetState extends State<_ImportProgressSheet> {
                     shape: Tok.controlShape(),
                   ),
                   child: SelectableText(
-                    '导入过程中断：$_fatalError',
+                    context.l.importInterrupted(_fatalError),
                     style: tok.metaStyle.copyWith(color: tok.danger),
                   ),
                 ),
@@ -439,7 +439,7 @@ class _ImportProgressSheetState extends State<_ImportProgressSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '外部文件读取失败',
+                              context.l.externalFileFailed,
                               style: tok.cardTitleStyle.copyWith(fontSize: 14.5, color: tok.danger),
                             ),
                             const SizedBox(height: 4),
@@ -465,7 +465,7 @@ class _ImportProgressSheetState extends State<_ImportProgressSheet> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              _failures[i].userMessage,
+                              context.l.importFailureMessage(_failures[i].code),
                               style: tok.bodyStyle.copyWith(fontSize: 14, color: tok.danger),
                             ),
                             const SizedBox(height: 4),
@@ -490,7 +490,7 @@ class _ImportProgressSheetState extends State<_ImportProgressSheet> {
                     shape: Fx.squircle(20),
                   ),
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('完成'),
+                  child: Text(context.l.done),
                 ),
               ),
             ],

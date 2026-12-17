@@ -73,17 +73,17 @@ abstract final class ReaderCommand {
 }
 
 /// 逐行导读档位：关闭，或开启后的背景压暗程度（none = 只有导读条不压暗）。
+/// 显示名由界面按语言给（lib/reader/reader_l10n.dart）。
 enum LineGuide {
-  off('关闭', 0.0),
-  high('高', 0.55),
-  mid('中', 0.38),
-  low('低', 0.20),
-  none('无', 0.0);
+  off(0.0),
+  high(0.55),
+  mid(0.38),
+  low(0.20),
+  none(0.0);
 
-  final String label;
   final double dimOpacity;
   bool get enabled => this != LineGuide.off;
-  const LineGuide(this.label, this.dimOpacity);
+  const LineGuide(this.dimOpacity);
 
   static LineGuide byName(String? name) =>
       LineGuide.values.firstWhere((v) => v.name == name, orElse: () => LineGuide.off);
@@ -91,17 +91,16 @@ enum LineGuide {
 
 /// 排版设置（Aa 面板）。
 /// 翻页方式。前三种是左右分页，后两种是上下排版。
+/// 显示名和说明由界面按语言给（lib/reader/reader_l10n.dart）。
 enum PageTurn {
-  curl('仿真', '书页卷起，跟着手指走', scrolled: false),
-  slide('平滑', '左右滑动，松手平滑停到位', scrolled: false),
-  fade('淡入淡出', '轻点或轻扫，页面快速淡出淡入', scrolled: false),
-  scroll('上下滚动', '连续往下读，章末继续下拉接下一章', scrolled: true),
-  tapScroll('点击上下', '点下半屏翻到下一屏，点上半屏回上一屏', scrolled: true);
+  curl(scrolled: false),
+  slide(scrolled: false),
+  fade(scrolled: false),
+  scroll(scrolled: true),
+  tapScroll(scrolled: true);
 
-  final String label;
-  final String hint;
   final bool scrolled;
-  const PageTurn(this.label, this.hint, {required this.scrolled});
+  const PageTurn({required this.scrolled});
 
   static PageTurn byName(String? name) =>
       PageTurn.values.firstWhere((p) => p.name == name, orElse: () => PageTurn.slide);

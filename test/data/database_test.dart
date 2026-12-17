@@ -21,10 +21,11 @@ void main() {
     t.dispose();
   });
 
-  test('首次建库：user_version=3，默认书架和默认文件夹各一份，外键与 WAL 已开', () {
+  test('首次建库：user_version=4（含附件表），默认书架和默认文件夹各一份，外键与 WAL 已开', () {
     final db = t.database.database;
     expect(db.select('PRAGMA user_version').first['user_version'], kSchemaVersion);
-    expect(kSchemaVersion, 3);
+    expect(kSchemaVersion, 4);
+    expect(db.select("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'attachments'"), isNotEmpty);
     expect(db.select('PRAGMA foreign_keys').first['foreign_keys'], 1);
     expect((db.select('PRAGMA journal_mode').first['journal_mode'] as String).toLowerCase(), 'wal');
 
@@ -74,7 +75,7 @@ void main() {
     expect(t.database.path, contains('shujian_data_test_'));
   });
 
-  test('v1 库打开后逐级升到 v3：加列、给默认值、旧数据还在', () async {
+  test('v1 库打开后逐级升到最新（v4）：加列、给默认值、旧数据还在', () async {
     final dir = Directory.systemTemp.createTempSync('shujian_migrate_test_');
     final Database raw = createV1Database(dir.path);
     try {
@@ -113,7 +114,8 @@ void main() {
     final repo = SqliteRepositories(db);
     try {
       expect(db.database.userVersion, kSchemaVersion);
-      expect(db.database.userVersion, 3);
+      expect(db.database.userVersion, 4);
+      expect(db.database.select("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'attachments'"), isNotEmpty);
 
       final bookColumns = db.database.select('PRAGMA table_info(books)').map((row) => row['name']).toSet();
       expect(bookColumns, contains('progress_chapter'));
@@ -157,7 +159,7 @@ void main() {
     }
   });
 
-  test('v2 库打开后自动升到 v3：加 title/marks 列，旧便签拿到空标题和空样式', () async {
+  test('v2 库打开后逐级升到最新（v4）：加 title/marks 列，旧便签拿到空标题和空样式', () async {
     final dir = Directory.systemTemp.createTempSync('shujian_migrate_v2_test_');
     final raw = createV2Database(dir.path);
     try {
@@ -173,7 +175,8 @@ void main() {
     final repo = SqliteRepositories(db);
     try {
       expect(db.database.userVersion, kSchemaVersion);
-      expect(db.database.userVersion, 3);
+      expect(db.database.userVersion, 4);
+      expect(db.database.select("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'attachments'"), isNotEmpty);
 
       final noteColumns = db.database.select('PRAGMA table_info(notes)').map((row) => row['name']).toSet();
       expect(noteColumns, containsAll(['title', 'marks']));

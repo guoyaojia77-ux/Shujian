@@ -19,6 +19,8 @@ import 'reader_sheets.dart';
 import 'selection_settle.dart';
 import 'volume_keys.dart';
 import '../ui/widgets/shujian_toast.dart';
+import '../l10n/l10n.dart';
+import 'reader_l10n.dart';
 
 /// 阅读页（主控）。照 Apple Books 实测（docs/design/阅读页-照苹果图书.md）：
 /// 安静时只有一行小字和百分比；轻点中间呼出右上 ✕ 和右下菜单钮；左右点击或横滑翻页；
@@ -129,8 +131,7 @@ class _ReaderPageState extends State<ReaderPage> {
     final m = RegExp(r'Chrome/(\d+)').firstMatch(ua);
     final v = m == null ? null : int.tryParse(m.group(1)!);
     if (v != null && v < kMinChromium) {
-      setState(() => error = '系统 WebView 版本过低（当前 Chrome $v，需要 $kMinChromium 以上），书可能打不开。'
-          '请到应用商店更新「Android System WebView」。');
+      setState(() => error = context.l.webViewTooOld(v, kMinChromium));
     }
   }
 
@@ -238,15 +239,15 @@ class _ReaderPageState extends State<ReaderPage> {
             if (!_finger.down) c.end(_finger.x, _finger.vx);
         }
       case ReaderEvent.pageText:
-        if (d['hasText'] == false) _showHint('这页是图片，没有文字可以划线');
+        if (d['hasText'] == false) _showHint(context.l.pageIsImage);
       case ReaderEvent.warn:
         s.diagnostics.record(DiagLevel.warning, 'reader', '[${d['stage']}] ${d['message']}');
       case ReaderEvent.error:
         final stage = d['stage'], msg = d['message'];
-        s.diagnostics.record(DiagLevel.error, 'reader', '阅读引擎[$stage]：$msg', stack: d['stack'] == null ? null : StackTrace.fromString('${d['stack']}'));
+        s.diagnostics.record(DiagLevel.error, 'reader', context.l.engineError(stage, msg), stack: d['stack'] == null ? null : StackTrace.fromString('${d['stack']}'));
         // 回原文闪烁只是点缀，失败不影响读书：原话进诊断日志（设置里能看到），不在读书页上弹一大段英文
         if (stage == 'flash') return;
-        setState(() => error = '阅读引擎[$stage]：$msg');
+        setState(() => error = context.l.engineError(stage, msg));
     }
   }
 
@@ -279,7 +280,7 @@ class _ReaderPageState extends State<ReaderPage> {
     try {
       await s.library.saveProgress(b.id, cfi, fraction, chapter: tocLabel.isEmpty ? null : tocLabel);
     } catch (e) {
-      if (mounted) setState(() => error = '保存进度失败：$e');
+      if (mounted) setState(() => error = context.l.saveProgressFailed(e));
     }
   }
 
@@ -395,7 +396,7 @@ class _ReaderPageState extends State<ReaderPage> {
       hasNote = (await s.annotations.noteForHighlight(h.id))?.body.trim().isNotEmpty ?? false;
     } catch (e) {
       // 读不到笔记不影响划线菜单本身；把原因亮出来，不吞
-      if (mounted) setState(() => error = '读取笔记失败：$e');
+      if (mounted) setState(() => error = context.l.loadNotesFailedWith(e));
     }
     if (!mounted) return;
     setState(() {
@@ -426,7 +427,7 @@ class _ReaderPageState extends State<ReaderPage> {
       await engine?.send(ReaderCommand.clearSelection);
       return r;
     } catch (e) {
-      setState(() => error = '划线失败：$e');
+      setState(() => error = context.l.highlightFailed(e));
       return null;
     }
   }
@@ -444,7 +445,7 @@ class _ReaderPageState extends State<ReaderPage> {
       final t = tapped;
       if (t != null && mounted) setState(() => tapped = (h: nh, rect: t.rect, hasNote: t.hasNote, mode: t.mode));
     } catch (e) {
-      setState(() => error = '改颜色失败：$e');
+      setState(() => error = context.l.recolorFailed(e));
     }
   }
 
@@ -470,13 +471,13 @@ class _ReaderPageState extends State<ReaderPage> {
         highlights[h.cfiRange] = (await s.annotations.highlight(h.id))!;
         // 提示条用全家共用的 ShujianToast：阅读页原来单写了一个 SnackBar 版，新版 Flutter 带按钮的 SnackBar 默认常驻，
         // 「已删除 · 撤销」一直挂着盖住菜单（主控 12-14 真机）。两套实现就会有两种行为，合成一套。
-        if (mounted) ShujianToast.show(context, message: '已去掉划线，笔记还在便签里');
+        if (mounted) ShujianToast.show(context, message: context.l.highlightRemovedNoteKept);
         return;
       }
       final token = await s.annotations.deleteHighlight(h.id);
       highlights.remove(h.cfiRange);
       if (!mounted) return;
-      ShujianToast.show(context, message: token.description, actionLabel: '撤销', onAction: () async {
+      ShujianToast.show(context, message: context.l.undoMessage(token), actionLabel: context.l.undo, onAction: () async {
         await token.undo();
         final back = await s.annotations.highlight(h.id);
         if (back == null) return;
@@ -484,14 +485,14 @@ class _ReaderPageState extends State<ReaderPage> {
         await engine?.send(ReaderCommand.addAnnotation, _annotationJson(back));
       });
     } catch (e) {
-      if (mounted) setState(() => error = '删除失败：$e');
+      if (mounted) setState(() => error = context.l.deleteFailed(e));
     }
   }
 
   void _copy(String text) {
     Clipboard.setData(ClipboardData(text: text));
     _dismissMenus();
-    _showHint('已拷贝');
+    _showHint(context.l.copied);
   }
 
   // ---------- 书签 ----------
@@ -514,9 +515,9 @@ class _ReaderPageState extends State<ReaderPage> {
       }
       final list = await s.annotations.bookmarks(b.id);
       setState(() => bookmarks = list);
-      _showHint(cur != null ? '已移除书签' : '已加书签');
+      _showHint(cur != null ? context.l.bookmarkRemoved : context.l.bookmarkAdded);
     } catch (e) {
-      setState(() => error = '书签失败：$e');
+      setState(() => error = context.l.bookmarkFailed(e));
     }
   }
 
@@ -567,7 +568,7 @@ class _ReaderPageState extends State<ReaderPage> {
     try {
       await s.settings.set(kReaderStyleKey, jsonEncode(ns.toJson()));
     } catch (e) {
-      if (mounted) setState(() => error = '保存排版设置失败：$e');
+      if (mounted) setState(() => error = context.l.saveStyleFailed(e));
     }
   }
 
@@ -599,7 +600,7 @@ class _ReaderPageState extends State<ReaderPage> {
     if (e == null) return;
     setState(() => menuOpen = false);
     if (fixedLayout) {
-      _showHint('图片版式的书（PDF、漫画）暂不支持书内搜索');
+      _showHint(context.l.searchUnsupportedFixed);
       return;
     }
     _dismissMenus();
@@ -637,11 +638,12 @@ class _ReaderPageState extends State<ReaderPage> {
     final top = MediaQuery.paddingOf(context).top;
     final pct = '${(fraction * 100).floor()}%';
     final quietTop = book?.title ?? '';
-    final chromeTop = chapterPagesLeft == null
+    final left = chapterPagesLeft;
+    final chromeTop = left == null
         ? tocLabel
-        : chapterPagesLeft == 0
-            ? '本章最后一页'
-            : '本章还剩 $chapterPagesLeft 页';
+        : left == 0
+            ? context.l.lastPageOfChapter
+            : context.l.pagesLeftInChapter(left);
     final t = tapped;
     return Theme(
       // 单色系：滑块、开关、进度条都是黑/白灰，不用 Material 默认紫（家族风格）；明暗只跟阅读纸色走
@@ -748,7 +750,7 @@ class _ReaderPageState extends State<ReaderPage> {
                 onToggleFlow: () {
                   final next = PageTurn.values[(style.pageTurn.index + 1) % PageTurn.values.length];
                   _setStyle(style.copyWith(pageTurn: next));
-                  _showHint('翻页方式：${next.label}');
+                  _showHint(context.l.pageTurnMode(context.l.pageTurnLabel(next)));
                 },
                 onLineGuide: _toggleLineGuide,
                 onBookmark: _toggleBookmark,

@@ -1,0 +1,440 @@
+{"k": "settings", "zh": "设置", "en": "Settings", "ja": "設定"}
+{"k": "errSwitchAppearance", "zh": "切换外观", "en": "Switch appearance", "ja": "外観の切り替え"}
+{"k": "aboutShujian", "zh": "关于书笺", "en": "About Shujian", "ja": "書箋について"}
+{"k": "copyright", "zh": "© 2026 小郭奉孝 · MIT 开源协议", "en": "© 2026 小郭奉孝 · MIT License", "ja": "© 2026 小郭奉孝 · MIT ライセンス"}
+{"k": "diagnostics", "zh": "诊断", "en": "Diagnostics", "ja": "診断"}
+{"k": "diagNewErrors", "p": "count:int", "zh": "检测到 {count} 条新错误", "en": "{count} new {count|error|errors}", "ja": "新しいエラー {count} 件"}
+{"k": "diagSubtitle", "zh": "后台检测与错误日志", "en": "Background checks and error log", "ja": "バックグラウンド検査とエラーログ"}
+{"k": "appearance", "zh": "外观", "en": "Appearance", "ja": "外観"}
+{"k": "tabHome", "zh": "主页", "en": "Home", "ja": "ホーム"}
+{"k": "tabLibrary", "zh": "书库", "en": "Library", "ja": "ライブラリ"}
+{"k": "tabNotes", "zh": "便签", "en": "Notes", "ja": "メモ"}
+{"k": "updateAvailable", "p": "version:String", "zh": "书笺有新版本 {version}", "en": "Shujian {version} is available", "ja": "書箋の新しいバージョン {version} があります"}
+{"k": "view", "zh": "查看", "en": "View", "ja": "見る"}
+{"k": "errExternalImport", "zh": "外部导入", "en": "Import from another app", "ja": "外部からの取り込み"}
+{"k": "hintExternalImport", "zh": "接收外部应用传来的文件时出错。", "en": "Something went wrong receiving a file from another app.", "ja": "他のアプリからファイルを受け取るときにエラーが発生しました。"}
+{"k": "errOpenBook", "zh": "打开书籍", "en": "Open book", "ja": "本を開く"}
+{"k": "emptyShelfTitle", "zh": "书架还是空的", "en": "Your shelf is empty", "ja": "本棚はまだ空です"}
+{"k": "emptyShelfSubtitle", "zh": "导入本地 EPUB、PDF 或 TXT 电子书，划线即沉淀为便签。", "en": "Import EPUB, PDF or TXT e-books from your phone. Every highlight becomes a note.", "ja": "端末内の EPUB・PDF・TXT を取り込みましょう。線を引くとそのままメモになります。"}
+{"k": "importBooks", "zh": "导入书籍", "en": "Import books", "ja": "本を取り込む"}
+{"k": "recentlyRead", "zh": "最近读过", "en": "Recently read", "ja": "最近読んだ本"}
+{"k": "bookCount", "p": "count:int", "zh": "{count} 本", "en": "{count} {count|book|books}", "ja": "{count} 冊"}
+{"k": "more", "zh": "更多", "en": "More", "ja": "その他"}
+{"k": "importBookTitle", "zh": "导入书", "en": "Import books", "ja": "本を取り込む"}
+{"k": "search", "zh": "搜索", "en": "Search", "ja": "検索"}
+{"k": "continueReading", "zh": "继续阅读", "en": "Continue reading", "ja": "続きを読む"}
+{"k": "startReading", "zh": "开始阅读", "en": "Start reading", "ja": "読み始める"}
+{"k": "readPercent", "p": "percent:int", "zh": "已读 {percent}%", "en": "{percent}% read", "ja": "{percent}% 読了"}
+{"k": "notStarted", "zh": "未开始", "en": "Not started", "ja": "未読"}
+{"k": "loadLibraryFailed", "zh": "加载书库失败", "en": "Couldn't load your library", "ja": "ライブラリを読み込めませんでした"}
+{"k": "retry", "zh": "重试", "en": "Retry", "ja": "再試行"}
+{"k": "errOpenNote", "zh": "打开便签", "en": "Open note", "ja": "メモを開く"}
+{"k": "back", "zh": "返回", "en": "Back", "ja": "戻る"}
+{"k": "searchEmptyTitle", "zh": "找一本书，或一段念头", "en": "Find a book, or a thought", "ja": "本を、あるいはひとつの思いを探す"}
+{"k": "searchEmptySubtitle", "zh": "搜索书名、作者、便签正文或书摘原文", "en": "Search titles, authors, notes and highlighted passages", "ja": "書名・著者・メモ本文・抜き書きの原文を検索"}
+{"k": "searchFailed", "zh": "搜索失败", "en": "Search failed", "ja": "検索に失敗しました"}
+{"k": "noResults", "zh": "暂未匹配到结果", "en": "No results", "ja": "一致する結果はありません"}
+{"k": "noResultsFor", "p": "query:String", "zh": "没有找到与「{query}」相关的内容", "en": "Nothing found for “{query}”", "ja": "「{query}」に関する内容は見つかりませんでした"}
+{"k": "booksSection", "p": "count:int", "zh": "书 · {count}", "en": "Books · {count}", "ja": "本 · {count}"}
+{"k": "notesSection", "p": "count:int", "zh": "便签 · {count}", "en": "Notes · {count}", "ja": "メモ · {count}"}
+{"k": "searchHint", "zh": "搜索书名、作者、便签或书摘", "en": "Search titles, authors, notes, highlights", "ja": "書名・著者・メモ・抜き書きを検索"}
+{"k": "failedTo", "p": "source:String", "zh": "{source} 失败", "en": "{source} failed", "ja": "{source}に失敗しました"}
+{"k": "gotIt", "zh": "知道了", "en": "Got it", "ja": "了解"}
+{"k": "nameEmpty", "zh": "名称不能为空", "en": "Name can't be empty", "ja": "名前を入力してください"}
+{"k": "cancel", "zh": "取消", "en": "Cancel", "ja": "キャンセル"}
+{"k": "saving", "zh": "保存中…", "en": "Saving…", "ja": "保存中…"}
+{"k": "hasNote", "zh": "有笔记", "en": "Has note", "ja": "メモあり"}
+{"k": "originalText", "zh": "原文", "en": "Original", "ja": "原文"}
+{"k": "bookDeleted", "zh": "书已删除", "en": "Book deleted", "ja": "本は削除済み"}
+{"k": "pickFromFiles", "zh": "从手机文件选择", "en": "Choose from phone files", "ja": "端末のファイルから選ぶ"}
+{"k": "pickFromFilesHint", "zh": "支持 EPUB、PDF、TXT，可多选导入", "en": "EPUB, PDF and TXT; select several at once", "ja": "EPUB・PDF・TXT に対応、複数選択できます"}
+{"k": "importFromWechat", "zh": "从微信 / QQ 导入", "en": "From WeChat / QQ", "ja": "WeChat / QQ から"}
+{"k": "importFromWechatSteps", "zh": "在微信里打开那本书的文件 → 右上角「···」→「用其他应用打开」→ 选「书笺」", "en": "Open the book file in WeChat → “···” at the top right → “Open with other app” → choose “Shujian”", "ja": "WeChat でその本のファイルを開く → 右上の「···」→「他のアプリで開く」→「書箋」を選ぶ"}
+{"k": "importFromCloud", "zh": "从谷歌云盘 / 网盘导入", "en": "From Google Drive / cloud storage", "ja": "Google ドライブ / クラウドから"}
+{"k": "importFromCloudSteps", "zh": "在云盘 App 里选文件 →「打开方式」或「分享」→ 选「书笺」", "en": "Pick the file in your cloud app → “Open with” or “Share” → choose “Shujian”", "ja": "クラウドアプリでファイルを選ぶ →「アプリで開く」または「共有」→「書箋」を選ぶ"}
+{"k": "errPickFiles", "zh": "选择文件", "en": "Choose files", "ja": "ファイルの選択"}
+{"k": "hintPickFiles", "zh": "无法打开系统文件选择器。", "en": "Couldn't open the system file picker.", "ja": "システムのファイル選択画面を開けませんでした。"}
+{"k": "importedCount", "p": "count:int", "zh": "已导入 {count} 本", "en": "Imported {count} {count|book|books}", "ja": "{count} 冊を取り込みました"}
+{"k": "importing", "zh": "正在导入书籍", "en": "Importing books", "ja": "本を取り込み中"}
+{"k": "importResult", "zh": "导入结果", "en": "Import results", "ja": "取り込み結果"}
+{"k": "progressDone", "p": "done:int,total:int", "zh": "已完成 {done} / {total}", "en": "{done} / {total} done", "ja": "{done} / {total} 完了"}
+{"k": "importSummary", "p": "ok:int,failed:int", "zh": "成功 {ok} 本 · 失败 {failed} 本", "en": "{ok} imported · {failed} failed", "ja": "成功 {ok} 冊 · 失敗 {failed} 冊"}
+{"k": "importInterrupted", "p": "error:Object?", "zh": "导入过程中断：{error}", "en": "Import stopped: {error}", "ja": "取り込みが中断されました：{error}"}
+{"k": "externalFileFailed", "zh": "外部文件读取失败", "en": "Couldn't read the shared file", "ja": "共有されたファイルを読み込めませんでした"}
+{"k": "done", "zh": "完成", "en": "Done", "ja": "完了"}
+{"k": "logoLabel", "zh": "书笺标志", "en": "Shujian logo", "ja": "書箋のロゴ"}
+{"k": "undoFailedWith", "p": "error:Object", "zh": "撤销失败：{error}", "en": "Undo failed: {error}", "ja": "元に戻せませんでした：{error}"}
+{"k": "undoFailed", "zh": "撤销失败", "en": "Undo failed", "ja": "元に戻せませんでした"}
+{"k": "followSystem", "zh": "跟随系统", "en": "System", "ja": "システム"}
+{"k": "themeLight", "zh": "浅色", "en": "Light", "ja": "ライト"}
+{"k": "themeDark", "zh": "深色", "en": "Dark", "ja": "ダーク"}
+{"k": "language", "zh": "语言", "en": "Language", "ja": "言語"}
+{"k": "errSwitchLanguage", "zh": "切换语言", "en": "Switch language", "ja": "言語の切り替え"}
+{"k": "appName", "zh": "书笺", "en": "Shujian", "ja": "書箋"}
+{"k": "startFailed", "zh": "书笺没能启动", "en": "Shujian couldn't start", "ja": "書箋を起動できませんでした"}
+{"k": "startFailedHint", "zh": "下面是原始报错，截图发给开发者即可：", "en": "Here is the original error. Send a screenshot to the developer:", "ja": "以下は元のエラーです。スクリーンショットを開発者に送ってください："}
+{"k": "all", "zh": "全部", "en": "All", "ja": "すべて"}
+{"k": "movedTo", "p": "name:String", "zh": "已移到 {name}", "en": "Moved to {name}", "ja": "{name} に移動しました"}
+{"k": "undo", "zh": "撤销", "en": "Undo", "ja": "元に戻す"}
+{"k": "errMoveBooks", "zh": "移动书籍", "en": "Move books", "ja": "本の移動"}
+{"k": "newShelf", "zh": "新建书架", "en": "New shelf", "ja": "新しい本棚"}
+{"k": "shelfNameHintExample", "zh": "输入书架名称，例如「围棋」", "en": "Shelf name, e.g. “Go”", "ja": "本棚の名前（例：「囲碁」）"}
+{"k": "createAndMove", "zh": "新建并移入", "en": "Create and move", "ja": "作成して移動"}
+{"k": "shelfNameHint", "zh": "输入书架名称", "en": "Shelf name", "ja": "本棚の名前"}
+{"k": "create", "zh": "创建", "en": "Create", "ja": "作成"}
+{"k": "shelfCreated", "p": "name:String", "zh": "已创建书架「{name}」", "en": "Created shelf “{name}”", "ja": "本棚「{name}」を作成しました"}
+{"k": "errDeleteBooks", "zh": "删除书籍", "en": "Delete books", "ja": "本の削除"}
+{"k": "select", "zh": "选择", "en": "Select", "ja": "選択"}
+{"k": "viewGrid", "zh": "网格", "en": "Grid", "ja": "グリッド"}
+{"k": "viewAccordion", "zh": "手风琴", "en": "Accordion", "ja": "アコーディオン"}
+{"k": "sortBy", "zh": "排序方式", "en": "Sort by", "ja": "並べ替え"}
+{"k": "sortRecent", "zh": "最近阅读", "en": "Recently read", "ja": "最近読んだ順"}
+{"k": "sortTitle", "zh": "书名", "en": "Title", "ja": "書名"}
+{"k": "sortAuthor", "zh": "作者", "en": "Author", "ja": "著者"}
+{"k": "sortManual", "zh": "手动", "en": "Manual", "ja": "手動"}
+{"k": "shelves", "zh": "书架", "en": "Shelves", "ja": "本棚"}
+{"k": "edit", "zh": "编辑", "en": "Edit", "ja": "編集"}
+{"k": "newShelfEllipsis", "zh": "新建书架…", "en": "New shelf…", "ja": "新しい本棚…"}
+{"k": "moveToShelfEllipsis", "zh": "移到书架…", "en": "Move to shelf…", "ja": "本棚に移動…"}
+{"k": "markFinished", "zh": "标记为已读完", "en": "Mark as finished", "ja": "読了にする"}
+{"k": "markedFinished", "zh": "已标记为已读完", "en": "Marked as finished", "ja": "読了にしました"}
+{"k": "errMarkFinished", "zh": "标记已读完", "en": "Mark as finished", "ja": "読了にする"}
+{"k": "editTitleAuthorEllipsis", "zh": "编辑书名和作者…", "en": "Edit title and author…", "ja": "書名と著者を編集…"}
+{"k": "deleteBookHint", "zh": "删除后保留相关书摘，并可随时撤销", "en": "Highlights are kept, and you can undo", "ja": "抜き書きは残り、いつでも元に戻せます"}
+{"k": "delete", "zh": "删除", "en": "Delete", "ja": "削除"}
+{"k": "moveToShelf", "zh": "移到书架", "en": "Move to shelf", "ja": "本棚に移動"}
+{"k": "newItem", "zh": "新建", "en": "New", "ja": "新規"}
+{"k": "shelfNamed", "p": "name:String", "zh": "书架「{name}」", "en": "Shelf “{name}”", "ja": "本棚「{name}」"}
+{"k": "deleteShelfHint", "zh": "删除书架不会删除里面的书，书籍会自动移回「默认」书架。", "en": "Deleting a shelf keeps its books; they go back to the “Default” shelf.", "ja": "本棚を削除しても本は消えません。本は「デフォルト」の本棚に戻ります。"}
+{"k": "renameShelf", "zh": "重命名书架", "en": "Rename shelf", "ja": "本棚の名前を変更"}
+{"k": "newShelfNameHint", "zh": "输入新的书架名称", "en": "New shelf name", "ja": "新しい本棚の名前"}
+{"k": "save", "zh": "保存", "en": "Save", "ja": "保存"}
+{"k": "rename", "zh": "重命名", "en": "Rename", "ja": "名前を変更"}
+{"k": "deleteShelf", "zh": "删除书架", "en": "Delete shelf", "ja": "本棚を削除"}
+{"k": "confirmDelete", "zh": "确认删除？", "en": "Delete?", "ja": "削除しますか？"}
+{"k": "shelfDeleted", "p": "name:String", "zh": "已删除书架「{name}」", "en": "Deleted shelf “{name}”", "ja": "本棚「{name}」を削除しました"}
+{"k": "noBooksYet", "zh": "还没有导入书籍", "en": "No books yet", "ja": "まだ本がありません"}
+{"k": "shelfEmpty", "zh": "这个书架还没有书", "en": "This shelf is empty", "ja": "この本棚にはまだ本がありません"}
+{"k": "noBooksHint", "zh": "点击右上角按钮从本地导入电子书", "en": "Tap the button at the top right to import e-books", "ja": "右上のボタンから電子書籍を取り込めます"}
+{"k": "shelfEmptyHint", "zh": "长按其他书架中的封面，可以批量移到这里", "en": "Long-press covers on another shelf to move them here", "ja": "他の本棚で表紙を長押しすると、まとめてここへ移動できます"}
+{"k": "selectedBooks", "p": "count:int", "zh": "已选 {count} 本", "en": "{count} selected", "ja": "{count} 冊を選択"}
+{"k": "selectBooks", "zh": "请选择书籍", "en": "Select books", "ja": "本を選んでください"}
+{"k": "selectAll", "zh": "全选", "en": "Select all", "ja": "すべて選択"}
+{"k": "switchToGrid", "zh": "切换平铺视图", "en": "Switch to grid view", "ja": "グリッド表示に切り替え"}
+{"k": "switchToAccordion", "zh": "切换手风琴视图", "en": "Switch to accordion view", "ja": "アコーディオン表示に切り替え"}
+{"k": "tapShelfToMove", "p": "count:int", "zh": "轻点书架立即移入（已选 {count} 本）", "en": "Tap a shelf to move them ({count} selected)", "ja": "本棚をタップすると移動します（{count} 冊選択中）"}
+{"k": "selectBooksFirst", "zh": "请先点选要整理的书籍", "en": "Select the books to organize first", "ja": "整理する本を先に選んでください"}
+{"k": "plusNewShelf", "zh": "＋ 新建书架", "en": "＋ New shelf", "ja": "＋ 新しい本棚"}
+{"k": "titleEmpty", "zh": "书名不能为空", "en": "Title can't be empty", "ja": "書名を入力してください"}
+{"k": "editTitleAuthor", "zh": "编辑书名和作者", "en": "Edit title and author", "ja": "書名と著者を編集"}
+{"k": "authorBlankHint", "zh": "留空显示「佚名」", "en": "Leave blank for “Unknown”", "ja": "空欄なら「著者不明」と表示"}
+{"k": "newNotebook", "zh": "新建笔记库", "en": "New notebook", "ja": "新しいノート"}
+{"k": "notebookCreated", "p": "name:String", "zh": "已创建笔记库「{name}」", "en": "Created notebook “{name}”", "ja": "ノート「{name}」を作成しました"}
+{"k": "newNote", "zh": "新建便签", "en": "New note", "ja": "新しいメモ"}
+{"k": "copiedItems", "p": "count:int", "zh": "已复制 {count} 项全文", "en": "Copied {count} {count|item|items}", "ja": "{count} 件の全文をコピーしました"}
+{"k": "errMoveNotes", "zh": "移动便签", "en": "Move notes", "ja": "メモの移動"}
+{"k": "excerptCantMoveLong", "zh": "书摘便签属于原书笔记库，不能移动到其他笔记库", "en": "Highlight notes belong to their book's notebook and can't be moved", "ja": "抜き書きメモは元の本のノートに属するため、移動できません"}
+{"k": "errDeleteNotes", "zh": "删除便签", "en": "Delete notes", "ja": "メモの削除"}
+{"k": "viewCards", "zh": "平铺卡片", "en": "Cards", "ja": "カード表示"}
+{"k": "viewList", "zh": "列表视图", "en": "List", "ja": "リスト表示"}
+{"k": "groupByNotebook", "zh": "按笔记库分组", "en": "Group by notebook", "ja": "ノートごとに表示"}
+{"k": "unpin", "zh": "取消置顶", "en": "Unpin", "ja": "固定を解除"}
+{"k": "pin", "zh": "置顶", "en": "Pin", "ja": "先頭に固定"}
+{"k": "errPinNote", "zh": "置顶便签", "en": "Pin note", "ja": "メモの固定"}
+{"k": "copyFullText", "zh": "复制全文", "en": "Copy full text", "ja": "全文をコピー"}
+{"k": "copiedFullText", "zh": "已复制全文", "en": "Copied", "ja": "全文をコピーしました"}
+{"k": "moveToNotebook", "zh": "移动到笔记库", "en": "Move to notebook", "ja": "ノートに移動"}
+{"k": "excerptCantMove", "zh": "书摘便签属于原书，不能移动", "en": "Highlight notes belong to their book and can't be moved", "ja": "抜き書きメモは元の本に属するため移動できません"}
+{"k": "deleteUndoable", "zh": "删除后可撤销", "en": "You can undo this", "ja": "削除しても元に戻せます"}
+{"k": "loadNotesFailed", "zh": "加载便签失败", "en": "Couldn't load notes", "ja": "メモを読み込めませんでした"}
+{"k": "notesEmptyTitle", "zh": "这里还空着", "en": "Nothing here yet", "ja": "まだ何もありません"}
+{"k": "notesEmptySubtitle", "zh": "点右下角「＋」记一条想法，或在阅读时划线自动落入便签", "en": "Tap “＋” at the bottom right to jot a thought, or highlight while reading", "ja": "右下の「＋」で思いつきを書き留めるか、読書中に線を引くと自動でメモになります"}
+{"k": "noNotebooks", "zh": "还没有笔记库", "en": "No notebooks yet", "ja": "まだノートがありません"}
+{"k": "noNotebooksHint", "zh": "新建一个笔记库，或在书里划线自动生成专属书摘库", "en": "Create a notebook, or highlight in a book to get one for it automatically", "ja": "ノートを作るか、本に線を引くとその本専用のノートが自動でできます"}
+{"k": "viewLabel", "zh": "视图", "en": "View", "ja": "表示"}
+{"k": "viewCardsShort", "zh": "平铺", "en": "Cards", "ja": "カード"}
+{"k": "viewListShort", "zh": "列表", "en": "List", "ja": "リスト"}
+{"k": "category", "zh": "类别", "en": "Category", "ja": "種類"}
+{"k": "stickyNotes", "zh": "普通便签", "en": "Notes", "ja": "通常のメモ"}
+{"k": "excerpts", "zh": "书摘", "en": "Highlights", "ja": "抜き書き"}
+{"k": "notebooks", "zh": "笔记库", "en": "Notebooks", "ja": "ノート"}
+{"k": "notesTagline", "zh": "随手记下所思所感，书摘自动归档", "en": "Jot down your thoughts; highlights are filed automatically", "ja": "思ったことを書き留めて。抜き書きは自動で整理されます"}
+{"k": "deleted", "zh": "已删除", "en": "Deleted", "ja": "削除済み"}
+{"k": "notebookEmpty", "zh": "这个笔记库暂无内容", "en": "This notebook is empty", "ja": "このノートはまだ空です"}
+{"k": "notebookNameHint", "zh": "请输入笔记库名称", "en": "Notebook name", "ja": "ノートの名前"}
+{"k": "notebookDescHint", "zh": "描述一下你的笔记库，如：生活中的小趣味、一些奇思妙想…", "en": "Describe your notebook, e.g. little joys, stray ideas…", "ja": "ノートの説明（例：暮らしの小さな楽しみ、ふとした思いつき…）"}
+{"k": "chooseNotebook", "zh": "选择笔记库", "en": "Choose notebook", "ja": "ノートを選ぶ"}
+{"k": "selectedItems", "p": "count:int", "zh": "已选择 {count} 项", "en": "{count} selected", "ja": "{count} 件を選択"}
+{"k": "deselectAll", "zh": "取消全选", "en": "Deselect all", "ja": "すべて選択解除"}
+{"k": "move", "zh": "移动", "en": "Move", "ja": "移動"}
+{"k": "bookTitleQuoted", "p": "title:String", "zh": "《{title}》", "en": "“{title}”", "ja": "『{title}』"}
+{"k": "quoted", "p": "text:String", "zh": "「{text}」", "en": "“{text}”", "ja": "「{text}」"}
+{"k": "deleteNotebook", "zh": "删除笔记库", "en": "Delete notebook", "ja": "ノートを削除"}
+{"k": "editNotebook", "zh": "编辑笔记库", "en": "Edit notebook", "ja": "ノートを編集"}
+{"k": "notebookNamed", "p": "name:String", "zh": "笔记库「{name}」", "en": "Notebook “{name}”", "ja": "ノート「{name}」"}
+{"k": "notebookDeleted", "p": "name:String", "zh": "已删除笔记库「{name}」", "en": "Deleted notebook “{name}”", "ja": "ノート「{name}」を削除しました"}
+{"k": "sortDefault", "zh": "默认顺序", "en": "Default order", "ja": "デフォルトの順"}
+{"k": "sortUpdated", "zh": "最近更新", "en": "Recently updated", "ja": "最近更新した順"}
+{"k": "sortName", "zh": "名称", "en": "Name", "ja": "名前"}
+{"k": "sortCount", "zh": "条数", "en": "Count", "ja": "件数"}
+{"k": "allCount", "p": "count:int", "zh": "全部 {count}", "en": "All {count}", "ja": "すべて {count}"}
+{"k": "sort", "zh": "排序", "en": "Sort", "ja": "並べ替え"}
+{"k": "loadNotebooksFailed", "zh": "加载笔记库失败", "en": "Couldn't load notebooks", "ja": "ノートを読み込めませんでした"}
+{"k": "notebooksEmptyHint", "zh": "为不同的主题建一个笔记库，每本书也会自动沉淀自己的书摘库", "en": "Make a notebook for each topic; every book also gets its own highlight notebook", "ja": "テーマごとにノートを作りましょう。本ごとの抜き書きノートも自動でできます"}
+{"k": "noContent", "zh": "暂无内容", "en": "Empty", "ja": "まだ空です"}
+{"k": "addNote", "zh": "添加便签", "en": "Add note", "ja": "メモを追加"}
+{"k": "bookGoneCantRead", "zh": "原书已删除，无法继续阅读", "en": "The book was deleted, so it can’t be opened", "ja": "元の本が削除されたため、続きを読めません"}
+{"k": "showAllExcerpts", "zh": "显示全部书摘", "en": "Show all highlights", "ja": "すべての抜き書きを表示"}
+{"k": "onlyExcerptsWithNotes", "zh": "仅看有笔记的书摘", "en": "Only highlights with notes", "ja": "メモのある抜き書きだけ"}
+{"k": "deleteNotebookHint", "zh": "删除笔记库不会删除里面的便签", "en": "Deleting a notebook keeps its notes", "ja": "ノートを削除しても中のメモは消えません"}
+{"k": "itemCount", "p": "count:int", "zh": "{count} 项内容", "en": "{count} {count|item|items}", "ja": "{count} 件"}
+{"k": "bookDeletedExcerptsKept", "zh": "书已删除 · 书摘已保留", "en": "Book deleted · highlights kept", "ja": "本は削除済み · 抜き書きは残っています"}
+{"k": "notebookStillEmpty", "zh": "这个笔记库还空着", "en": "This notebook is still empty", "ja": "このノートはまだ空です"}
+{"k": "noExcerptsWithNotes", "zh": "暂无写过笔记的书摘", "en": "No highlights with notes yet", "ja": "メモを書いた抜き書きはまだありません"}
+{"k": "bookNoExcerpts", "zh": "这本书还没有书摘", "en": "No highlights from this book yet", "ja": "この本の抜き書きはまだありません"}
+{"k": "addFirstNoteHint", "zh": "点下方「添加便签」开始记录第一条想法", "en": "Tap “Add note” below to write your first thought", "ja": "下の「メモを追加」で最初の思いを書き留めましょう"}
+{"k": "excerptNotesHint", "zh": "打开任意书摘写下思考，便会出现在这里", "en": "Open any highlight and write a note; it will show up here", "ja": "抜き書きを開いて考えを書くと、ここに表示されます"}
+{"k": "highlightHint", "zh": "阅读时选中喜欢的句子，划线即沉淀于此", "en": "Select a sentence you like while reading; highlights collect here", "ja": "読書中に好きな文を選んで線を引くと、ここに集まります"}
+{"k": "formatted", "zh": "已排版", "en": "Formatted", "ja": "整形しました"}
+{"k": "errOpenSource", "zh": "打开原文", "en": "Open original passage", "ja": "原文を開く"}
+{"k": "unknownBook", "zh": "未知书籍", "en": "Unknown book", "ja": "不明な本"}
+{"k": "autoSaveFailed", "p": "error:Object?", "zh": "自动保存失败：{error}", "en": "Auto-save failed: {error}", "ja": "自動保存に失敗しました：{error}"}
+{"k": "noteGone", "zh": "这条便签已不存在", "en": "This note no longer exists", "ja": "このメモはもうありません"}
+{"k": "noteGoneHint", "zh": "可能已被删除或移除", "en": "It may have been deleted", "ja": "削除された可能性があります"}
+{"k": "timeAndChars", "p": "time:String,count:int", "zh": "{time}  ·  {count} 字", "en": "{time}  ·  {count} {count|char|chars}", "ja": "{time}  ·  {count} 文字"}
+{"k": "titleHint", "zh": "标题", "en": "Title", "ja": "タイトル"}
+{"k": "excerptNoteHint", "zh": "写下关于这段原文的笔记…", "en": "Write a note about this passage…", "ja": "この一節についてメモを書く…"}
+{"k": "noteHint", "zh": "记点什么…", "en": "Write something…", "ja": "何か書く…"}
+{"k": "timeAndCharsBar", "p": "time:String,count:int", "zh": "{time}  |  {count} 字  |", "en": "{time}  |  {count} {count|char|chars}  |", "ja": "{time}  |  {count} 文字  |"}
+{"k": "undoEdit", "zh": "撤回", "en": "Undo", "ja": "取り消す"}
+{"k": "redo", "zh": "重做", "en": "Redo", "ja": "やり直す"}
+{"k": "bold", "zh": "加粗", "en": "Bold", "ja": "太字"}
+{"k": "underline", "zh": "下划线", "en": "Underline", "ja": "下線"}
+{"k": "textColor", "zh": "字色", "en": "Text color", "ja": "文字色"}
+{"k": "autoFormat", "zh": "自动排版", "en": "Auto format", "ja": "自動整形"}
+{"k": "defaultColor", "zh": "默认色", "en": "Default color", "ja": "デフォルトの色"}
+{"k": "defaultColorShort", "zh": "默", "en": "A", "ja": "既"}
+{"k": "defaultName", "zh": "默认", "en": "Default", "ja": "デフォルト"}
+{"k": "close", "zh": "关闭", "en": "Close", "ja": "閉じる"}
+{"k": "menu", "zh": "菜单", "en": "Menu", "ja": "メニュー"}
+{"k": "lineGuideSettings", "zh": "逐行导读设置", "en": "Line guide settings", "ja": "ラインガイドの設定"}
+{"k": "dimBackground", "zh": "背景调暗", "en": "Dim background", "ja": "背景を暗く"}
+{"k": "turnOffLineGuide", "zh": "关闭逐行导读", "en": "Turn off line guide", "ja": "ラインガイドをオフ"}
+{"k": "tocWithPercent", "p": "percent:int", "zh": "目录 · {percent}%", "en": "Contents · {percent}%", "ja": "目次 · {percent}%"}
+{"k": "bookmarksAndHighlights", "zh": "书签与高亮", "en": "Bookmarks & highlights", "ja": "しおりとハイライト"}
+{"k": "searchInBook", "zh": "在书中搜索", "en": "Search in book", "ja": "本の中を検索"}
+{"k": "themesAndSettings", "zh": "主题与设置", "en": "Themes & settings", "ja": "テーマと設定"}
+{"k": "sizeGlyph", "zh": "大小", "en": "Aa", "ja": "Aa"}
+{"k": "lineGuideOnTapOff", "zh": "逐行导读：已开启（点按关闭）", "en": "Line guide: on (tap to turn off)", "ja": "ラインガイド：オン（タップでオフ）"}
+{"k": "lineGuide", "zh": "逐行导读", "en": "Line guide", "ja": "ラインガイド"}
+{"k": "removeBookmark", "zh": "移除书签", "en": "Remove bookmark", "ja": "しおりを外す"}
+{"k": "addBookmark", "zh": "加书签", "en": "Add bookmark", "ja": "しおりを挟む"}
+{"k": "highlight", "zh": "高亮标记", "en": "Highlight", "ja": "ハイライト"}
+{"k": "addNoteToHighlight", "zh": "添加笔记", "en": "Add note", "ja": "メモを追加"}
+{"k": "copy", "zh": "拷贝", "en": "Copy", "ja": "コピー"}
+{"k": "removeHighlightAndNote", "zh": "删除划线和笔记", "en": "Delete highlight and note", "ja": "ハイライトとメモを削除"}
+{"k": "removeHighlightOnly", "zh": "只去掉划线", "en": "Remove highlight only", "ja": "ハイライトだけ消す"}
+{"k": "confirmRemove", "zh": "确认移除", "en": "Remove", "ja": "削除する"}
+{"k": "viewNote", "zh": "查看笔记", "en": "View note", "ja": "メモを見る"}
+{"k": "remove", "zh": "移除", "en": "Remove", "ja": "削除"}
+{"k": "pageIsImage", "zh": "这页是图片，没有文字可以划线", "en": "This page is an image; there's no text to highlight", "ja": "このページは画像のため、線を引ける文字がありません"}
+{"k": "engineError", "p": "stage:Object?,message:Object?", "zh": "阅读引擎[{stage}]：{message}", "en": "Reading engine [{stage}]: {message}", "ja": "読書エンジン[{stage}]：{message}"}
+{"k": "saveProgressFailed", "p": "error:Object", "zh": "保存进度失败：{error}", "en": "Couldn't save reading progress: {error}", "ja": "読書位置を保存できませんでした：{error}"}
+{"k": "loadNotesFailedWith", "p": "error:Object", "zh": "读取笔记失败：{error}", "en": "Couldn't load notes: {error}", "ja": "メモを読み込めませんでした：{error}"}
+{"k": "highlightFailed", "p": "error:Object", "zh": "划线失败：{error}", "en": "Highlight failed: {error}", "ja": "ハイライトに失敗しました：{error}"}
+{"k": "recolorFailed", "p": "error:Object", "zh": "改颜色失败：{error}", "en": "Couldn't change the color: {error}", "ja": "色を変更できませんでした：{error}"}
+{"k": "highlightRemovedNoteKept", "zh": "已去掉划线，笔记还在便签里", "en": "Highlight removed; the note is still in Notes", "ja": "ハイライトを消しました。メモはメモ一覧に残っています"}
+{"k": "deleteFailed", "p": "error:Object", "zh": "删除失败：{error}", "en": "Delete failed: {error}", "ja": "削除に失敗しました：{error}"}
+{"k": "copied", "zh": "已拷贝", "en": "Copied", "ja": "コピーしました"}
+{"k": "bookmarkRemoved", "zh": "已移除书签", "en": "Bookmark removed", "ja": "しおりを外しました"}
+{"k": "bookmarkAdded", "zh": "已加书签", "en": "Bookmark added", "ja": "しおりを挟みました"}
+{"k": "bookmarkFailed", "p": "error:Object", "zh": "书签失败：{error}", "en": "Bookmark failed: {error}", "ja": "しおりの操作に失敗しました：{error}"}
+{"k": "saveStyleFailed", "p": "error:Object", "zh": "保存排版设置失败：{error}", "en": "Couldn't save layout settings: {error}", "ja": "レイアウト設定を保存できませんでした：{error}"}
+{"k": "searchUnsupportedFixed", "zh": "图片版式的书（PDF、漫画）暂不支持书内搜索", "en": "Search isn't available for image-based books (PDF, comics) yet", "ja": "画像形式の本（PDF・マンガ）では本の中の検索にまだ対応していません"}
+{"k": "lastPageOfChapter", "zh": "本章最后一页", "en": "Last page of chapter", "ja": "この章の最後のページ"}
+{"k": "pagesLeftInChapter", "p": "count:int", "zh": "本章还剩 {count} 页", "en": "{count} {count|page|pages} left in chapter", "ja": "この章の残り {count} ページ"}
+{"k": "saveFailed", "p": "error:Object", "zh": "保存失败：{error}", "en": "Save failed: {error}", "ja": "保存に失敗しました：{error}"}
+{"k": "note", "zh": "笔记", "en": "Note", "ja": "メモ"}
+{"k": "addNoteHint", "zh": "添加笔记…", "en": "Add a note…", "ja": "メモを追加…"}
+{"k": "noToc", "zh": "没有目录", "en": "No contents", "ja": "目次がありません"}
+{"k": "noTocHint", "zh": "这本书没有带目录。可以在菜单里「在书中搜索」找内容。", "en": "This book has no table of contents. Use “Search in book” in the menu to find things.", "ja": "この本には目次がありません。メニューの「本の中を検索」で探せます。"}
+{"k": "noBookmarks", "zh": "无书签", "en": "No bookmarks", "ja": "しおりはありません"}
+{"k": "noBookmarksHint", "zh": "在要加书签的页面轻点一下，再轻点右下角的菜单钮，然后轻点书签按钮。", "en": "On the page you want, tap once, tap the menu button at the bottom right, then tap the bookmark button.", "ja": "しおりを挟みたいページで一度タップし、右下のメニューボタン、続いてしおりボタンをタップします。"}
+{"k": "deleteBookmarkFailed", "p": "error:Object", "zh": "删除书签失败：{error}", "en": "Couldn't delete the bookmark: {error}", "ja": "しおりを削除できませんでした：{error}"}
+{"k": "bookmark", "zh": "书签", "en": "Bookmark", "ja": "しおり"}
+{"k": "noHighlights", "zh": "无高亮标记", "en": "No highlights", "ja": "ハイライトはありません"}
+{"k": "noHighlightsHint", "zh": "长按选中文字，轻点「高亮标记」。划过的句子会同时出现在便签里。", "en": "Long-press to select text, then tap “Highlight”. Highlighted sentences also appear in Notes.", "ja": "文字を長押しで選び、「ハイライト」をタップ。線を引いた文はメモにも表示されます。"}
+{"k": "notDownloaded", "zh": "未下载", "en": "Not downloaded", "ja": "未ダウンロード"}
+{"k": "downloading", "zh": "下载中…", "en": "Downloading…", "ja": "ダウンロード中…"}
+{"k": "download", "zh": "下载", "en": "Download", "ja": "ダウンロード"}
+{"k": "inUse", "zh": "使用中", "en": "In use", "ja": "使用中"}
+{"k": "builtIn", "zh": "系统内置", "en": "Built in", "ja": "内蔵"}
+{"k": "downloaded", "zh": "已下载", "en": "Downloaded", "ja": "ダウンロード済み"}
+{"k": "volumeKeys", "zh": "音量键翻页", "en": "Turn pages with volume keys", "ja": "音量キーでページ送り"}
+{"k": "volumeKeysHint", "zh": "下键下一页，上键上一页", "en": "Down for next page, up for previous", "ja": "下キーで次へ、上キーで前へ"}
+{"k": "quickHighlight", "zh": "选中即高亮", "en": "Highlight on select", "ja": "選択と同時にハイライト"}
+{"k": "quickHighlightHint", "zh": "松手就划线并存进书摘；划错了点「删除」，书摘一起撤掉", "en": "Lifting your finger highlights and saves it; tap “Delete” to undo both", "ja": "指を離すとハイライトして抜き書きに保存。間違えたら「削除」で抜き書きごと取り消せます"}
+{"k": "font", "zh": "字体", "en": "Font", "ja": "フォント"}
+{"k": "customize", "zh": "自定义", "en": "Customize", "ja": "カスタマイズ"}
+{"k": "customTheme", "zh": "自定义主题", "en": "Custom theme", "ja": "カスタムテーマ"}
+{"k": "themePreviewText", "zh": "任何形态的社会均是幸福之源，而政府即使处于最佳的状态亦只是必要之恶。", "en": "Society in every state is a blessing, but government even in its best state is but a necessary evil.", "ja": "社会はいかなる状態においても恵みであるが、政府は最良の状態にあっても必要悪にすぎない。"}
+{"k": "textGroup", "zh": "文本", "en": "Text", "ja": "テキスト"}
+{"k": "boldText", "zh": "粗体文本", "en": "Bold text", "ja": "太字"}
+{"k": "layoutGroup", "zh": "布局", "en": "Layout", "ja": "レイアウト"}
+{"k": "lineSpacing", "zh": "行间距", "en": "Line spacing", "ja": "行間"}
+{"k": "letterSpacing", "zh": "字符间距", "en": "Character spacing", "ja": "字間"}
+{"k": "margins", "zh": "页边空白", "en": "Margins", "ja": "余白"}
+{"k": "justify", "zh": "两端对齐", "en": "Justify", "ja": "両端揃え"}
+{"k": "resetTheme", "zh": "还原主题", "en": "Reset theme", "ja": "テーマを元に戻す"}
+{"k": "searchError", "p": "error:Object?", "zh": "搜索出错：{error}", "en": "Search error: {error}", "ja": "検索エラー：{error}"}
+{"k": "notFoundQuery", "p": "query:String", "zh": "没有找到「{query}」", "en": "No matches for “{query}”", "ja": "「{query}」は見つかりませんでした"}
+{"k": "enterKeyword", "zh": "输入关键词后按回车", "en": "Type a keyword and press Enter", "ja": "キーワードを入力して Enter"}
+{"k": "turnCurl", "zh": "仿真", "en": "Curl", "ja": "めくり"}
+{"k": "turnSlide", "zh": "平滑", "en": "Slide", "ja": "スライド"}
+{"k": "turnFade", "zh": "淡入淡出", "en": "Fade", "ja": "フェード"}
+{"k": "turnScroll", "zh": "上下滚动", "en": "Scroll", "ja": "スクロール"}
+{"k": "turnTapScroll", "zh": "点击上下", "en": "Tap to scroll", "ja": "タップで上下"}
+{"k": "turnCurlHint", "zh": "书页卷起，跟着手指走", "en": "The page curls and follows your finger", "ja": "ページがめくれ、指に合わせて動きます"}
+{"k": "turnSlideHint", "zh": "左右滑动，松手平滑停到位", "en": "Swipe sideways; it settles smoothly when you let go", "ja": "左右にスワイプ。指を離すとなめらかに止まります"}
+{"k": "turnFadeHint", "zh": "轻点或轻扫，页面快速淡出淡入", "en": "Tap or swipe; pages fade quickly in and out", "ja": "タップかスワイプで、ページがすばやくフェードします"}
+{"k": "turnScrollHint", "zh": "连续往下读，章末继续下拉接下一章", "en": "Read continuously; pull past the chapter end for the next one", "ja": "続けて読めます。章末でさらに引くと次の章へ"}
+{"k": "turnTapScrollHint", "zh": "点下半屏翻到下一屏，点上半屏回上一屏", "en": "Tap the bottom half for the next screen, the top half to go back", "ja": "画面下半分で次へ、上半分で前へ"}
+{"k": "pageTurnMode", "p": "mode:String", "zh": "翻页方式：{mode}", "en": "Page turn: {mode}", "ja": "ページ送り：{mode}"}
+{"k": "pageTurnModeTapNext", "p": "mode:String", "zh": "翻页方式：{mode}（点按换下一种）", "en": "Page turn: {mode} (tap for the next)", "ja": "ページ送り：{mode}（タップで切り替え）"}
+{"k": "guideOff", "zh": "关闭", "en": "Off", "ja": "オフ"}
+{"k": "guideHigh", "zh": "高", "en": "High", "ja": "強"}
+{"k": "guideMid", "zh": "中", "en": "Medium", "ja": "中"}
+{"k": "guideLow", "zh": "低", "en": "Low", "ja": "弱"}
+{"k": "guideNone", "zh": "无", "en": "None", "ja": "なし"}
+{"k": "themeOriginal", "zh": "原始", "en": "Original", "ja": "オリジナル"}
+{"k": "themeQuiet", "zh": "安静", "en": "Quiet", "ja": "静か"}
+{"k": "themePaper", "zh": "纸张", "en": "Paper", "ja": "ペーパー"}
+{"k": "themeBold", "zh": "粗体", "en": "Bold", "ja": "ボールド"}
+{"k": "themeCalm", "zh": "平静", "en": "Calm", "ja": "穏やか"}
+{"k": "themeNight", "zh": "夜间", "en": "Night", "ja": "夜間"}
+{"k": "fontSystemSerif", "zh": "系统宋体", "en": "System Serif", "ja": "システム明朝"}
+{"k": "fontSystemSans", "zh": "系统黑体", "en": "System Sans", "ja": "システムゴシック"}
+{"k": "fontLxgwWenkai", "zh": "霞鹜文楷", "en": "LXGW WenKai", "ja": "霞鶩文楷"}
+{"k": "fontLxgwNeoZhisong", "zh": "霞鹜新致宋", "en": "LXGW Neo ZhiSong", "ja": "霞鶩新致宋"}
+{"k": "fontZhuqueFangsong", "zh": "朱雀仿宋", "en": "Zhuque Fangsong", "ja": "朱雀仿宋"}
+{"k": "fontLxgwNeoXihei", "zh": "霞鹜新晰黑", "en": "LXGW Neo XiHei", "ja": "霞鶩新晰黒"}
+{"k": "fontSystemSerifSub", "zh": "系统默认衬线", "en": "System default serif", "ja": "システム標準の明朝体"}
+{"k": "fontSystemSansSub", "zh": "系统默认无衬线", "en": "System default sans-serif", "ja": "システム標準のゴシック体"}
+{"k": "fontLxgwWenkaiSub", "zh": "楷意、柔和", "en": "Brush-like, gentle", "ja": "楷書風でやわらか"}
+{"k": "fontLxgwNeoZhisongSub", "zh": "柔和宋体", "en": "Soft serif", "ja": "やわらかい明朝体"}
+{"k": "fontZhuqueFangsongSub", "zh": "舒缓仿宋", "en": "Relaxed Fangsong", "ja": "ゆったりした仿宋体"}
+{"k": "fontLxgwNeoXiheiSub", "zh": "圆润无衬线", "en": "Rounded sans-serif", "ja": "丸みのあるゴシック体"}
+{"k": "approxMb", "p": "mb:String", "zh": "约 {mb} MB", "en": "About {mb} MB", "ja": "約 {mb} MB"}
+{"k": "fontDownloadFailed", "p": "name:String,error:Object", "zh": "下载「{name}」失败：{error}", "en": "Couldn't download “{name}”: {error}", "ja": "「{name}」をダウンロードできませんでした：{error}"}
+{"k": "sampleBig", "zh": "大", "en": "A", "ja": "大"}
+{"k": "sampleSmall", "zh": "小", "en": "a", "ja": "小"}
+{"k": "removedFromBook", "zh": "已从书里去掉", "en": "removed from book", "ja": "本からは消去済み"}
+{"k": "todayAt", "p": "time:String", "zh": "今天 {time}", "en": "Today {time}", "ja": "今日 {time}"}
+{"k": "dateYmd", "p": "y:int,m:int,d:int", "zh": "{y}年{m}月{d}日", "en": "{m}/{d}/{y}", "ja": "{y}年{m}月{d}日"}
+{"k": "webViewTooOld", "p": "current:int,min:int", "zh": "系统 WebView 版本过低（当前 Chrome {current}，需要 {min} 以上），书可能打不开。请到应用商店更新「Android System WebView」。", "en": "The system WebView is too old (Chrome {current}; {min} or newer is needed), so books may not open. Please update “Android System WebView” in your app store.", "ja": "システムの WebView が古すぎます（現在 Chrome {current}、{min} 以上が必要）。本が開けない場合があります。アプリストアで「Android System WebView」を更新してください。"}
+{"k": "unknownAuthor", "zh": "佚名", "en": "Unknown author", "ja": "著者不明"}
+{"k": "unread", "zh": "未读", "en": "Unread", "ja": "未読"}
+{"k": "finished", "zh": "已读完", "en": "Finished", "ja": "読了"}
+{"k": "updatedAt", "p": "time:String", "zh": "{time} 更新", "en": "Updated {time}", "ja": "{time} 更新"}
+{"k": "noDiagToCopy", "zh": "暂无可复制的诊断日志", "en": "No diagnostic log to copy", "ja": "コピーできる診断ログはありません"}
+{"k": "diagCopied", "zh": "已复制全部诊断日志", "en": "Copied the whole diagnostic log", "ja": "診断ログをすべてコピーしました"}
+{"k": "errCopyDiag", "zh": "复制诊断日志", "en": "Copy diagnostic log", "ja": "診断ログのコピー"}
+{"k": "errSendReport", "zh": "发送错误报告", "en": "Send error report", "ja": "エラーレポートの送信"}
+{"k": "sendReportFallback", "p": "email:String", "zh": "也可以点右上角「复制全部」，自己发到 {email}。", "en": "You can also tap “Copy all” at the top right and send it to {email} yourself.", "ja": "右上の「すべてコピー」から、ご自身で {email} に送ることもできます。"}
+{"k": "diagCleared", "zh": "已清空诊断日志", "en": "Diagnostic log cleared", "ja": "診断ログを消去しました"}
+{"k": "errClearDiag", "zh": "清空诊断日志", "en": "Clear diagnostic log", "ja": "診断ログの消去"}
+{"k": "copyAll", "zh": "复制全部", "en": "Copy all", "ja": "すべてコピー"}
+{"k": "clear", "zh": "清空", "en": "Clear", "ja": "消去"}
+{"k": "confirmClear", "zh": "确认清空？", "en": "Clear?", "ja": "消去しますか？"}
+{"k": "diagAllGood", "zh": "运行状态正常", "en": "Everything is running fine", "ja": "正常に動作しています"}
+{"k": "diagEmptyHint", "zh": "目前没有诊断记录，后续出现报错或导入异常会自动原样记在这里。", "en": "No diagnostic records yet. Errors and import problems will be recorded here as they happen.", "ja": "まだ診断記録はありません。エラーや読み込みの問題が起きると、そのままここに記録されます。"}
+{"k": "diagAdbHint", "zh": "连接电脑可用 adb 拉取", "en": "Can be pulled with adb from a computer", "ja": "PC から adb で取り出せます"}
+{"k": "sendReportTitle", "zh": "遇到问题？把诊断日志发给作者", "en": "Having trouble? Send the diagnostic log to the author", "ja": "困ったときは診断ログを作者に送ってください"}
+{"k": "sendReportHint", "p": "email:String", "zh": "打开邮件 App 发到 {email}，发送前可以看全部内容", "en": "Opens your mail app to send to {email}; you can review everything before sending", "ja": "メールアプリで {email} 宛てに送ります。送信前に内容をすべて確認できます"}
+{"k": "preparing", "zh": "准备中…", "en": "Preparing…", "ja": "準備中…"}
+{"k": "sendToAuthor", "zh": "发给作者", "en": "Send to author", "ja": "作者に送る"}
+{"k": "levelError", "zh": "错误", "en": "Error", "ja": "エラー"}
+{"k": "levelWarning", "zh": "警告", "en": "Warning", "ja": "警告"}
+{"k": "levelInfo", "zh": "信息", "en": "Info", "ja": "情報"}
+{"k": "hideStack", "zh": "收起堆栈", "en": "Hide stack trace", "ja": "スタックを閉じる"}
+{"k": "showStack", "zh": "查看堆栈", "en": "Show stack trace", "ja": "スタックを見る"}
+{"k": "errReadVersion", "zh": "读取版本信息", "en": "Read version info", "ja": "バージョン情報の読み込み"}
+{"k": "checkUpdates", "zh": "检查更新", "en": "Check for updates", "ja": "アップデートを確認"}
+{"k": "needGithub", "zh": "需要能访问 GitHub。", "en": "GitHub must be reachable.", "ja": "GitHub に接続できる必要があります。"}
+{"k": "errSaveAutoCheck", "zh": "保存自动检查更新", "en": "Save auto-update setting", "ja": "自動確認の設定の保存"}
+{"k": "readingVersion", "zh": "读取当前版本…", "en": "Reading current version…", "ja": "現在のバージョンを確認中…"}
+{"k": "currentVersion", "p": "version:String", "zh": "当前版本 {version}", "en": "Current version {version}", "ja": "現在のバージョン {version}"}
+{"k": "autoCheckUpdates", "zh": "自动检查更新", "en": "Check for updates automatically", "ja": "アップデートを自動確認"}
+{"k": "autoCheckHint", "zh": "打开书笺时，一天最多查一次 GitHub", "en": "When Shujian opens, checks GitHub at most once a day", "ja": "書箋を開いたとき、1 日 1 回まで GitHub を確認します"}
+{"k": "errDownloadUpdate", "zh": "下载新版本", "en": "Download new version", "ja": "新しいバージョンのダウンロード"}
+{"k": "errInstallUpdate", "zh": "安装新版本", "en": "Install new version", "ja": "新しいバージョンのインストール"}
+{"k": "updateNoDigest", "zh": "这次发布没有提供校验摘要，下载后只核对文件大小。", "en": "This release has no checksum, so only the file size will be verified.", "ja": "このリリースにはチェックサムがないため、ファイルサイズだけを確認します。"}
+{"k": "updateDigestHint", "zh": "下载后会核对大小和 sha256，对不上就不安装。", "en": "Size and sha256 are verified after download; it won’t install if they don’t match.", "ja": "ダウンロード後にサイズと sha256 を確認し、一致しなければインストールしません。"}
+{"k": "openingInstaller", "zh": "正在打开系统安装器…", "en": "Opening the system installer…", "ja": "システムのインストーラーを開いています…"}
+{"k": "installerHandedOff", "zh": "已交给系统安装器，按系统提示确认安装。安装后书笺会重新打开，书和便签都还在。", "en": "Handed to the system installer; follow its prompts. Shujian reopens afterwards, with your books and notes intact.", "ja": "システムのインストーラーに渡しました。画面の案内に従ってください。インストール後に書箋が再び開き、本もメモもそのままです。"}
+{"k": "installPermissionHint", "zh": "系统需要你允许「书笺」安装应用：在刚打开的设置页里打开开关，回来再点「安装」。", "en": "Android needs your permission for Shujian to install apps: turn on the switch in the settings page that just opened, then come back and tap “Install”.", "ja": "「書箋」にアプリのインストールを許可する必要があります。開いた設定画面でスイッチをオンにし、戻って「インストール」をタップしてください。"}
+{"k": "newVersionFound", "p": "version:String", "zh": "发现新版本 {version}", "en": "New version {version}", "ja": "新しいバージョン {version}"}
+{"k": "noReleaseNotes", "zh": "（这次发布没有写更新说明）", "en": "(No release notes this time)", "ja": "（今回のリリースノートはありません）"}
+{"k": "later", "zh": "以后再说", "en": "Later", "ja": "あとで"}
+{"k": "downloadAndInstall", "zh": "下载并安装", "en": "Download and install", "ja": "ダウンロードしてインストール"}
+{"k": "opening", "zh": "打开中…", "en": "Opening…", "ja": "開いています…"}
+{"k": "install", "zh": "安装", "en": "Install", "ja": "インストール"}
+{"k": "upToDate", "p": "version:String", "zh": "已是最新版本 {version}", "en": "You're up to date {version}", "ja": "最新のバージョンです {version}"}
+{"k": "downloadedSize", "p": "size:String", "zh": "已下载 {size}", "en": "Downloaded {size}", "ja": "{size} ダウンロード済み"}
+{"k": "downloadedOf", "p": "done:String,total:String", "zh": "已下载 {done} / {total}", "en": "Downloaded {done} / {total}", "ja": "{done} / {total} ダウンロード済み"}
+{"k": "currentShort", "p": "version:String", "zh": "当前 {version}", "en": "Current {version}", "ja": "現在 {version}"}
+{"k": "packageSize", "p": "size:String", "zh": "安装包 {size}", "en": "Package {size}", "ja": "パッケージ {size}"}
+{"k": "importUnsupported", "zh": "这个格式暂不支持", "en": "This format isn't supported yet", "ja": "この形式にはまだ対応していません"}
+{"k": "importDrm", "zh": "这本书有版权加密，打不开", "en": "This book is DRM-protected and can't be opened", "ja": "この本は DRM で保護されているため開けません"}
+{"k": "importDuplicate", "zh": "书库里已经有这本了", "en": "This book is already in your library", "ja": "この本はすでにライブラリにあります"}
+{"k": "importUnreadable", "zh": "这个文件读不了", "en": "This file can't be read", "ja": "このファイルは読み込めません"}
+{"k": "importDecodeFailed", "zh": "这个 TXT 的编码认不出来", "en": "Couldn't detect this TXT file's encoding", "ja": "この TXT の文字コードを判別できません"}
+{"k": "importStorageFailed", "zh": "导入失败（复制或写库出错）", "en": "Import failed (copying or saving went wrong)", "ja": "取り込みに失敗しました（コピーまたは保存のエラー）"}
+{"k": "ok", "zh": "确定", "en": "OK", "ja": "OK"}
+{"k": "undoDeletedBooks", "p": "count:int", "zh": "已删除 {count} 本书", "en": "Deleted {count} {count|book|books}", "ja": "{count} 冊の本を削除しました"}
+{"k": "undoDeletedHighlight", "zh": "已删除这条划线和书摘", "en": "Deleted this highlight and its note", "ja": "このハイライトと抜き書きを削除しました"}
+{"k": "undoDeletedNotes", "p": "count:int", "zh": "已删除 {count} 条便签", "en": "Deleted {count} {count|note|notes}", "ja": "{count} 件のメモを削除しました"}
+{"k": "untitledNote", "zh": "新便签", "en": "Untitled note", "ja": "無題のメモ"}
+{"k": "reportBodyHint", "zh": "（完整日志在附件里。可以在这里补一句：当时在做什么、看到了什么。）", "en": "(The full log is attached. Feel free to add a line here: what you were doing and what you saw.)", "ja": "（ログ全文は添付ファイルにあります。ここに、そのとき何をしていて何が起きたかを一言書き添えてください。）"}
+{"k": "reportChooserTitle", "zh": "用哪个 App 发送错误报告", "en": "Send the error report with", "ja": "エラーレポートを送信するアプリ"}
+{"k": "shareNote", "zh": "分享便签", "en": "Share note", "ja": "メモを共有"}
+{"k": "shareAsText", "zh": "以文字形式分享", "en": "Share as text", "ja": "テキストで共有"}
+{"k": "shareAsImage", "zh": "以图片形式分享", "en": "Share as image", "ja": "画像で共有"}
+{"k": "shareAsImageHint", "zh": "先预览，可选浅色或深色", "en": "Preview first, in light or dark", "ja": "プレビューしてから、ライトかダークを選べます"}
+{"k": "shareAsWord", "zh": "以 Word 文档分享", "en": "Share as Word document", "ja": "Word 文書で共有"}
+{"k": "shareAsLink", "zh": "以链接形式分享", "en": "Share as link", "ja": "リンクで共有"}
+{"k": "shareAsLinkUnavailable", "zh": "书笺只在本机保存、不上传任何内容，所以没有链接可分享", "en": "Shujian keeps everything on this device and uploads nothing, so there's no link to share", "ja": "書箋はこの端末だけに保存し何もアップロードしないため、共有できるリンクはありません"}
+{"k": "shareImage", "zh": "分享图片", "en": "Share image", "ja": "画像を共有"}
+{"k": "shareCardFooter", "zh": "记于书笺", "en": "Written in Shujian", "ja": "書箋にて"}
+{"k": "attachAdd", "zh": "添加", "en": "Add", "ja": "追加"}
+{"k": "attachAlbum", "zh": "相册", "en": "Photos", "ja": "写真"}
+{"k": "attachCamera", "zh": "拍摄", "en": "Camera", "ja": "撮影"}
+{"k": "attachDoodle", "zh": "涂鸦", "en": "Doodle", "ja": "手描き"}
+{"k": "attachTable", "zh": "表格", "en": "Table", "ja": "表"}
+{"k": "attachFile", "zh": "文件", "en": "File", "ja": "ファイル"}
+{"k": "attachScan", "zh": "扫描文档", "en": "Scan document", "ja": "書類をスキャン"}
+{"k": "attachExtractText", "zh": "提取文字", "en": "Extract text", "ja": "文字を抽出"}
+{"k": "attachImageLabel", "zh": "[图片]", "en": "[Image]", "ja": "[画像]"}
+{"k": "attachDoodleLabel", "zh": "[涂鸦]", "en": "[Doodle]", "ja": "[手描き]"}
+{"k": "attachTableLabel", "zh": "[表格]", "en": "[Table]", "ja": "[表]"}
+{"k": "attachFileLabel", "p": "name:String", "zh": "[文件：{name}]", "en": "[File: {name}]", "ja": "[ファイル：{name}]"}
+{"k": "attachMissing", "zh": "附件找不到了", "en": "Attachment not found", "ja": "添付が見つかりません"}
+{"k": "tableEditHint", "zh": "点格子直接写；长按行号或列号删掉那一行、那一列", "en": "Tap a cell to type; long-press a row or column number to delete it", "ja": "セルをタップして入力。行番号・列番号を長押しで削除"}
+{"k": "tableAddRow", "zh": "加一行", "en": "Add row", "ja": "行を追加"}
+{"k": "tableAddCol", "zh": "加一列", "en": "Add column", "ja": "列を追加"}
+{"k": "doodleClear", "zh": "清空", "en": "Clear", "ja": "すべて消す"}
+{"k": "doodleEraser", "zh": "橡皮", "en": "Eraser", "ja": "消しゴム"}
+{"k": "errAddAttachment", "zh": "添加附件", "en": "Add attachment", "ja": "添付の追加"}
+{"k": "errOpenAttachment", "zh": "打开附件", "en": "Open attachment", "ja": "添付を開く"}
+{"k": "attachRemove", "zh": "从便签里移除", "en": "Remove from note", "ja": "メモから削除"}
+{"k": "attachEdit", "zh": "编辑", "en": "Edit", "ja": "編集"}
+{"k": "attachOpenWith", "zh": "用其他应用打开", "en": "Open with another app", "ja": "他のアプリで開く"}
+{"k": "attachViewLarge", "zh": "查看大图", "en": "View full size", "ja": "大きく表示"}
+{"k": "extractingText", "zh": "正在识别文字…", "en": "Recognizing text…", "ja": "文字を認識中…"}
+{"k": "noTextFound", "zh": "这张图里没有认出文字", "en": "No text was found in this image", "ja": "この画像から文字は見つかりませんでした"}
+{"k": "textExtracted", "p": "count:int", "zh": "已识别 {count} 个字，插在光标处", "en": "Inserted {count} recognized {count|character|characters} at the cursor", "ja": "{count} 文字を認識してカーソル位置に挿入しました"}
+{"k": "extractFromWhere", "zh": "从哪张图里提取文字？", "en": "Extract text from which image?", "ja": "どの画像から文字を抽出しますか？"}
+{"k": "attachGeneric", "zh": "[附件]", "en": "[Attachment]", "ja": "[添付]"}
+{"k": "visionNoticeTitle", "zh": "扫描和识字会联网发用量统计", "en": "Scanning and text recognition send usage metrics", "ja": "スキャンと文字認識は利用統計を送信します"}
+{"k": "visionNoticeBody", "zh": "这两项用的是 Google ML Kit。图片和认出的文字只在手机上处理，不会发出去；但 ML Kit 会向 Google 发送用量统计：手机型号、系统版本、书笺版本、一个安装标识、耗时、图片尺寸、出错码。Google 没有提供关闭办法。扫描文档还需要手机有 Google Play 服务。\n\n书笺的其他功能不受影响，也不会因此联网。", "en": "These two features use Google ML Kit. Images and recognized text are processed on your phone and never sent, but ML Kit sends usage metrics to Google: device model, OS version, app version, an installation identifier, latency, image size and error codes. Google offers no way to turn this off. Scanning also requires Google Play services.\n\nNothing else in Shujian is affected or goes online because of this.", "ja": "この 2 つは Google ML Kit を使います。画像と認識した文字は端末内で処理され、送信されません。ただし ML Kit は利用統計（機種、OS バージョン、アプリのバージョン、インストール識別子、処理時間、画像サイズ、エラーコード）を Google に送信し、オフにする方法はありません。スキャンには Google Play 開発者サービスも必要です。\n\n書箋のほかの機能には影響せず、これが理由で通信することもありません。"}
+{"k": "visionNoticeContinue", "zh": "知道了，继续", "en": "Got it, continue", "ja": "了解して続ける"}

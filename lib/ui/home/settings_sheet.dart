@@ -9,6 +9,7 @@ import '../widgets/glass_sheet.dart';
 import '../widgets/shujian_logo.dart';
 import 'diagnostics_page.dart';
 import 'update_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// 主页左上角「设置」玻璃底部面板：
 /// - 第一项为「外观」分段控件（跟随系统 / 浅色 / 深色），调用 [AppearanceController.set]；
@@ -95,6 +96,7 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
   Widget build(BuildContext context) {
     final tok = Tok.of(context);
     final controller = widget.appearance ?? Appearance.maybeOf(context);
+    final language = Language.maybeOf(context);
     final services = _boundServices;
     final unreadErrors = (services == null || _lastSeenMs == null)
         ? 0
@@ -107,7 +109,7 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('设置', style: tok.groupTitleStyle.copyWith(fontSize: 19)),
+          Text(context.l.settings, style: tok.groupTitleStyle.copyWith(fontSize: 19)),
           const SizedBox(height: 18),
           if (controller != null)
             ValueListenableBuilder<ThemeMode>(
@@ -122,7 +124,7 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                       if (context.mounted) {
                         await showErrorSheet(
                           context,
-                          source: '切换外观',
+                          source: context.l.errSwitchAppearance,
                           error: err,
                           stackTrace: st,
                         );
@@ -137,6 +139,24 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
               mode: ThemeMode.system,
               onSelect: (_) {},
             ),
+          if (language != null) ...[
+            const SizedBox(height: 16),
+            ValueListenableBuilder<AppLanguage>(
+              valueListenable: language,
+              builder: (context, current, _) => _LanguageSection(
+                value: current,
+                onSelect: (next) async {
+                  try {
+                    await language.set(next);
+                  } catch (err, st) {
+                    if (context.mounted) {
+                      await showErrorSheet(context, source: context.l.errSwitchLanguage, error: err, stackTrace: st);
+                    }
+                  }
+                },
+              ),
+            ),
+          ],
           if (services != null) ...[
             const SoftInsetDivider(indent: 0, verticalMargin: 16),
             _DiagnosticsRow(
@@ -158,7 +178,7 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
               ),
               const SizedBox(width: 8),
               Text(
-                '关于书笺',
+                context.l.aboutShujian,
                 key: const ValueKey('settings_about_label'),
                 style: tok.microStyle.copyWith(color: tok.label3),
               ),
@@ -167,7 +187,7 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
           const SizedBox(height: 6),
           // 版权署名（作者 2026-12-16 定：每个软件都要署名并写明开源协议）
           Text(
-            '© 2026 小郭奉孝 · MIT 开源协议',
+            context.l.copyright,
             key: const ValueKey('settings_copyright'),
             textAlign: TextAlign.center,
             style: tok.microStyle.copyWith(color: tok.label3),
@@ -209,10 +229,10 @@ class _DiagnosticsRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('诊断', style: tok.cardTitleStyle.copyWith(fontSize: 15)),
+                    Text(context.l.diagnostics, style: tok.cardTitleStyle.copyWith(fontSize: 15)),
                     const SizedBox(height: 2),
                     Text(
-                      unreadErrors > 0 ? '检测到 $unreadErrors 条新错误' : '后台检测与错误日志',
+                      unreadErrors > 0 ? context.l.diagNewErrors(unreadErrors) : context.l.diagSubtitle,
                       style: tok.microStyle.copyWith(
                         color: unreadErrors > 0 ? tok.danger : tok.label3,
                       ),
@@ -252,32 +272,96 @@ class _DiagnosticsRow extends StatelessWidget {
   }
 }
 
+/// 外观：跟随系统 / 浅色 / 深色。
 class _AppearanceSection extends StatelessWidget {
   final ThemeMode mode;
   final ValueChanged<ThemeMode> onSelect;
+  const _AppearanceSection({required this.mode, required this.onSelect});
 
-  const _AppearanceSection({
-    required this.mode,
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return _SegmentedSection<ThemeMode>(
+      icon: Icons.contrast_rounded,
+      title: l.appearance,
+      keyPrefix: 'settings_theme',
+      options: const [ThemeMode.system, ThemeMode.light, ThemeMode.dark],
+      value: mode,
+      labelOf: (m) => switch (m) {
+        ThemeMode.system => l.followSystem,
+        ThemeMode.light => l.themeLight,
+        ThemeMode.dark => l.themeDark,
+      },
+      nameOf: (m) => m.name,
+      onSelect: onSelect,
+    );
+  }
+}
+
+/// 语言：跟随系统 / 中文 / English / 日本語（语言名用它自己的文字写，换错了也认得回来）。
+class _LanguageSection extends StatelessWidget {
+  final AppLanguage value;
+  final ValueChanged<AppLanguage> onSelect;
+  const _LanguageSection({required this.value, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    return _SegmentedSection<AppLanguage>(
+      icon: Icons.translate_rounded,
+      title: context.l.language,
+      keyPrefix: 'settings_lang',
+      options: AppLanguage.values,
+      value: value,
+      labelOf: (lang) => switch (lang) {
+        AppLanguage.system => context.l.followSystem,
+        AppLanguage.zh => '中文', // l10n-ok: 语言名用它自己的写法，哪种界面语言下都这样显示
+        AppLanguage.en => 'English',
+        AppLanguage.ja => '日本語', // l10n-ok: 同上
+      },
+      nameOf: (lang) => lang.name,
+      onSelect: onSelect,
+    );
+  }
+}
+
+/// 设置里的分段选择：标题 + 一排选项，选中的那格有一块滑动的白底。
+class _SegmentedSection<T> extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String keyPrefix;
+  final List<T> options;
+  final T value;
+  final String Function(T) labelOf;
+  final String Function(T) nameOf;
+  final ValueChanged<T> onSelect;
+
+  const _SegmentedSection({
+    required this.icon,
+    required this.title,
+    required this.keyPrefix,
+    required this.options,
+    required this.value,
+    required this.labelOf,
+    required this.nameOf,
     required this.onSelect,
   });
-
-  static const _modes = [ThemeMode.system, ThemeMode.light, ThemeMode.dark];
 
   @override
   Widget build(BuildContext context) {
     final tok = Tok.of(context);
     final still = Fx.reduceMotion(context);
-    final selectedIndex = _modes.indexOf(mode).clamp(0, _modes.length - 1);
-    final alignX = -1.0 + (2.0 * selectedIndex / (_modes.length - 1));
+    final mode = value;
+    final selectedIndex = options.indexOf(mode).clamp(0, options.length - 1);
+    final alignX = -1.0 + (2.0 * selectedIndex / (options.length - 1));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(Icons.contrast_rounded, size: 18, color: tok.label2),
+            Icon(icon, size: 18, color: tok.label2),
             const SizedBox(width: 8),
-            Text('外观', style: tok.cardTitleStyle),
+            Text(title, style: tok.cardTitleStyle),
           ],
         ),
         const SizedBox(height: 12),
@@ -298,10 +382,10 @@ class _AppearanceSection extends StatelessWidget {
                       curve: Fx.spring,
                       alignment: Alignment(alignX, 0),
                       child: FractionallySizedBox(
-                        widthFactor: 1 / _modes.length,
+                        widthFactor: 1 / options.length,
                         heightFactor: 1,
                         child: DecoratedBox(
-                          key: const ValueKey('settings_theme_sliding_pill'),
+                          key: ValueKey('${keyPrefix}_sliding_pill'),
                           decoration: ShapeDecoration(
                             color: tok.card,
                             shape: Fx.squircle(14),
@@ -319,14 +403,14 @@ class _AppearanceSection extends StatelessWidget {
                   ),
                   Row(
                     children: [
-                      for (final item in _modes)
+                      for (final item in options)
                         Expanded(
                           child: Semantics(
                             button: true,
                             selected: item == mode,
-                            label: item.label,
+                            label: labelOf(item),
                             child: Pressable(
-                              key: ValueKey('settings_theme_${item.name}'),
+                              key: ValueKey('${keyPrefix}_${nameOf(item)}'),
                               onTap: () => onSelect(item),
                               pressedScale: 0.95,
                               child: Center(
@@ -338,7 +422,7 @@ class _AppearanceSection extends StatelessWidget {
                                     fontWeight: item == mode ? FontWeight.w600 : FontWeight.w400,
                                     color: item == mode ? tok.label : tok.label2,
                                   ),
-                                  child: Text(item.label),
+                                  child: Text(labelOf(item), maxLines: 1, overflow: TextOverflow.ellipsis),
                                 ),
                               ),
                             ),

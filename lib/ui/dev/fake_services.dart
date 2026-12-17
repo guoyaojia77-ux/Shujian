@@ -2,6 +2,7 @@
 //
 // 本文件仅用于 UI 预览与 test/ui/ 单元测试，任何 lib/ui/ 正式界面文件均不得 import 本文件。
 
+import 'fake_attachments.dart';
 import 'dart:async';
 
 import '../../diagnostics/file_diagnostics.dart';
@@ -38,9 +39,11 @@ class UpdateNoteCall {
 
 class _FakeUndoToken implements UndoToken {
   @override
-  final String description;
+  final UndoKind kind;
+  @override
+  final int count;
   final Future<void> Function() _onUndo;
-  _FakeUndoToken(this.description, this._onUndo);
+  _FakeUndoToken(this.kind, this.count, this._onUndo);
 
   @override
   Future<void> undo() => _onUndo();
@@ -67,8 +70,8 @@ class FakeDataStore implements LibraryRepository, AnnotationRepository, NotesRep
   final List<List<String>> deleteBookCalls = [];
 
   FakeDataStore({int? initialClockMs}) : _clockMs = initialClockMs ?? DateTime.utc(2026, 12, 14, 12).millisecondsSinceEpoch {
-    _shelves.add(Shelf(id: kDefaultShelfId, name: '默认', sortOrder: 0, createdAt: _clockMs));
-    _folders.add(Folder(id: kDefaultFolderId, name: '默认', sortOrder: 0, createdAt: _clockMs));
+    _shelves.add(Shelf(id: kDefaultShelfId, name: kSeededDefaultName, sortOrder: 0, createdAt: _clockMs));
+    _folders.add(Folder(id: kDefaultFolderId, name: kSeededDefaultName, sortOrder: 0, createdAt: _clockMs));
   }
 
   void dispose() {
@@ -317,7 +320,7 @@ class FakeDataStore implements LibraryRepository, AnnotationRepository, NotesRep
       }
     }
     _emit({Tables.books, Tables.notes});
-    return _FakeUndoToken('已删除 ${affected.length} 本书', () async {
+    return _FakeUndoToken(UndoKind.deletedBooks, affected.length, () async {
       final restoreSet = affected.toSet();
       for (var i = 0; i < _books.length; i++) {
         final b = _books[i];
@@ -672,10 +675,10 @@ class FakeDataStore implements LibraryRepository, AnnotationRepository, NotesRep
 
   String _makePreview(Note note) {
     if (note.kind == NoteKind.excerpt) {
-      final t = note.body.trim();
+      final t = note.textBody.trim();
       return t.length > 120 ? t.substring(0, 120) : t;
     }
-    final lines = note.body.split('\n');
+    final lines = note.textBody.split('\n');
     var skippedTitle = note.title.trim().isNotEmpty; // 有显式标题时正文第一行不是标题，不扣（与数据层一致）
     final rest = <String>[];
     for (final line in lines) {
@@ -862,7 +865,7 @@ class FakeDataStore implements LibraryRepository, AnnotationRepository, NotesRep
       }
     }
     _emit({Tables.notes, if (deletedHlIds.isNotEmpty) Tables.highlights});
-    return _FakeUndoToken('已删除 ${deletedNoteIds.length} 条便签', () async {
+    return _FakeUndoToken(UndoKind.deletedNotes, deletedNoteIds.length, () async {
       final nSet = deletedNoteIds.toSet();
       final hSet = deletedHlIds.toSet();
       for (var i = 0; i < _notes.length; i++) {
@@ -963,6 +966,7 @@ class FakeAppEnv {
   final NoteLauncher noteLauncher;
   final MemoryDiagnostics diagnostics = MemoryDiagnostics();
   final ManualIntake intake = ManualIntake();
+  final FakeAttachmentStore attachments = FakeAttachmentStore();
   late final AppServices services;
 
   FakeAppEnv._({
@@ -981,6 +985,7 @@ class FakeAppEnv {
       settings: store,
       diagnostics: diagnostics,
       intake: intake,
+      attachments: attachments,
     );
   }
 

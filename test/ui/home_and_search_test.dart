@@ -74,7 +74,7 @@ void main() {
     expect(find.text('最近读过'), findsOneWidget);
   });
 
-  testWidgets('导入失败时逐条显示 userMessage 并在下方原样展示 detail（D-026）', (tester) async {
+  testWidgets('导入失败时逐条按原因显示人话，并在下方原样展示 detail（D-026）', (tester) async {
     final env = FakeAppEnv.empty();
     addTearDown(env.store.dispose);
 
@@ -85,7 +85,6 @@ void main() {
           ImportFailure(
             fileName: '加密样书.epub',
             code: ImportFailureCode.drmProtected,
-            userMessage: '这本书有版权加密，打不开',
             detail: 'META-INF/encryption.xml contains http://www.w3.org/2001/04/xmlenc#aes128-cbc',
           ),
         ),

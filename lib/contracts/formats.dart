@@ -4,7 +4,8 @@ import 'dart:io';
 
 import 'models.dart';
 
-/// 导入失败的原因。界面显示 [userMessage]，并且**必须**同时显示 [detail]（原始错误，不改写）。
+/// 导入失败的原因。界面按 [ImportFailure.code] 用当前语言说一句人话（L10n.importFailureMessage），
+/// 并且**必须**同时显示 [ImportFailure.detail]（原始错误，不改写）。
 enum ImportFailureCode {
   unsupportedFormat, // 扩展名和文件头都认不出
   drmProtected, // 识别到加密（EPUB 有 META-INF/encryption.xml 且含非字体加密、KFX 等）
@@ -17,10 +18,9 @@ enum ImportFailureCode {
 class ImportFailure {
   final String fileName;
   final ImportFailureCode code;
-  final String userMessage; // 说人话的一句，如「这本书有版权加密，打不开」
   final String detail; // 原始异常或判断依据，原样
   final String? existingBookId; // duplicate 时指向已有的书
-  const ImportFailure({required this.fileName, required this.code, required this.userMessage, required this.detail, this.existingBookId});
+  const ImportFailure({required this.fileName, required this.code, required this.detail, this.existingBookId});
 }
 
 class ImportResult {

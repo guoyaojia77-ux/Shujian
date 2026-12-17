@@ -18,6 +18,7 @@ import '../widgets/shujian_toast.dart';
 import '../widgets/stagger_in.dart';
 import '../widgets/two_step_confirm_button.dart';
 import 'notebook_widgets.dart';
+import '../../l10n/l10n.dart';
 
 /// 笔记库详情页（视觉语言 v2）：
 /// - 左上角与右上角毛玻璃圆钮，底部悬浮毛玻璃胶囊（「添加便签」/「继续阅读」）；
@@ -204,7 +205,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
             focusInput: focusInput,
           );
     } catch (err) {
-      if (mounted) await showErrorSheet(context, source: '打开便签', error: err);
+      if (mounted) await showErrorSheet(context, source: context.l.errOpenNote, error: err);
     }
   }
 
@@ -215,29 +216,29 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
       if (!mounted) return;
       await _openNote(note.id, focusInput: true);
     } catch (err) {
-      if (mounted) await showErrorSheet(context, source: '添加便签', error: err);
+      if (mounted) await showErrorSheet(context, source: context.l.addNote, error: err);
     }
   }
 
   Future<void> _continueReadingBook() async {
     if (_summary?.bookDeleted == true) {
-      ShujianToast.show(context, message: '原书已删除，无法继续阅读');
+      ShujianToast.show(context, message: context.l.bookGoneCantRead);
       return;
     }
     try {
       await AppScope.of(context).reader.openBook(context, widget.notebookId);
     } catch (err) {
-      if (mounted) await showErrorSheet(context, source: '继续阅读', error: err);
+      if (mounted) await showErrorSheet(context, source: context.l.continueReading, error: err);
     }
   }
 
   Future<void> _copySelected() async {
     final items = _notes.where((n) => _selectedIds.contains(n.note.id)).toList();
     if (items.isEmpty) return;
-    await copyNotesFullText(items);
+    await copyNotesFullText(context.l, items);
     if (!mounted) return;
     _setSelectionMode(false);
-    ShujianToast.show(context, message: '已复制 ${items.length} 项全文');
+    ShujianToast.show(context, message: context.l.copiedItems(items.length));
   }
 
   Future<void> _moveSelected() async {
@@ -264,8 +265,8 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
       _setSelectionMode(false);
       ShujianToast.show(
         context,
-        message: '已移到 ${picked.title}',
-        actionLabel: '撤销',
+        message: context.l.movedTo(context.l.notebookTitle(picked)),
+        actionLabel: context.l.undo,
         onAction: () async {
           for (final entry in previousFolders.entries) {
             await services.notes.moveNotes(entry.value, entry.key);
@@ -273,7 +274,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
         },
       );
     } catch (err, st) {
-      if (mounted) await showErrorSheet(context, source: '移动便签', error: err, stackTrace: st);
+      if (mounted) await showErrorSheet(context, source: context.l.errMoveNotes, error: err, stackTrace: st);
     }
   }
 
@@ -287,12 +288,12 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
       _setSelectionMode(false);
       ShujianToast.show(
         context,
-        message: token.description,
-        actionLabel: '撤销',
+        message: context.l.undoMessage(token),
+        actionLabel: context.l.undo,
         onAction: token.undo,
       );
     } catch (err) {
-      if (mounted) await showErrorSheet(context, source: '删除便签', error: err);
+      if (mounted) await showErrorSheet(context, source: context.l.errDeleteNotes, error: err);
     }
   }
 
@@ -309,29 +310,29 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
             children: [
               GlassSheetActionRow(
                 leadingIcon: item.note.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                title: item.note.pinned ? '取消置顶' : '置顶',
+                title: item.note.pinned ? context.l.unpin : context.l.pin,
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
                   try {
                     await services.notes.setPinned([item.note.id], !item.note.pinned);
                   } catch (err) {
-                    if (mounted) await showErrorSheet(context, source: '置顶便签', error: err);
+                    if (mounted) await showErrorSheet(context, source: context.l.errPinNote, error: err);
                   }
                 },
               ),
               GlassSheetActionRow(
                 leadingIcon: Icons.copy_all_rounded,
-                title: '复制全文',
+                title: context.l.copyFullText,
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
-                  await copyNotesFullText([item]);
-                  if (mounted) ShujianToast.show(context, message: '已复制全文');
+                  await copyNotesFullText(context.l, [item]);
+                  if (mounted) ShujianToast.show(context, message: context.l.copiedFullText);
                 },
               ),
               if (item.note.kind == NoteKind.sticky)
                 GlassSheetActionRow(
                   leadingIcon: Icons.drive_file_move_outlined,
-                  title: '移动到笔记库',
+                  title: context.l.moveToNotebook,
                   onTap: () async {
                     Navigator.of(sheetContext).pop();
                     final picked = await showSelectNotebookSheet(
@@ -347,13 +348,13 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                         if (mounted) {
                           ShujianToast.show(
                             context,
-                            message: '已移到 ${picked.title}',
-                            actionLabel: '撤销',
+                            message: context.l.movedTo(context.l.notebookTitle(picked)),
+                            actionLabel: context.l.undo,
                             onAction: () => services.notes.moveNotes([item.note.id], prevFolderId),
                           );
                         }
                       } catch (err, st) {
-                        if (mounted) await showErrorSheet(context, source: '移动便签', error: err, stackTrace: st);
+                        if (mounted) await showErrorSheet(context, source: context.l.errMoveNotes, error: err, stackTrace: st);
                       }
                     }
                   },
@@ -363,9 +364,9 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                 padding: const EdgeInsets.fromLTRB(14, 6, 14, 2),
                 child: Row(
                   children: [
-                    Expanded(child: Text('删除后可撤销', style: t.microStyle)),
+                    Expanded(child: Text(context.l.deleteUndoable, style: t.microStyle)),
                     DangerActionButton(
-                      label: '删除',
+                      label: context.l.delete,
                       compact: true,
                       onPressed: () async {
                         Navigator.of(sheetContext).pop();
@@ -374,13 +375,13 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                           if (mounted) {
                             ShujianToast.show(
                               context,
-                              message: token.description,
-                              actionLabel: '撤销',
+                              message: context.l.undoMessage(token),
+                              actionLabel: context.l.undo,
                               onAction: token.undo,
                             );
                           }
                         } catch (err, st) {
-                          if (mounted) await showErrorSheet(context, source: '删除便签', error: err, stackTrace: st);
+                          if (mounted) await showErrorSheet(context, source: context.l.errDeleteNotes, error: err, stackTrace: st);
                         }
                       },
                     ),
@@ -407,7 +408,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
             children: [
               GlassSheetActionRow(
                 leadingIcon: Icons.check_circle_outline_rounded,
-                title: '选择',
+                title: context.l.select,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
                   _setSelectionMode(true);
@@ -416,7 +417,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
               if (widget.kind == NotebookKind.book)
                 GlassSheetActionRow(
                   leadingIcon: Icons.filter_alt_outlined,
-                  title: _onlyWithNotes ? '显示全部书摘' : '仅看有笔记的书摘',
+                  title: _onlyWithNotes ? context.l.showAllExcerpts : context.l.onlyExcerptsWithNotes,
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     setState(() => _onlyWithNotes = !_onlyWithNotes);
@@ -425,14 +426,14 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
               if (widget.kind == NotebookKind.folder && _folder != null) ...[
                 GlassSheetActionRow(
                   leadingIcon: Icons.edit_outlined,
-                  title: '编辑笔记库',
+                  title: context.l.editNotebook,
                   onTap: () async {
                     Navigator.of(sheetContext).pop();
                     final f = _folder!;
                     await showNotebookEditorDialog<void>(
                       context,
-                      title: '编辑笔记库',
-                      initialName: f.name,
+                      title: context.l.editNotebook,
+                      initialName: context.l.folderName(f),
                       initialColor: f.color,
                       initialDescription: f.description,
                       onSave: (name, color, desc) => services.notes.updateFolder(
@@ -450,10 +451,10 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                     padding: const EdgeInsets.fromLTRB(14, 6, 14, 2),
                     child: Row(
                       children: [
-                        Expanded(child: Text('删除笔记库不会删除里面的便签', style: t.microStyle)),
+                        Expanded(child: Text(context.l.deleteNotebookHint, style: t.microStyle)),
                         TwoStepConfirmButton(
-                          label: '删除笔记库',
-                          confirmLabel: '确认删除？',
+                          label: context.l.deleteNotebook,
+                          confirmLabel: context.l.confirmDelete,
                           compact: true,
                           onConfirmed: () async {
                             final f = _folder!;
@@ -462,11 +463,11 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                               await services.notes.deleteFolder(f.id);
                               if (mounted) {
                                 Navigator.of(context).pop();
-                                ShujianToast.show(context, message: '已删除笔记库「${f.name}」');
+                                ShujianToast.show(context, message: context.l.notebookDeleted(context.l.folderName(f)));
                               }
                             } catch (err) {
                               if (mounted) {
-                                await showErrorSheet(context, source: '删除笔记库', error: err);
+                                await showErrorSheet(context, source: context.l.deleteNotebook, error: err);
                               }
                             }
                           },
@@ -490,7 +491,9 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
     final visible = _visibleNotes;
     final visibleIds = visible.map((n) => n.note.id).toSet();
     final allSelected = visibleIds.isNotEmpty && visibleIds.every(_selectedIds.contains);
-    final title = _summary?.title ?? _folder?.name ?? '笔记库';
+    final title = _summary != null
+        ? context.l.notebookTitle(_summary!)
+        : (_folder != null ? context.l.folderName(_folder!) : context.l.notebooks);
     final bottomPadding = MediaQuery.of(context).padding.bottom + 104.0;
 
     return Scaffold(
@@ -532,13 +535,13 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                               children: [
                                 CircleActionButton(
                                   key: const ValueKey('notebook_detail_back_btn'),
-                                  tooltip: '返回',
+                                  tooltip: context.l.back,
                                   icon: Icons.arrow_back_rounded,
                                   onTap: () => Navigator.of(context).pop(),
                                 ),
                                 const Spacer(),
                                 CircleActionButton(
-                                  tooltip: '搜索',
+                                  tooltip: context.l.search,
                                   icon: Icons.search_rounded,
                                   onTap: () {
                                     Navigator.of(context).push(
@@ -551,7 +554,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                                 const SizedBox(width: 8),
                                 CircleActionButton(
                                   key: const ValueKey('notebook_detail_more_btn'),
-                                  tooltip: '更多',
+                                  tooltip: context.l.more,
                                   icon: Icons.more_vert_rounded,
                                   onTap: _showMoreMenu,
                                 ),
@@ -607,7 +610,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                                           ),
                                           const SizedBox(height: 6),
                                           Text(
-                                            '${visible.length} 项内容',
+                                            context.l.itemCount(visible.length),
                                             style: tok.metaStyle,
                                           ),
                                           if (_folder != null &&
@@ -623,7 +626,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                                           if (_summary?.bookDeleted == true) ...[
                                             const SizedBox(height: 6),
                                             Text(
-                                              '书已删除 · 书摘已保留',
+                                              context.l.bookDeletedExcerptsKept,
                                               style: tok.microStyle.copyWith(color: tok.label3),
                                             ),
                                           ],
@@ -662,13 +665,13 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                                     child: EmptyStateView(
                                       art: EmptyArtKind.notes,
                                       title: widget.kind == NotebookKind.folder
-                                          ? '这个笔记库还空着'
-                                          : (_onlyWithNotes ? '暂无写过笔记的书摘' : '这本书还没有书摘'),
+                                          ? context.l.notebookStillEmpty
+                                          : (_onlyWithNotes ? context.l.noExcerptsWithNotes : context.l.bookNoExcerpts),
                                       subtitle: widget.kind == NotebookKind.folder
-                                          ? '点下方「添加便签」开始记录第一条想法'
+                                          ? context.l.addFirstNoteHint
                                           : (_onlyWithNotes
-                                              ? '打开任意书摘写下思考，便会出现在这里'
-                                              : '阅读时选中喜欢的句子，划线即沉淀于此'),
+                                              ? context.l.excerptNotesHint
+                                              : context.l.highlightHint),
                                     ),
                                   )
                                 else
@@ -723,7 +726,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                 onCopy: _copySelected,
                 onMove: _moveSelected,
                 onMoveDisabledTap: () {
-                  ShujianToast.show(context, message: '书摘便签属于原书笔记库，不能移动到其他笔记库');
+                  ShujianToast.show(context, message: context.l.excerptCantMoveLong);
                 },
                 onDeleteConfirmed: _deleteSelected,
               ),
@@ -761,7 +764,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          widget.kind == NotebookKind.folder ? '添加便签' : '继续阅读',
+                          widget.kind == NotebookKind.folder ? context.l.addNote : context.l.continueReading,
                           style: tok.actionStyle.copyWith(
                             color: _summary?.bookDeleted == true ? tok.label3 : tok.label,
                           ),

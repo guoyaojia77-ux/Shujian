@@ -39,11 +39,3 @@ class Appearance extends InheritedNotifier<AppearanceController> {
   static AppearanceController? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Appearance>()?.notifier;
 }
-
-extension ThemeModeLabel on ThemeMode {
-  String get label => switch (this) {
-        ThemeMode.system => '跟随系统',
-        ThemeMode.light => '浅色',
-        ThemeMode.dark => '深色',
-      };
-}

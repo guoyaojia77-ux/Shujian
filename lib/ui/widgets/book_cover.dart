@@ -359,7 +359,7 @@ class _PlaceholderCover extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                             color: Tok.coverInk,
                             height: 1.28,
-                            locale: Tok.zhLocale,
+                            locale: Tok.of(context).hanLocale,
                           ),
                         ),
                       ),
@@ -371,12 +371,12 @@ class _PlaceholderCover extends StatelessWidget {
                           author,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w400,
                             color: Tok.coverInkMuted,
                             height: 1.25,
-                            locale: Tok.zhLocale,
+                            locale: Tok.of(context).hanLocale,
                           ),
                         ),
                       ),

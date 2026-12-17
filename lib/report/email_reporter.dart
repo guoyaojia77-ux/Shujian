@@ -14,8 +14,13 @@ abstract interface class ReportPlatform {
   Future<Map<String, String>> deviceInfo();
   Future<Directory> reportDir();
 
-  /// 打开邮件 App：收件人、标题、正文、附件路径。
-  Future<void> openEmail({required String to, required String subject, required String body, required String attachmentPath});
+  /// 打开邮件 App：收件人、标题、正文、附件路径；[chooserTitle] 是系统选 App 面板的标题。
+  Future<void> openEmail(
+      {required String to,
+      required String subject,
+      required String body,
+      required String attachmentPath,
+      required String chooserTitle});
 }
 
 /// 报告正文（也是附件的开头）。纯函数，便于测试。
@@ -39,7 +44,7 @@ class EmailErrorReporter implements ErrorReporter {
         now = now ?? DateTime.now;
 
   @override
-  Future<void> send(String diagnosticsText) async {
+  Future<void> send(String diagnosticsText, ReportPrompts prompts) async {
     final info = await platform.deviceInfo();
     final t = now();
     final report = buildReport(info, diagnosticsText, t);
@@ -55,9 +60,10 @@ class EmailErrorReporter implements ErrorReporter {
     await platform.openEmail(
       to: kReportEmail,
       subject: '书笺错误报告 ${info['版本'] ?? ''}'.trim(),
-      body: '（完整日志在附件里。可以在这里补一句：当时在做什么、看到了什么。）\n\n'
+      body: '${prompts.bodyHint}\n\n'
           '${info.entries.map((e) => '${e.key}：${e.value}').join('\n')}\n',
       attachmentPath: file.path,
+      chooserTitle: prompts.chooserTitle,
     );
   }
 }
@@ -77,6 +83,12 @@ class AndroidReportPlatform implements ReportPlatform {
   Future<Directory> reportDir() async => Directory(p.join((await getTemporaryDirectory()).path, 'reports'));
 
   @override
-  Future<void> openEmail({required String to, required String subject, required String body, required String attachmentPath}) =>
-      _channel.invokeMethod<void>('email', {'to': to, 'subject': subject, 'body': body, 'path': attachmentPath});
+  Future<void> openEmail(
+          {required String to,
+          required String subject,
+          required String body,
+          required String attachmentPath,
+          required String chooserTitle}) =>
+      _channel.invokeMethod<void>(
+          'email', {'to': to, 'subject': subject, 'body': body, 'path': attachmentPath, 'chooser': chooserTitle});
 }

@@ -81,6 +81,37 @@ class RichNoteEditingController extends TextEditingController {
     return true;
   }
 
+  /// 附件怎么画：编辑页给出（按附件 id 找到附件，画成图片/表格/文件卡片）。没给时附件位置留空。
+  Widget Function(BuildContext context, String ref)? embedBuilder;
+
+  /// 在光标处（有选区则替换选区）插入一个附件，独占一行。进撤回历史。
+  void insertEmbed(String ref) {
+    final text = _lastText;
+    final sel = value.selection;
+    final start = sel.isValid ? sel.start.clamp(0, text.length) : text.length;
+    final end = sel.isValid ? sel.end.clamp(0, text.length) : text.length;
+    final before = text.substring(0, start);
+    final after = text.substring(end);
+    final lead = (before.isEmpty || before.endsWith('\n')) ? '' : '\n';
+    final trail = after.startsWith('\n') ? '' : '\n';
+    final newText = '$before$lead$kEmbedChar$trail$after';
+    final at = before.length + lead.length;
+    final moved = NoteText.remap(text, newText, _marks);
+    // 占位字本身不带加粗/字色，免得附件卡片被染色
+    final cleaned = <NoteMark>[];
+    for (final m in moved) {
+      if (m.type != NoteMarkType.embed && m.start <= at && m.end > at) {
+        if (m.start < at) cleaned.add(NoteMark(m.type, m.start, at, ink: m.ink));
+        if (m.end > at + 1) cleaned.add(NoteMark(m.type, at + 1, m.end, ink: m.ink));
+      } else {
+        cleaned.add(m);
+      }
+    }
+    final cursor = (at + 2).clamp(0, newText.length);
+    setContent(newText, [...cleaned, NoteMark.embed(at, ref)],
+        selection: TextSelection.collapsed(offset: cursor), recordUndo: true);
+  }
+
   /// 当前与正文对齐的样式区间（只读视图）。
   List<NoteMark> get marks => List<NoteMark>.unmodifiable(_marks);
 
@@ -318,7 +349,7 @@ class RichNoteEditingController extends TextEditingController {
       final s = m.start.clamp(0, len);
       final e = m.end.clamp(0, len);
       if (s < e) {
-        out.add(NoteMark(m.type, s, e, ink: m.ink));
+        out.add(NoteMark(m.type, s, e, ink: m.ink, ref: m.ref));
       }
     }
     return NoteText.normalize(out);
@@ -332,7 +363,7 @@ class RichNoteEditingController extends TextEditingController {
   }) {
     final currentText = value.text;
     final composingValid = withComposing && value.isComposingRangeValid;
-    if (currentText.isEmpty || _marks.isEmpty) {
+    if (currentText.isEmpty || (_marks.isEmpty && !currentText.contains(kEmbedChar))) {
       return super.buildTextSpan(
         context: context,
         style: style,
@@ -351,6 +382,15 @@ class RichNoteEditingController extends TextEditingController {
         cuts.add(e);
       }
     }
+    // 每个占位字单独成一段，才能换成附件小部件
+    final embedAt = <int, String>{
+      for (final m in _marks)
+        if (m.type == NoteMarkType.embed && m.start < len) m.start: m.ref!,
+    };
+    for (var i = currentText.indexOf(kEmbedChar); i >= 0; i = currentText.indexOf(kEmbedChar, i + 1)) {
+      cuts.add(i);
+      cuts.add(i + 1);
+    }
     final compStart = composingValid ? value.composing.start.clamp(0, len) : -1;
     final compEnd = composingValid ? value.composing.end.clamp(0, len) : -1;
     if (composingValid && compStart < compEnd) {
@@ -365,6 +405,17 @@ class RichNoteEditingController extends TextEditingController {
       final a = points[i];
       final b = points[i + 1];
       if (a >= b) continue;
+
+      if (b == a + 1 && currentText[a] == kEmbedChar) {
+        final ref = embedAt[a];
+        final builder = embedBuilder;
+        spans.add(WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          // 没有对应附件的占位字（从别处粘贴进来的）不显示任何东西
+          child: ref == null || builder == null ? const SizedBox.shrink() : builder(context, ref),
+        ));
+        continue;
+      }
 
       final bold = NoteText.covers(_marks, NoteMarkType.bold, a, b);
       final underline = NoteText.covers(_marks, NoteMarkType.underline, a, b);

@@ -3,10 +3,13 @@
 
 import 'package:flutter/widgets.dart';
 
-import 'diagnostics.dart';
+import 'diagnostics.dart';
 import 'formats.dart';
 import 'repositories.dart';
 import 'report.dart';
+import 'share.dart';
+import 'attachments.dart';
+import 'vision.dart';
 import 'update.dart';
 
 export 'diagnostics.dart';
@@ -40,6 +43,15 @@ class AppServices {
 
   /// 错误报告（发给作者邮箱）；为 null 时诊断页不显示「发给作者」。
   final ErrorReporter? reporter;
+
+  /// 分享（系统分享面板）；为 null 时界面不显示分享入口（开发预览、测试）。
+  final Sharer? sharer;
+
+  /// 便签附件（图片、涂鸦、表格、文件）；为 null 时编辑页不显示「添加」。
+  final AttachmentStore? attachments;
+
+  /// 扫描文档、提取文字；为 null 时「添加」面板里这两项不出现。
+  final DocumentVision? vision;
   const AppServices({
     required this.library,
     required this.annotations,
@@ -52,6 +64,9 @@ class AppServices {
     required this.intake,
     this.updater,
     this.reporter,
+    this.sharer,
+    this.attachments,
+    this.vision,
   });
 }
 

@@ -13,6 +13,9 @@ const String kDefaultShelfId = 'default';
 /// 默认便签文件夹：固定存在，不能删。新建普通便签默认进这里。
 const String kDefaultFolderId = 'default';
 
+/// 建库时给默认书架、默认文件夹种下的名字。界面显示时，名字还是它就按界面语言显示「默认」（L10nNames）。
+const String kSeededDefaultName = '默认';
+
 /// 支持的格式。txt 在导入时会被格式适配器转成 EPUB（readerFilePath 指向生成的 .epub）。
 enum BookFormat { epub, pdf, mobi, azw3, fb2, fbz, cbz, txt }
 
@@ -272,14 +275,18 @@ class Note {
         deletedAt: identical(deletedAt, _keep) ? this.deletedAt : deletedAt as int?,
       );
 
-  /// 普通便签的标题：写了标题就用标题；否则用正文第一个非空行；全空为「新便签」。
-  String get stickyTitle {
+  /// 正文去掉附件占位字后的纯文字（预览、标题、搜索用）。附件本身在 marks 的 embed 区间里。
+  String get textBody => body.contains(kEmbedChar) ? body.replaceAll(kEmbedChar, '') : body;
+
+  /// 普通便签的标题：写了标题就用标题；否则用正文第一个非空行；全空时用 [untitled]
+  /// （界面传当前语言的「新便签」）。
+  String stickyTitle(String untitled) {
     if (title.trim().isNotEmpty) return title.trim();
-    for (final line in body.split('\n')) {
+    for (final line in textBody.split('\n')) {
       final t = line.trim();
       if (t.isNotEmpty) return t;
     }
-    return '新便签';
+    return untitled;
   }
 }
 

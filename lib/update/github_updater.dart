@@ -29,6 +29,9 @@ abstract interface class UpdatePlatform {
 
   /// 返回 `started` 或 `needs_permission`。
   Future<String> install(String apkPath);
+
+  /// 这台手机能跑的处理器架构，最合适的在前（安卓 Build.SUPPORTED_ABIS，如 arm64-v8a）。
+  Future<List<String>> supportedAbis();
 }
 
 /// 取「最新发布」的原始 JSON，测试里可以换成假的。
@@ -70,7 +73,7 @@ class GitHubUpdater implements AppUpdater {
   @override
   Future<AppRelease?> checkLatest() async {
     final json = await fetchLatest(repo);
-    final release = parseRelease(json);
+    final release = parseRelease(json, abis: await platform.supportedAbis());
     await settings.set(kUpdateLastCheckKey, '${now().millisecondsSinceEpoch}');
     final current = await platform.currentVersion();
     return compareVersions(release.version, current) > 0 ? release : null;
@@ -168,8 +171,14 @@ class _CancelToken implements UpdateDownloadCancel, DownloadCancel {
   Exception cancelledError() => UpdateCancelledException();
 }
 
-/// 把 GitHub「最新发布」的 JSON 解析成 [AppRelease]。缺字段或没有 apk 附件时按原样报错。
-AppRelease parseRelease(Map<String, dynamic> json) {
+/// 发布里按机型分的安装包：文件名以「-<架构>.apk」结尾。
+const List<String> kApkAbis = ['arm64-v8a', 'armeabi-v7a', 'x86_64'];
+
+/// 把 GitHub「最新发布」的 JSON 解析成 [AppRelease]。缺字段或没有合适的 apk 附件时按原样报错。
+///
+/// 挑安装包：按 [abis]（手机支持的架构，最合适的在前）找「-<架构>.apk」；都没有就用通用包
+/// （文件名不带架构的 .apk）。发布时通用包放第一个，0.1.2 及更早的版本只认第一个 .apk。
+AppRelease parseRelease(Map<String, dynamic> json, {List<String> abis = const []}) {
   final tag = json['tag_name'];
   if (tag is! String || tag.isEmpty) throw FormatException('发布信息里没有 tag_name', jsonEncode(json));
   final version = tag.startsWith('v') || tag.startsWith('V') ? tag.substring(1) : tag;
@@ -177,7 +186,18 @@ AppRelease parseRelease(Map<String, dynamic> json) {
   final assets = (json['assets'] as List?) ?? const [];
   final apk = assets.cast<Map<String, dynamic>>().where((a) => (a['name'] as String? ?? '').toLowerCase().endsWith('.apk')).toList();
   if (apk.isEmpty) throw StateError('发布 $tag 里没有 .apk 安装包');
-  final a = apk.first;
+  String nameOf(Map<String, dynamic> a) => (a['name'] as String).toLowerCase();
+  Map<String, dynamic>? pick;
+  for (final abi in abis) {
+    pick = apk.where((a) => nameOf(a).endsWith('-${abi.toLowerCase()}.apk')).firstOrNull;
+    if (pick != null) break;
+  }
+  pick ??= apk.where((a) => !kApkAbis.any((abi) => nameOf(a).endsWith('-$abi.apk'))).firstOrNull;
+  if (pick == null) {
+    throw StateError('发布 $tag 里没有适合这台手机（${abis.join(', ')}）的安装包，'
+        '只有：${apk.map((a) => a['name']).join('、')}');
+  }
+  final a = pick;
   final digest = a['digest'] as String?;
   return AppRelease(
     version: version,
@@ -252,4 +272,7 @@ class AndroidUpdatePlatform implements UpdatePlatform {
     final r = await _channel.invokeMethod<String>('install', {'path': apkPath});
     return r ?? '';
   }
+
+  @override
+  Future<List<String>> supportedAbis() async => await _channel.invokeListMethod<String>('abis') ?? const [];
 }

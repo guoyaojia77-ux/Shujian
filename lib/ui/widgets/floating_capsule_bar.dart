@@ -385,7 +385,7 @@ class _TabletCapsuleTextTab extends StatelessWidget {
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             color: selected ? tok.label : tok.label2,
             height: 1.2,
-            locale: Tok.zhLocale,
+            locale: Tok.of(context).hanLocale,
           ),
           child: Text(label),
         ),
@@ -464,7 +464,7 @@ class _CapsuleTabButton extends StatelessWidget {
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
               color: selected ? tok.label : tok.label2,
               height: 1.2,
-              locale: Tok.zhLocale,
+              locale: Tok.of(context).hanLocale,
             ),
             child: Text(
               item.label,

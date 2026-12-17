@@ -17,6 +17,7 @@ import 'widgets/floating_capsule_bar.dart';
 import 'widgets/fluid_transition.dart';
 import 'widgets/import_flow.dart';
 import 'widgets/shujian_toast.dart';
+import '../l10n/l10n.dart';
 
 /// 书笺主界面壳组件（视觉语言 v2 + 流体切换动效）：
 /// - 模块互切使用 [FluidPageTransitionStack]：旧页模糊（0→12）淡出微缩（0.98）、新页清晰淡入放大回 1.0，
@@ -39,25 +40,27 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  static const _tabs = [
+  /// 底部三个标签（文字跟界面语言走，所以每次 build 时取）。
+  List<NavTabItem> _tabs(BuildContext context) => [
     NavTabItem(
-      label: '主页',
+      label: context.l.tabHome,
       icon: Icons.auto_stories_outlined,
       activeIcon: Icons.auto_stories_rounded,
     ),
     NavTabItem(
-      label: '书库',
+      label: context.l.tabLibrary,
       icon: Icons.collections_bookmark_outlined,
       activeIcon: Icons.collections_bookmark_rounded,
     ),
     NavTabItem(
-      label: '便签',
+      label: context.l.tabNotes,
       icon: Icons.sticky_note_2_outlined,
       activeIcon: Icons.sticky_note_2_rounded,
     ),
   ];
 
-  static const _tabletLabels = ['主页', '书库', '便签'];
+  List<String> _tabletLabels(BuildContext context) => [context.l.tabHome, context.l.tabLibrary, context.l.tabNotes];
+  static const _tabCount = 3;
 
   final GlobalKey<NotesPageState> _notesKey = GlobalKey<NotesPageState>();
 
@@ -74,7 +77,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, _tabs.length - 1);
+    _currentIndex = widget.initialIndex.clamp(0, _tabCount - 1);
   }
 
   @override
@@ -109,8 +112,8 @@ class _AppShellState extends State<AppShell> {
       if (!mounted) return;
       ShujianToast.show(
         context,
-        message: '书笺有新版本 ${release.version}',
-        actionLabel: '查看',
+        message: context.l.updateAvailable(release.version),
+        actionLabel: context.l.view,
         duration: const Duration(seconds: 8),
         onAction: () => showUpdateSheet(context, updater: updater, release: release, currentVersion: current),
       );
@@ -137,10 +140,10 @@ class _AppShellState extends State<AppShell> {
       unawaited(
         showErrorSheet(
           context,
-          source: '外部导入',
+          source: context.l.errExternalImport,
           error: error,
           stackTrace: stack,
-          userHint: '接收外部应用传来的文件时出错。',
+          userHint: context.l.hintExternalImport,
         ),
       );
     }
@@ -253,7 +256,7 @@ class _AppShellState extends State<AppShell> {
                 child: Center(
                   child: TabletTopNavCapsule(
                     currentIndex: _currentIndex,
-                    tabLabels: _tabletLabels,
+                    tabLabels: _tabletLabels(context),
                     searchSelected: _tabletSearchActive,
                     onTapTab: (index) {
                       setState(() {
@@ -282,7 +285,7 @@ class _AppShellState extends State<AppShell> {
                 reverseCurve: Fx.fluid,
                 child: FloatingCapsuleBar(
                   currentIndex: _currentIndex,
-                  items: _tabs,
+                  items: _tabs(context),
                   onTap: (index) {
                     if (_currentIndex != index || _tabletSearchActive) {
                       setState(() {

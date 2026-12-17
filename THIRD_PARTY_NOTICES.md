@@ -11,6 +11,8 @@ Shujian is MIT-licensed, © 2026 小郭奉孝. It bundles the components below, 
 | Liberation 字体、Foxit 字体（PDF.js 标准字体） | `assets/reader/foliate/vendor/pdfjs/standard_fonts/` | SIL OFL 1.1 / BSD（见 `LICENSE_*`） | Red Hat 等；PDFium Authors |
 | [zip.js](https://github.com/gildas-lormeau/zip.js) | `assets/reader/foliate/vendor/zip.js` | BSD-3-Clause | © Gildas Lormeau |
 | [fflate](https://github.com/101arrowz/fflate) | `assets/reader/foliate/vendor/fflate.js` | MIT | © 101arrowz |
+| [Google ML Kit](https://developers.google.com/ml-kit) 文字识别（中文，离线模型打进安装包） | 安卓原生库 `com.google.mlkit:text-recognition-chinese` | [ML Kit 服务条款](https://developers.google.com/ml-kit/terms)（非开源，免费使用） | © Google LLC |
+| Google ML Kit 文档扫描（调用 Google Play 服务，不打进安装包） | `com.google.android.gms:play-services-mlkit-document-scanner` | 同上 | © Google LLC |
 | Flutter 与 pub 依赖（见 `pubspec.yaml`） | 构建时获取 | 各自协议（多为 BSD-3-Clause / MIT） | 各自作者 |
 
 **可下载字体**（霞鹜文楷、霞鹜新致宋、霞鹜新晰黑、朱雀仿宋）不随安装包分发：用户在 App 里点下载时，直接从字体作者的官方发布地址获取，遵循各自的 SIL OFL 1.1 协议。

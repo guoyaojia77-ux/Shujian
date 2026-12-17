@@ -17,6 +17,7 @@ import '../net/http_download.dart';
 /// 一款阅读字体的规格说明。
 class ReaderFontSpec {
   final String id;
+  /// 正式名（拉丁写法），日志和兜底用；界面显示名按语言取（reader_l10n.dart）。
   final String name;
   final String subtitle;
   final String cssFamily;
@@ -33,7 +34,7 @@ class ReaderFontSpec {
   const ReaderFontSpec({
     required this.id,
     required this.name,
-    required this.subtitle,
+    this.subtitle = '',
     required this.cssFamily,
     required this.fallbackFamily,
     this.builtin = false,
@@ -46,37 +47,27 @@ class ReaderFontSpec {
     this.licenseUrl,
   });
 
-  /// 供界面展示的估算大小文案。
-  String get sizeLabel {
-    final b = approxBytes;
-    if (b == null || b <= 0) return '';
-    final mb = b / (1024 * 1024);
-    return mb >= 10 ? '约 ${mb.round()} MB' : '约 ${mb.toStringAsFixed(1)} MB';
-  }
 }
 
 /// 全部可选字体（官方 GitHub Releases 下载地址集中写在此处常量表）。
 const List<ReaderFontSpec> kReaderFonts = [
   ReaderFontSpec(
     id: 'serif',
-    name: '系统宋体',
-    subtitle: '系统默认衬线',
+    name: 'System Serif',
     cssFamily: 'serif',
     fallbackFamily: 'serif',
     builtin: true,
   ),
   ReaderFontSpec(
     id: 'sans',
-    name: '系统黑体',
-    subtitle: '系统默认无衬线',
+    name: 'System Sans',
     cssFamily: 'sans-serif',
     fallbackFamily: 'sans-serif',
     builtin: true,
   ),
   ReaderFontSpec(
     id: 'lxgw-wenkai',
-    name: '霞鹜文楷',
-    subtitle: '楷意、柔和',
+    name: 'LXGW WenKai',
     cssFamily: 'Shujian-LXGWWenKai',
     fallbackFamily: 'serif',
     fileName: 'LXGWWenKai-Regular.ttf',
@@ -88,8 +79,7 @@ const List<ReaderFontSpec> kReaderFonts = [
   ),
   ReaderFontSpec(
     id: 'lxgw-neo-zhisong',
-    name: '霞鹜新致宋',
-    subtitle: '柔和宋体',
+    name: 'LXGW Neo ZhiSong',
     cssFamily: 'Shujian-LXGWNeoZhiSong',
     fallbackFamily: 'serif',
     fileName: 'LXGWNeoZhiSong.ttf',
@@ -101,8 +91,7 @@ const List<ReaderFontSpec> kReaderFonts = [
   ),
   ReaderFontSpec(
     id: 'zhuque-fangsong',
-    name: '朱雀仿宋',
-    subtitle: '舒缓仿宋',
+    name: 'Zhuque Fangsong',
     cssFamily: 'Shujian-ZhuqueFangsong',
     fallbackFamily: 'serif',
     fileName: 'ZhuqueFangsong-Regular.ttf',
@@ -115,8 +104,7 @@ const List<ReaderFontSpec> kReaderFonts = [
   ),
   ReaderFontSpec(
     id: 'lxgw-neo-xihei',
-    name: '霞鹜新晰黑',
-    subtitle: '圆润无衬线',
+    name: 'LXGW Neo XiHei',
     cssFamily: 'Shujian-LXGWNeoXiHei',
     fallbackFamily: 'sans-serif',
     fileName: 'LXGWNeoXiHei.ttf',
@@ -168,7 +156,7 @@ class FontCancelToken implements DownloadCancel {
 
 class FontCancelledException implements Exception {
   @override
-  String toString() => '已取消下载';
+  String toString() => 'font download cancelled'; // 只进日志：界面在 reader_sheets 单独接住取消，不显示这句
 }
 
 /// 下载器抽象，便于单测注入假下载器而不触网。

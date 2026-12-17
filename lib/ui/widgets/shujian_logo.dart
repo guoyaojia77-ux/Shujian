@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import '../../l10n/l10n.dart';
 
 /// 书笺品牌标志（推荐方案 A ·「风起书笺」）：
 /// 上方一盏轻盈通透的风铃弧罩，中悬一缕随风轻摆的朱砂纸笺（短册/书签），
@@ -21,7 +22,7 @@ class ShujianLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final tok = Tok.of(context);
     return Semantics(
-      label: '书笺标志',
+      label: context.l.logoLabel,
       child: SizedBox(
         width: size,
         height: size,

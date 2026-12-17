@@ -14,6 +14,8 @@ import 'package:shujian/reader/local_server.dart';
 import 'package:shujian/reader/reader_chrome.dart';
 import 'package:shujian/reader/reader_fonts.dart';
 import 'package:shujian/reader/reader_page.dart' show TocItem;
+import 'package:shujian/l10n/l10n.dart';
+import 'package:shujian/reader/reader_l10n.dart';
 import 'package:shujian/reader/reader_sheets.dart';
 
 class _FakeFontDownloader implements FontDownloader {
@@ -55,7 +57,7 @@ void main() {
     test('PageTurn.byName(fade) 往返与默认值', () {
       expect(PageTurn.byName('fade'), PageTurn.fade);
       expect(PageTurn.fade.scrolled, isFalse);
-      expect(PageTurn.fade.label, '淡入淡出');
+      expect(const L10nZh().pageTurnLabel(PageTurn.fade), '淡入淡出');
       expect(PageTurn.byName('unknown_mode'), PageTurn.slide);
 
       final s = const ReaderStyle().copyWith(

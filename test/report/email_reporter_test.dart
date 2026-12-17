@@ -20,9 +20,14 @@ class _FakePlatform implements ReportPlatform {
   @override
   Future<Directory> reportDir() async => dir;
   @override
-  Future<void> openEmail({required String to, required String subject, required String body, required String attachmentPath}) async {
+  Future<void> openEmail(
+      {required String to,
+      required String subject,
+      required String body,
+      required String attachmentPath,
+      required String chooserTitle}) async {
     if (emailError != null) throw emailError!;
-    sent.add({'to': to, 'subject': subject, 'body': body, 'path': attachmentPath});
+    sent.add({'to': to, 'subject': subject, 'body': body, 'path': attachmentPath, 'chooser': chooserTitle});
   }
 }
 
@@ -30,7 +35,7 @@ class _FakeReporter implements ErrorReporter {
   final List<String> got = [];
   Object? error;
   @override
-  Future<void> send(String diagnosticsText) async {
+  Future<void> send(String diagnosticsText, ReportPrompts prompts) async {
     if (error != null) throw error!;
     got.add(diagnosticsText);
   }
@@ -57,18 +62,20 @@ void main() {
   test('发送：收件人、标题带版本、附件是完整报告；旧报告只留最新一份', () async {
     final pf = _FakePlatform(tmp);
     File('${tmp.path}/old.txt').writeAsStringSync('old');
-    await EmailErrorReporter(platform: pf, now: () => DateTime.utc(2026, 12, 16)).send('日志第一行');
+    await EmailErrorReporter(platform: pf, now: () => DateTime.utc(2026, 12, 16)).send('日志第一行', const ReportPrompts(bodyHint: '补一句', chooserTitle: '选 App'));
     expect(pf.sent, hasLength(1));
     final s = pf.sent.single;
     expect(s['to'], 'guoyaojia77@gmail.com');
     expect(s['subject'], '书笺错误报告 0.1.1 (2)');
+    expect(s['body'], startsWith('补一句'));
+    expect(s['chooser'], '选 App');
     expect(File(s['path']!).readAsStringSync(), contains('日志第一行'));
     expect(tmp.listSync().map((e) => e.path), [s['path']]);
   });
 
   test('打不开邮件 App 时原话抛出', () async {
     final pf = _FakePlatform(tmp)..emailError = PlatformException(code: 'email_failed', message: 'ActivityNotFoundException: No Activity found');
-    await expectLater(EmailErrorReporter(platform: pf).send('x'),
+    await expectLater(EmailErrorReporter(platform: pf).send('x', const ReportPrompts(bodyHint: '', chooserTitle: '')),
         throwsA(isA<PlatformException>().having((e) => e.message, 'message', contains('No Activity found'))));
   });
 

@@ -25,6 +25,18 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // 按机型分包（tools/build-release.py 用 --target-platform 单独构建每种架构）：
+    // --target-platform 只筛 Flutter 自己的库；第三方原生库（ML Kit 识字等）在打包时把别的架构剔掉。
+    // 不用 ndk.abiFilters：Flutter 的 Gradle 插件会把它清空重设。
+    run {
+        val abiOf = mapOf("android-arm64" to "arm64-v8a", "android-arm" to "armeabi-v7a", "android-x64" to "x86_64")
+        val wanted = (project.findProperty("target-platform") as String?)
+            ?.split(",")?.mapNotNull { abiOf[it.trim()] }.orEmpty()
+        if (wanted.isNotEmpty() && wanted.size < abiOf.size) {
+            packaging { jniLibs { excludes += (abiOf.values - wanted.toSet()).map { "lib/$it/**" } } }
+        }
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.shujian.shujian"
@@ -38,6 +50,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
     }
 
     signingConfigs {
@@ -80,4 +93,8 @@ flutter {
 dependencies {
     // 软件内更新用 FileProvider 把安装包交给系统安装器
     implementation("androidx.core:core:1.13.1")
+    // 便签「扫描文档」：Google 的文档扫描界面（要求手机有 Google Play 服务，没有时如实报错）
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
+    // 便签「提取文字」：离线中文（含英文）识别模型，打包进安装包，不联网、不依赖 Google 服务
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
 }

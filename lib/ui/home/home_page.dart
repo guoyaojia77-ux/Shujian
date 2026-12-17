@@ -19,6 +19,7 @@ import '../widgets/import_flow.dart';
 import '../widgets/shujian_logo.dart';
 import '../widgets/stagger_in.dart';
 import 'settings_sheet.dart';
+import '../../l10n/l10n.dart';
 
 /// 阅读主页（视觉语言 v2）：
 /// - 全屏铺一层 [AmbientBackdrop]，颜色由「继续阅读」那本书的封面经 [CoverTones.of] 决定；
@@ -93,7 +94,7 @@ class _HomePageState extends State<HomePage> {
       _syncCoverTones(nextCover);
     } catch (err, st) {
       if (!mounted || !identical(_boundServices, services)) return;
-      services.diagnostics.record(DiagLevel.error, 'home', '加载书库失败', error: err, stack: st);
+      services.diagnostics.record(DiagLevel.error, 'home', context.l.loadLibraryFailed, error: err, stack: st);
       setState(() {
         _loading = false;
         _loadError = err;
@@ -118,7 +119,7 @@ class _HomePageState extends State<HomePage> {
       await services.reader.openBook(context, book.id);
     } catch (err) {
       if (mounted) {
-        await showErrorSheet(context, source: '打开书籍', error: err);
+        await showErrorSheet(context, source: context.l.errOpenBook, error: err);
       }
     }
   }
@@ -195,9 +196,9 @@ class _HomePageState extends State<HomePage> {
                   padding: EdgeInsets.only(bottom: bottomPadding),
                   child: EmptyStateView(
                     art: EmptyArtKind.books,
-                    title: '书架还是空的',
-                    subtitle: '导入本地 EPUB、PDF 或 TXT 电子书，划线即沉淀为便签。',
-                    actionLabel: '导入书籍',
+                    title: context.l.emptyShelfTitle,
+                    subtitle: context.l.emptyShelfSubtitle,
+                    actionLabel: context.l.importBooks,
                     actionIcon: Icons.add_rounded,
                     onAction: _importBooks,
                   ),
@@ -225,10 +226,10 @@ class _HomePageState extends State<HomePage> {
                     padding: const EdgeInsets.fromLTRB(Tok.pageInset, 0, Tok.pageInset, 14),
                     child: Row(
                       children: [
-                        Text('最近读过', style: tok.groupTitleStyle),
+                        Text(context.l.recentlyRead, style: tok.groupTitleStyle),
                         const SizedBox(width: 8),
                         Text(
-                          '${_books.length - 1} 本',
+                          context.l.bookCount(_books.length - 1),
                           style: tok.metaStyle.copyWith(color: tok.label3),
                         ),
                       ],
@@ -299,14 +300,14 @@ class _HomeHeader extends StatelessWidget {
                 children: [
                   CircleActionButton(
                     key: const ValueKey('home_settings_btn'),
-                    tooltip: '设置',
+                    tooltip: context.l.settings,
                     icon: Icons.settings_outlined,
                     onTap: onOpenSettings,
                   ),
                   const Spacer(),
                   CircleActionButton(
                     key: const ValueKey('home_more_btn'),
-                    tooltip: '更多',
+                    tooltip: context.l.more,
                     icon: Icons.more_horiz_rounded,
                     onTap: () => _showHomeMoreMenu(context),
                   ),
@@ -316,7 +317,7 @@ class _HomeHeader extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                Text('主页', style: tok.pageTitleStyle),
+                Text(context.l.tabHome, style: tok.pageTitleStyle),
                 const SizedBox(width: 8),
                 const ShujianLogo(key: ValueKey('home_brand_logo'), size: 26),
               ],
@@ -337,21 +338,21 @@ class _HomeHeader extends StatelessWidget {
             children: [
               CircleActionButton(
                 key: const ValueKey('home_settings_btn'),
-                tooltip: '设置',
+                tooltip: context.l.settings,
                 icon: Icons.settings_outlined,
                 onTap: onOpenSettings,
               ),
               const Spacer(),
               CircleActionButton(
                 key: const ValueKey('home_import_btn'),
-                tooltip: '导入书籍',
+                tooltip: context.l.importBooks,
                 icon: Icons.add_rounded,
                 onTap: onImport,
               ),
               const SizedBox(width: 10),
               CircleActionButton(
                 key: const ValueKey('home_search_btn'),
-                tooltip: '搜索',
+                tooltip: context.l.search,
                 icon: Icons.search_rounded,
                 onTap: onSearch,
               ),
@@ -360,7 +361,7 @@ class _HomeHeader extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              Text('主页', style: tok.pageTitleStyle),
+              Text(context.l.tabHome, style: tok.pageTitleStyle),
               const SizedBox(width: 8),
               const ShujianLogo(key: ValueKey('home_brand_logo'), size: 26),
             ],
@@ -381,7 +382,7 @@ class _HomeHeader extends StatelessWidget {
             children: [
               GlassSheetActionRow(
                 leadingIcon: Icons.add_rounded,
-                title: '导入书',
+                title: context.l.importBookTitle,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
                   onImport();
@@ -453,7 +454,7 @@ class _ContinueReadingCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          started ? '继续阅读' : '开始阅读',
+                          started ? context.l.continueReading : context.l.startReading,
                           style: tok.microStyle.copyWith(
                             color: coverAccent,
                             fontWeight: FontWeight.w600,
@@ -469,7 +470,7 @@ class _ContinueReadingCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${UiFormatters.authorOrUnknown(book.author)} · ${UiFormatters.formatBadge(book.format)}',
+                          '${UiFormatters.authorOrUnknown(context.l, book.author)} · ${UiFormatters.formatBadge(book.format)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: tok.metaStyle,
@@ -501,7 +502,7 @@ class _ContinueReadingCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          percent > 0 ? '已读 $percent%' : '未开始',
+                          percent > 0 ? context.l.readPercent(percent) : context.l.notStarted,
                           style: tok.microStyle.copyWith(
                             color: tok.label2,
                             fontWeight: FontWeight.w500,
@@ -550,7 +551,7 @@ class _RecentBookTile extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              UiFormatters.progressLabel(book.progressFraction),
+              UiFormatters.progressLabel(context.l, book.progressFraction),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: tok.microStyle.copyWith(color: tok.label3),
@@ -577,7 +578,7 @@ class _HomeErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('加载书库失败', style: tok.groupTitleStyle),
+            Text(context.l.loadLibraryFailed, style: tok.groupTitleStyle),
             const SizedBox(height: 8),
             Text(
               error.toString(),
@@ -589,7 +590,7 @@ class _HomeErrorState extends StatelessWidget {
               onTap: onRetry,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Text('重试', style: tok.actionStyle.copyWith(color: tok.accent)),
+                child: Text(context.l.retry, style: tok.actionStyle.copyWith(color: tok.accent)),
               ),
             ),
           ],

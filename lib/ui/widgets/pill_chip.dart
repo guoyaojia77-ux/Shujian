@@ -64,7 +64,7 @@ class PillChip extends StatelessWidget {
                   fontSize: compact ? 13 : 13.5,
                   fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                   color: textColor,
-                  locale: Tok.zhLocale,
+                  locale: Tok.of(context).hanLocale,
                 ),
                 child: Text(
                   label,

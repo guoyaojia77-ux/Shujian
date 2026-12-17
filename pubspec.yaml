@@ -1,7 +1,7 @@
 name: shujian
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.1.2+3
+version: 0.2.0+4
 
 environment:
   sdk: ^3.14.0
@@ -13,6 +13,7 @@ dependencies:
   file_picker: ^13.6.3
   flutter:
     sdk: flutter
+  image_picker: ^1.2.4
   material_ui: ^1.13.0
   path: ^1.9.1
   path_provider: ^2.1.6

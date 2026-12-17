@@ -1,14 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../contracts/models.dart';
+import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
 
 /// 界面通用文本格式化与高亮匹配工具。
 abstract final class UiFormatters {
   /// 作者兜底：契约规定空串显示「佚名」。
-  static String authorOrUnknown(String author) {
+  static String authorOrUnknown(L10n l, String author) {
     final trimmed = author.trim();
-    return trimmed.isEmpty ? '佚名' : trimmed;
+    return trimmed.isEmpty ? l.unknownAuthor : trimmed;
   }
 
   /// 进度百分比（0%–100%）。
@@ -17,10 +18,10 @@ abstract final class UiFormatters {
   }
 
   /// 进度标签文本。
-  static String progressLabel(double fraction) {
+  static String progressLabel(L10n l, double fraction) {
     final pct = progressPercent(fraction);
-    if (pct <= 0) return '未读';
-    if (pct >= 100) return '已读完';
+    if (pct <= 0) return l.unread;
+    if (pct >= 100) return l.finished;
     return '$pct%';
   }
 
@@ -46,7 +47,7 @@ abstract final class UiFormatters {
   }
 
   /// 笔记卡片更新时间文案：`yyyy/MM/dd HH:mm 更新`。
-  static String formatUpdatedLabel(int epochMs) => '${formatDateTime(epochMs)} 更新';
+  static String formatUpdatedLabel(L10n l, int epochMs) => l.updatedAt(formatDateTime(epochMs));
 
   /// 统计正文有效字数（去除换行符和首尾空白，保留中文/英文字符计数）。
   static int charCount(String text) {

@@ -4,6 +4,7 @@ import '../../contracts/models.dart';
 import '../../design/fx.dart';
 import '../theme/tokens.dart';
 import 'formatters.dart';
+import '../../l10n/l10n.dart';
 
 /// 朱砂红「有笔记」小圆点记号（家族自有记号，仅用于标识该书摘写过笔记）。
 class HasNoteDot extends StatelessWidget {
@@ -13,7 +14,7 @@ class HasNoteDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '有笔记',
+      label: context.l.hasNote,
       child: Container(
         width: size,
         height: size,
@@ -134,7 +135,7 @@ class ExcerptQuoteBlock extends StatelessWidget {
                           Icon(Icons.north_east_rounded, size: 12, color: tok.accent),
                           const SizedBox(width: 3),
                           Text(
-                            '原文',
+                            context.l.originalText,
                             style: tok.microStyle.copyWith(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,
@@ -201,7 +202,7 @@ class ExcerptNoteCard extends StatelessWidget {
     final hasNote = summary.note.body.trim().isNotEmpty;
     final query = highlightQuery ?? '';
     final quoteText = hl?.text ?? '';
-    final notePreview = summary.preview.isNotEmpty ? summary.preview : summary.note.body.trim();
+    final notePreview = summary.preview.isNotEmpty ? summary.preview : summary.note.textBody.trim();
 
     return Pressable(
       onTap: onTap,
@@ -324,7 +325,7 @@ class _ExcerptMetaRow extends StatelessWidget {
     final hl = summary.highlight;
     final parts = <String>[];
     if (showBookTitle && summary.bookTitle != null && summary.bookTitle!.isNotEmpty) {
-      parts.add('《${summary.bookTitle!}》');
+      parts.add(context.l.bookTitleQuoted(summary.bookTitle!));
     }
     if (hl != null && hl.chapter.trim().isNotEmpty) {
       parts.add(hl.chapter.trim());
@@ -333,7 +334,7 @@ class _ExcerptMetaRow extends StatelessWidget {
       parts.add('${UiFormatters.progressPercent(hl.fraction)}%');
     }
     if (summary.bookDeleted) {
-      parts.add('书已删除');
+      parts.add(context.l.bookDeleted);
     }
     parts.add(UiFormatters.formatDate(summary.note.updatedAt));
     final text = parts.join(' · ');

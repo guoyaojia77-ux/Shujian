@@ -12,6 +12,7 @@ import '../theme/tokens.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/glass_sheet.dart';
 import '../widgets/shujian_toast.dart';
+import '../../l10n/l10n.dart';
 
 /// 设置面板里的「软件更新」：一行「检查更新 · 当前版本」，一个「自动检查更新」开关。
 class UpdateSettingsSection extends StatefulWidget {
@@ -44,7 +45,7 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
         });
       }
     } catch (e, st) {
-      if (mounted) await showErrorSheet(context, source: '读取版本信息', error: e, stackTrace: st);
+      if (mounted) await showErrorSheet(context, source: context.l.errReadVersion, error: e, stackTrace: st);
     }
   }
 
@@ -64,9 +65,9 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
     // 查完就停转圈，再展示结果（不能让转圈一直转在弹出的面板后面）
     setState(() => _checking = false);
     if (error != null) {
-      await showErrorSheet(context, source: '检查更新', error: error, stackTrace: stack, userHint: '需要能访问 GitHub。');
+      await showErrorSheet(context, source: context.l.checkUpdates, error: error, stackTrace: stack, userHint: context.l.needGithub);
     } else if (release == null) {
-      ShujianToast.show(context, message: '已是最新版本 ${_version ?? ''}'.trim());
+      ShujianToast.show(context, message: context.l.upToDate(_version ?? '').trim());
     } else {
       await showUpdateSheet(context, updater: widget.updater, release: release, currentVersion: _version);
     }
@@ -79,7 +80,7 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
     } catch (e, st) {
       if (!mounted) return;
       setState(() => _auto = !v);
-      await showErrorSheet(context, source: '保存自动检查更新', error: e, stackTrace: st);
+      await showErrorSheet(context, source: context.l.errSaveAutoCheck, error: e, stackTrace: st);
     }
   }
 
@@ -108,10 +109,10 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('检查更新', style: tok.cardTitleStyle.copyWith(fontSize: 15)),
+                        Text(context.l.checkUpdates, style: tok.cardTitleStyle.copyWith(fontSize: 15)),
                         const SizedBox(height: 2),
                         Text(
-                          _version == null ? '读取当前版本…' : '当前版本 $_version',
+                          _version == null ? context.l.readingVersion : context.l.currentVersion(_version!),
                           key: const ValueKey('settings_current_version'),
                           style: tok.microStyle.copyWith(color: tok.label3),
                         ),
@@ -137,8 +138,8 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
             key: const ValueKey('settings_auto_update'),
             contentPadding: const EdgeInsets.fromLTRB(14, 0, 8, 2),
             dense: true,
-            title: Text('自动检查更新', style: TextStyle(color: tok.label, fontSize: 14.5)),
-            subtitle: Text('打开书笺时，一天最多查一次 GitHub', style: tok.microStyle.copyWith(color: tok.label3)),
+            title: Text(context.l.autoCheckUpdates, style: TextStyle(color: tok.label, fontSize: 14.5)),
+            subtitle: Text(context.l.autoCheckHint, style: tok.microStyle.copyWith(color: tok.label3)),
             value: _auto ?? true,
             onChanged: _auto == null ? null : _setAuto,
           ),
@@ -218,7 +219,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
     } catch (e, st) {
       if (!mounted) return;
       setState(_reset);
-      await showErrorSheet(context, source: '下载新版本', error: e, stackTrace: st);
+      await showErrorSheet(context, source: context.l.errDownloadUpdate, error: e, stackTrace: st);
     }
   }
 
@@ -233,7 +234,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
     } catch (e, st) {
       if (!mounted) return;
       setState(() => _stage = _Stage.ready);
-      await showErrorSheet(context, source: '安装新版本', error: e, stackTrace: st);
+      await showErrorSheet(context, source: context.l.errInstallUpdate, error: e, stackTrace: st);
     }
   }
 
@@ -254,16 +255,18 @@ class _UpdateSheetState extends State<_UpdateSheet> {
     switch (_stage) {
       case _Stage.idle:
         hint = r.sha256 == null
-            ? '这次发布没有提供校验摘要，下载后只核对文件大小。'
-            : '下载后会核对大小和 sha256，对不上就不安装。';
+            ? context.l.updateNoDigest
+            : context.l.updateDigestHint;
       case _Stage.downloading:
-        hint = frac == null ? '已下载 ${_mb(_received)}' : '已下载 ${_mb(_received)} / ${_mb(_total!)}';
+        hint = frac == null
+            ? context.l.downloadedSize(_mb(_received))
+            : context.l.downloadedOf(_mb(_received), _mb(_total!));
       case _Stage.installing:
-        hint = '正在打开系统安装器…';
+        hint = context.l.openingInstaller;
       case _Stage.ready:
-        hint = '已交给系统安装器，按系统提示确认安装。安装后书笺会重新打开，书和便签都还在。';
+        hint = context.l.installerHandedOff;
       case _Stage.needsPermission:
-        hint = '系统需要你允许「书笺」安装应用：在刚打开的设置页里打开开关，回来再点「安装」。';
+        hint = context.l.installPermissionHint;
     }
 
     return Padding(
@@ -273,17 +276,17 @@ class _UpdateSheetState extends State<_UpdateSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('发现新版本 ${r.version}', style: tok.groupTitleStyle.copyWith(fontSize: 19)),
+          Text(context.l.newVersionFound(r.version), style: tok.groupTitleStyle.copyWith(fontSize: 19)),
           if (widget.currentVersion != null) ...[
             const SizedBox(height: 4),
-            Text('当前 ${widget.currentVersion}${r.apkSize != null ? ' · 安装包 ${_mb(r.apkSize!)}' : ''}',
+            Text('${context.l.currentShort(widget.currentVersion!)}${r.apkSize != null ? ' · ${context.l.packageSize(_mb(r.apkSize!))}' : ''}',
                 style: tok.microStyle.copyWith(color: tok.label3)),
           ],
           const SizedBox(height: 14),
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 220),
             child: SingleChildScrollView(
-              child: Text(r.notes.isEmpty ? '（这次发布没有写更新说明）' : r.notes,
+              child: Text(r.notes.isEmpty ? context.l.noReleaseNotes : r.notes,
                   style: TextStyle(fontSize: 14, height: 1.6, color: tok.label2)),
             ),
           ),
@@ -317,7 +320,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
               Expanded(
                 child: _SheetButton(
                   key: const ValueKey('update_secondary'),
-                  label: _stage == _Stage.downloading ? '取消' : '以后再说',
+                  label: _stage == _Stage.downloading ? context.l.cancel : context.l.later,
                   filled: false,
                   onTap: () {
                     if (_stage == _Stage.downloading) {
@@ -333,10 +336,10 @@ class _UpdateSheetState extends State<_UpdateSheet> {
                 child: _SheetButton(
                   key: const ValueKey('update_primary'),
                   label: switch (_stage) {
-                    _Stage.idle => '下载并安装',
-                    _Stage.downloading => '下载中…',
-                    _Stage.installing => '打开中…',
-                    _Stage.ready || _Stage.needsPermission => '安装',
+                    _Stage.idle => context.l.downloadAndInstall,
+                    _Stage.downloading => context.l.downloading,
+                    _Stage.installing => context.l.opening,
+                    _Stage.ready || _Stage.needsPermission => context.l.install,
                   },
                   filled: true,
                   onTap: switch (_stage) {

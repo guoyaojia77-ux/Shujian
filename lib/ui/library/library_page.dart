@@ -21,6 +21,7 @@ import '../widgets/pill_chip.dart';
 import '../widgets/shujian_toast.dart';
 import '../widgets/stagger_in.dart';
 import '../widgets/two_step_confirm_button.dart';
+import '../../l10n/l10n.dart';
 
 enum LibraryViewMode { grid, accordion }
 
@@ -147,7 +148,7 @@ class _LibraryPageState extends State<LibraryPage> {
       });
     } catch (err, st) {
       if (!mounted || !identical(_boundServices, services)) return;
-      services.diagnostics.record(DiagLevel.error, 'library', '加载书库失败', error: err, stack: st);
+      services.diagnostics.record(DiagLevel.error, 'library', context.l.loadLibraryFailed, error: err, stack: st);
       setState(() {
         _loading = false;
         _loadError = err;
@@ -171,9 +172,9 @@ class _LibraryPageState extends State<LibraryPage> {
         list.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
       case LibrarySortMode.author:
         list.sort(
-          (a, b) => UiFormatters.authorOrUnknown(a.author)
+          (a, b) => UiFormatters.authorOrUnknown(context.l, a.author)
               .toLowerCase()
-              .compareTo(UiFormatters.authorOrUnknown(b.author).toLowerCase()),
+              .compareTo(UiFormatters.authorOrUnknown(context.l, b.author).toLowerCase()),
         );
       case LibrarySortMode.manual:
         list.sort((a, b) => a.addedAt.compareTo(b.addedAt));
@@ -193,11 +194,11 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   String get _currentShelfName {
-    if (_selectedShelfId == null) return '全部';
+    if (_selectedShelfId == null) return context.l.all;
     for (final s in _shelves) {
-      if (s.id == _selectedShelfId) return s.name;
+      if (s.id == _selectedShelfId) return context.l.shelfName(s);
     }
-    return '全部';
+    return context.l.all;
   }
 
   void _setSelectionMode(bool active, {String? initialBookId}) {
@@ -272,7 +273,7 @@ class _LibraryPageState extends State<LibraryPage> {
       await AppScope.of(context).reader.openBook(context, book.id);
     } catch (err) {
       if (mounted) {
-        await showErrorSheet(context, source: '打开书籍', error: err);
+        await showErrorSheet(context, source: context.l.errOpenBook, error: err);
       }
     }
   }
@@ -294,8 +295,8 @@ class _LibraryPageState extends State<LibraryPage> {
       if (exitSelection) _setSelectionMode(false);
       ShujianToast.show(
         context,
-        message: '已移到 ${targetShelf.name}',
-        actionLabel: '撤销',
+        message: context.l.movedTo(context.l.shelfName(targetShelf)),
+        actionLabel: context.l.undo,
         onAction: () async {
           for (final entry in previousShelves.entries) {
             await services.library.moveBooks(entry.value, entry.key);
@@ -304,7 +305,7 @@ class _LibraryPageState extends State<LibraryPage> {
       );
     } catch (err) {
       if (mounted) {
-        await showErrorSheet(context, source: '移动书籍', error: err);
+        await showErrorSheet(context, source: context.l.errMoveBooks, error: err);
       }
     }
   }
@@ -316,9 +317,9 @@ class _LibraryPageState extends State<LibraryPage> {
     final services = AppScope.of(context);
     final created = await showNameInputSheet<Shelf>(
       context,
-      title: '新建书架',
-      hintText: '输入书架名称，例如「围棋」',
-      confirmLabel: '新建并移入',
+      title: context.l.newShelf,
+      hintText: context.l.shelfNameHintExample,
+      confirmLabel: context.l.createAndMove,
       onSubmit: (name) => services.library.createShelf(name),
     );
     if (created != null && mounted) {
@@ -330,13 +331,13 @@ class _LibraryPageState extends State<LibraryPage> {
     final services = AppScope.of(context);
     final created = await showNameInputSheet<Shelf>(
       context,
-      title: '新建书架',
-      hintText: '输入书架名称',
-      confirmLabel: '创建',
+      title: context.l.newShelf,
+      hintText: context.l.shelfNameHint,
+      confirmLabel: context.l.create,
       onSubmit: (name) => services.library.createShelf(name),
     );
     if (created != null && mounted) {
-      ShujianToast.show(context, message: '已创建书架「${created.name}」');
+      ShujianToast.show(context, message: context.l.shelfCreated(created.name));
     }
   }
 
@@ -349,13 +350,13 @@ class _LibraryPageState extends State<LibraryPage> {
       if (exitSelection) _setSelectionMode(false);
       ShujianToast.show(
         context,
-        message: token.description,
-        actionLabel: '撤销',
+        message: context.l.undoMessage(token),
+        actionLabel: context.l.undo,
         onAction: token.undo,
       );
     } catch (err) {
       if (mounted) {
-        await showErrorSheet(context, source: '删除书籍', error: err);
+        await showErrorSheet(context, source: context.l.errDeleteBooks, error: err);
       }
     }
   }
@@ -376,7 +377,7 @@ class _LibraryPageState extends State<LibraryPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _MenuActionRow(
-                label: '选择',
+                label: context.l.select,
                 trailingIcon: Icons.check_circle_outline_rounded,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -385,7 +386,7 @@ class _LibraryPageState extends State<LibraryPage> {
               ),
               const SoftInsetDivider(indent: 14, verticalMargin: 4),
               _MenuActionRow(
-                label: '网格',
+                label: context.l.viewGrid,
                 selected: _viewMode == LibraryViewMode.grid,
                 trailingIcon: Icons.grid_view_rounded,
                 onTap: () {
@@ -394,7 +395,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 },
               ),
               _MenuActionRow(
-                label: '手风琴',
+                label: context.l.viewAccordion,
                 selected: _viewMode == LibraryViewMode.accordion,
                 trailingIcon: Icons.view_agenda_outlined,
                 onTap: () {
@@ -405,13 +406,13 @@ class _LibraryPageState extends State<LibraryPage> {
               const SoftInsetDivider(indent: 14, verticalMargin: 4),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                child: Text('排序方式', style: t.microStyle.copyWith(color: t.label3)),
+                child: Text(context.l.sortBy, style: t.microStyle.copyWith(color: t.label3)),
               ),
-              for (final entry in const [
-                (LibrarySortMode.recent, '最近阅读'),
-                (LibrarySortMode.title, '书名'),
-                (LibrarySortMode.author, '作者'),
-                (LibrarySortMode.manual, '手动'),
+              for (final entry in [
+                (LibrarySortMode.recent, context.l.sortRecent),
+                (LibrarySortMode.title, context.l.sortTitle),
+                (LibrarySortMode.author, context.l.sortAuthor),
+                (LibrarySortMode.manual, context.l.sortManual),
               ])
                 _MenuActionRow(
                   label: entry.$2,
@@ -423,7 +424,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 ),
               const SoftInsetDivider(indent: 14, verticalMargin: 4),
               _MenuActionRow(
-                label: '导入书',
+                label: context.l.importBookTitle,
                 trailingIcon: Icons.add_rounded,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -460,14 +461,14 @@ class _LibraryPageState extends State<LibraryPage> {
                     padding: const EdgeInsets.fromLTRB(20, 10, 12, 8),
                     child: Row(
                       children: [
-                        Expanded(child: Text('书架', style: t.groupTitleStyle)),
+                        Expanded(child: Text(context.l.shelves, style: t.groupTitleStyle)),
                         Pressable(
                           onTap: () => setSheetState(() => editing = !editing),
                           pressedScale: 0.94,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             child: Text(
-                              editing ? '完成' : '编辑',
+                              editing ? context.l.done : context.l.edit,
                               style: t.actionStyle.copyWith(color: t.accent),
                             ),
                           ),
@@ -483,7 +484,7 @@ class _LibraryPageState extends State<LibraryPage> {
                       children: [
                         _ShelfPopoverRow(
                           icon: Icons.collections_bookmark_outlined,
-                          name: '全部',
+                          name: context.l.all,
                           count: _allBooks.length,
                           selected: _selectedShelfId == null,
                           onTap: () {
@@ -494,7 +495,7 @@ class _LibraryPageState extends State<LibraryPage> {
                         for (final shelf in _shelves)
                           _ShelfPopoverRow(
                             icon: Icons.format_list_bulleted_rounded,
-                            name: shelf.name,
+                            name: context.l.shelfName(shelf),
                             count: counts[shelf.id] ?? 0,
                             selected: _selectedShelfId == shelf.id,
                             trailingWidget: editing && !shelf.isDefault
@@ -522,7 +523,7 @@ class _LibraryPageState extends State<LibraryPage> {
                   GlassSheetActionRow(
                     leadingIcon: Icons.add_rounded,
                     leadingColor: t.accent,
-                    title: '新建书架…',
+                    title: context.l.newShelfEllipsis,
                     onTap: () {
                       Navigator.of(ctx).pop();
                       _createShelfStandalone();
@@ -563,7 +564,7 @@ class _LibraryPageState extends State<LibraryPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      UiFormatters.authorOrUnknown(book.author),
+                      UiFormatters.authorOrUnknown(context.l, book.author),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: t.metaStyle,
@@ -573,7 +574,7 @@ class _LibraryPageState extends State<LibraryPage> {
               ),
               const SoftInsetDivider(indent: 10, verticalMargin: 2),
               _MenuActionRow(
-                label: '移到书架…',
+                label: context.l.moveToShelfEllipsis,
                 trailingIcon: Icons.playlist_add_rounded,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -581,7 +582,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 },
               ),
               _MenuActionRow(
-                label: '标记为已读完',
+                label: context.l.markFinished,
                 trailingIcon: Icons.check_circle_outline_rounded,
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
@@ -593,18 +594,18 @@ class _LibraryPageState extends State<LibraryPage> {
                           chapter: book.progressChapter,
                         );
                     if (mounted) {
-                      ShujianToast.show(context, message: '已标记为已读完');
+                      ShujianToast.show(context, message: context.l.markedFinished);
                     }
                   } catch (err) {
                     if (mounted) {
-                      await showErrorSheet(context, source: '标记已读完', error: err);
+                      await showErrorSheet(context, source: context.l.errMarkFinished, error: err);
                     }
                   }
                 },
               ),
               const SoftInsetDivider(indent: 10, verticalMargin: 4),
               _MenuActionRow(
-                label: '编辑书名和作者…',
+                label: context.l.editTitleAuthorEllipsis,
                 trailingIcon: Icons.edit_outlined,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -618,14 +619,14 @@ class _LibraryPageState extends State<LibraryPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        '删除后保留相关书摘，并可随时撤销',
+                        context.l.deleteBookHint,
                         style: t.microStyle,
                       ),
                     ),
                     const SizedBox(width: 10),
                     DangerActionButton(
                       key: ValueKey('book_menu_delete_${book.id}'),
-                      label: '删除',
+                      label: context.l.delete,
                       icon: Icons.delete_outline_rounded,
                       compact: true,
                       onPressed: () {
@@ -659,15 +660,15 @@ class _LibraryPageState extends State<LibraryPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Row(
                   children: [
-                    Expanded(child: Text('移到书架', style: t.groupTitleStyle)),
+                    Expanded(child: Text(context.l.moveToShelf, style: t.groupTitleStyle)),
                     Pressable(
                       onTap: () async {
                         Navigator.of(sheetContext).pop();
                         final created = await showNameInputSheet<Shelf>(
                           context,
-                          title: '新建书架',
-                          hintText: '输入书架名称',
-                          confirmLabel: '新建并移入',
+                          title: context.l.newShelf,
+                          hintText: context.l.shelfNameHint,
+                          confirmLabel: context.l.createAndMove,
                           onSubmit: (name) => services.library.createShelf(name),
                         );
                         if (created != null && mounted) {
@@ -677,7 +678,7 @@ class _LibraryPageState extends State<LibraryPage> {
                       pressedScale: 0.94,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                        child: Text('新建', style: t.actionStyle.copyWith(color: t.accent)),
+                        child: Text(context.l.newItem, style: t.actionStyle.copyWith(color: t.accent)),
                       ),
                     ),
                   ],
@@ -687,7 +688,7 @@ class _LibraryPageState extends State<LibraryPage> {
               for (final shelf in _shelves)
                 GlassSheetActionRow(
                   leadingIcon: Icons.folder_outlined,
-                  title: shelf.name,
+                  title: context.l.shelfName(shelf),
                   selected: book.shelfId == shelf.id,
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -730,9 +731,9 @@ class _LibraryPageState extends State<LibraryPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('书架「${shelf.name}」', style: t.groupTitleStyle),
+              Text(context.l.shelfNamed(context.l.shelfName(shelf)), style: t.groupTitleStyle),
               const SizedBox(height: 6),
-              Text('删除书架不会删除里面的书，书籍会自动移回「默认」书架。', style: t.metaStyle),
+              Text(context.l.deleteShelfHint, style: t.metaStyle),
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -742,10 +743,10 @@ class _LibraryPageState extends State<LibraryPage> {
                         Navigator.of(sheetContext).pop();
                         await showNameInputSheet<void>(
                           context,
-                          title: '重命名书架',
-                          hintText: '输入新的书架名称',
-                          initialValue: shelf.name,
-                          confirmLabel: '保存',
+                          title: context.l.renameShelf,
+                          hintText: context.l.newShelfNameHint,
+                          initialValue: context.l.shelfName(shelf),
+                          confirmLabel: context.l.save,
                           onSubmit: (name) => services.library.renameShelf(shelf.id, name),
                         );
                       },
@@ -757,25 +758,25 @@ class _LibraryPageState extends State<LibraryPage> {
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Center(child: Text('重命名', style: t.actionStyle)),
+                          child: Center(child: Text(context.l.rename, style: t.actionStyle)),
                         ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   TwoStepConfirmButton(
-                    label: '删除书架',
-                    confirmLabel: '确认删除？',
+                    label: context.l.deleteShelf,
+                    confirmLabel: context.l.confirmDelete,
                     onConfirmed: () async {
                       Navigator.of(sheetContext).pop();
                       try {
                         await services.library.deleteShelf(shelf.id);
                         if (mounted) {
-                          ShujianToast.show(context, message: '已删除书架「${shelf.name}」');
+                          ShujianToast.show(context, message: context.l.shelfDeleted(shelf.name));
                         }
                       } catch (err) {
                         if (mounted) {
-                          await showErrorSheet(context, source: '删除书架', error: err);
+                          await showErrorSheet(context, source: context.l.deleteShelf, error: err);
                         }
                       }
                     },
@@ -917,7 +918,7 @@ class _LibraryPageState extends State<LibraryPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('加载书库失败', style: tok.groupTitleStyle),
+              Text(context.l.loadLibraryFailed, style: tok.groupTitleStyle),
               const SizedBox(height: 8),
               Text(_loadError.toString(), style: tok.metaStyle.copyWith(color: tok.danger)),
               const SizedBox(height: 12),
@@ -925,7 +926,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 onTap: _reload,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Text('重试', style: tok.actionStyle.copyWith(color: tok.accent)),
+                  child: Text(context.l.retry, style: tok.actionStyle.copyWith(color: tok.accent)),
                 ),
               ),
             ],
@@ -941,10 +942,10 @@ class _LibraryPageState extends State<LibraryPage> {
           padding: EdgeInsets.only(bottom: bottomPadding * 0.5),
           child: EmptyStateView(
             art: EmptyArtKind.books,
-            title: _selectedShelfId == null ? '还没有导入书籍' : '这个书架还没有书',
+            title: _selectedShelfId == null ? context.l.noBooksYet : context.l.shelfEmpty,
             subtitle: _selectedShelfId == null
-                ? '点击右上角按钮从本地导入电子书'
-                : '长按其他书架中的封面，可以批量移到这里',
+                ? context.l.noBooksHint
+                : context.l.shelfEmptyHint,
           ),
         );
       }
@@ -1099,13 +1100,13 @@ class _LibraryHeader extends StatelessWidget {
                 blur: 20,
                 shadow: false,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                child: Text('取消', style: tok.actionStyle.copyWith(fontSize: 14)),
+                child: Text(context.l.cancel, style: tok.actionStyle.copyWith(fontSize: 14)),
               ),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
-                selectedCount > 0 ? '已选 $selectedCount 本' : '请选择书籍',
+                selectedCount > 0 ? context.l.selectedBooks(selectedCount) : context.l.selectBooks,
                 style: tok.groupTitleStyle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1119,7 +1120,7 @@ class _LibraryHeader extends StatelessWidget {
                 blur: 20,
                 shadow: false,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                child: Text('全选', style: tok.actionStyle.copyWith(fontSize: 14, color: tok.accent)),
+                child: Text(context.l.selectAll, style: tok.actionStyle.copyWith(fontSize: 14, color: tok.accent)),
               ),
             ),
           ],
@@ -1140,7 +1141,7 @@ class _LibraryHeader extends StatelessWidget {
                 children: [
                   CircleActionButton(
                     key: const ValueKey('library_more_btn'),
-                    tooltip: '更多',
+                    tooltip: context.l.more,
                     icon: Icons.more_horiz_rounded,
                     onTap: onOpenMore,
                   ),
@@ -1151,7 +1152,7 @@ class _LibraryHeader extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Expanded(child: Text('书库', style: tok.pageTitleStyle)),
+                Expanded(child: Text(context.l.tabLibrary, style: tok.pageTitleStyle)),
                 FluidPresence(
                   visible: viewMode == LibraryViewMode.grid,
                   duration: Fx.quick,
@@ -1202,35 +1203,35 @@ class _LibraryHeader extends StatelessWidget {
             children: [
               CircleActionButton(
                 key: const ValueKey('library_view_toggle_btn'),
-                tooltip: isAccordion ? '切换平铺视图' : '切换手风琴视图',
+                tooltip: isAccordion ? context.l.switchToGrid : context.l.switchToAccordion,
                 icon: isAccordion ? Icons.grid_view_rounded : Icons.view_agenda_outlined,
                 onTap: onToggleView,
               ),
               const SizedBox(width: 8),
               CircleActionButton(
                 key: const ValueKey('library_import_btn'),
-                tooltip: '导入书籍',
+                tooltip: context.l.importBooks,
                 icon: Icons.add_rounded,
                 onTap: onImport,
               ),
               const SizedBox(width: 8),
               CircleActionButton(
                 key: const ValueKey('library_search_btn'),
-                tooltip: '搜索',
+                tooltip: context.l.search,
                 icon: Icons.search_rounded,
                 onTap: onSearch,
               ),
               const SizedBox(width: 8),
               CircleActionButton(
                 key: const ValueKey('library_more_btn'),
-                tooltip: '更多',
+                tooltip: context.l.more,
                 icon: Icons.more_vert_rounded,
                 onTap: onOpenMore,
               ),
             ],
           ),
           const SizedBox(height: 6),
-          Text('书库', style: tok.pageTitleStyle),
+          Text(context.l.tabLibrary, style: tok.pageTitleStyle),
         ],
       ),
     );
@@ -1269,7 +1270,7 @@ class _ShelfFilterRow extends StatelessWidget {
         physics: const BouncingScrollPhysics(),
         children: [
           PillChip(
-            label: '全部',
+            label: context.l.all,
             count: allBooks.length,
             selected: selectedShelfId == null,
             useGlass: true,
@@ -1278,7 +1279,7 @@ class _ShelfFilterRow extends StatelessWidget {
           for (final shelf in shelves) ...[
             const SizedBox(width: 8),
             PillChip(
-              label: shelf.name,
+              label: context.l.shelfName(shelf),
               count: counts[shelf.id] ?? 0,
               selected: selectedShelfId == shelf.id,
               useGlass: true,
@@ -1288,7 +1289,7 @@ class _ShelfFilterRow extends StatelessWidget {
           ],
           const SizedBox(width: 8),
           PillChip(
-            label: '新建书架',
+            label: context.l.newShelf,
             icon: Icons.add_rounded,
             useGlass: true,
             onTap: onCreateShelf,
@@ -1382,7 +1383,7 @@ class _BookGridTile extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    UiFormatters.progressLabel(book.progressFraction),
+                    UiFormatters.progressLabel(context.l, book.progressFraction),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: tok.microStyle,
@@ -1527,14 +1528,14 @@ class _AccordionShelfSectionState extends State<_AccordionShelfSection> {
                           children: [
                             Flexible(
                               child: Text(
-                                widget.shelf.name,
+                                context.l.shelfName(widget.shelf),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: tok.cardTitleStyle.copyWith(fontSize: 16),
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text('${widget.books.length} 本', style: tok.metaStyle),
+                            Text(context.l.bookCount(widget.books.length), style: tok.metaStyle),
                           ],
                         ),
                       ),
@@ -1566,7 +1567,7 @@ class _AccordionShelfSectionState extends State<_AccordionShelfSection> {
                   if (widget.books.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-                      child: Text('这个书架还没有书', style: tok.metaStyle),
+                      child: Text(context.l.shelfEmpty, style: tok.metaStyle),
                     )
                   else
                     LayoutBuilder(
@@ -1754,7 +1755,7 @@ class _BatchActionDock extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      hasSelection ? '轻点书架立即移入（已选 $selectedCount 本）' : '请先点选要整理的书籍',
+                      hasSelection ? context.l.tapShelfToMove(selectedCount) : context.l.selectBooksFirst,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: tok.metaStyle,
@@ -1763,7 +1764,7 @@ class _BatchActionDock extends StatelessWidget {
                   const SizedBox(width: 8),
                   DangerActionButton(
                     key: const ValueKey('library_batch_delete_btn'),
-                    label: '删除',
+                    label: context.l.delete,
                     icon: Icons.delete_outline_rounded,
                     enabled: hasSelection,
                     compact: true,
@@ -1783,7 +1784,7 @@ class _BatchActionDock extends StatelessWidget {
                   for (final shelf in shelves) ...[
                     PillChip(
                       key: ValueKey('batch_shelf_${shelf.id}'),
-                      label: shelf.name,
+                      label: context.l.shelfName(shelf),
                       compact: true,
                       useGlass: false,
                       onTap: hasSelection ? () => onMoveToShelf(shelf) : null,
@@ -1792,7 +1793,7 @@ class _BatchActionDock extends StatelessWidget {
                   ],
                   PillChip(
                     key: const ValueKey('batch_new_shelf_chip'),
-                    label: '＋ 新建书架',
+                    label: context.l.plusNewShelf,
                     selected: true,
                     compact: true,
                     useGlass: false,
@@ -1845,7 +1846,7 @@ class _EditBookMetadataSheetState extends State<_EditBookMetadataSheet> {
     if (_saving) return;
     final nextTitle = _titleCtrl.text.trim();
     if (nextTitle.isEmpty) {
-      setState(() => _errorText = '书名不能为空');
+      setState(() => _errorText = context.l.titleEmpty);
       return;
     }
     setState(() {
@@ -1877,7 +1878,7 @@ class _EditBookMetadataSheetState extends State<_EditBookMetadataSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('编辑书名和作者', style: t.groupTitleStyle),
+          Text(context.l.editTitleAuthor, style: t.groupTitleStyle),
           const SizedBox(height: 14),
           DecoratedBox(
             decoration: ShapeDecoration(
@@ -1888,7 +1889,7 @@ class _EditBookMetadataSheetState extends State<_EditBookMetadataSheet> {
               controller: _titleCtrl,
               style: t.bodyStyle,
               decoration: InputDecoration(
-                labelText: '书名',
+                labelText: context.l.sortTitle,
                 labelStyle: t.metaStyle,
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -1905,8 +1906,8 @@ class _EditBookMetadataSheetState extends State<_EditBookMetadataSheet> {
               controller: _authorCtrl,
               style: t.bodyStyle,
               decoration: InputDecoration(
-                labelText: '作者',
-                hintText: '留空显示「佚名」',
+                labelText: context.l.sortAuthor,
+                hintText: context.l.authorBlankHint,
                 labelStyle: t.metaStyle,
                 hintStyle: t.metaStyle.copyWith(color: t.label3),
                 border: InputBorder.none,
@@ -1927,7 +1928,7 @@ class _EditBookMetadataSheetState extends State<_EditBookMetadataSheet> {
                 pressedScale: 0.94,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  child: Text('取消', style: t.actionStyle.copyWith(color: t.label2)),
+                  child: Text(context.l.cancel, style: t.actionStyle.copyWith(color: t.label2)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1938,7 +1939,7 @@ class _EditBookMetadataSheetState extends State<_EditBookMetadataSheet> {
                   shape: Fx.squircle(20),
                 ),
                 onPressed: _saving ? null : _submit,
-                child: Text(_saving ? '保存中…' : '保存'),
+                child: Text(_saving ? context.l.saving : context.l.save),
               ),
             ],
           ),

@@ -1,9 +1,10 @@
-// 书笺 · SQLite 数据库（v3）。
+// 书笺 · SQLite 数据库（v4）。
 //
 // 设计要点：
 // - 一个文件：<dataDir>/shujian.db；打开时开外键、开 WAL。
 // - 迁移只看 PRAGMA user_version。v0 → v1 建全部表，v1 → v2 加
-//   books.progress_chapter、folders.color/description，v2 → v3 加 notes.title/marks；
+//   books.progress_chapter、folders.color/description，v2 → v3 加 notes.title/marks，
+//   v3 → v4 加 attachments 表（便签附件）；
 //   升级一律只 ALTER TABLE 加列，旧数据原样保留，不重建库；
 //   比当前版本新的库直接报错，不猜、不降级，避免把新版数据写坏。
 // - 首次建库插入默认书架 default「默认」和默认便签文件夹 default「默认」。
@@ -19,7 +20,7 @@ import '../contracts/models.dart';
 import '../contracts/repositories.dart';
 
 /// 当前 schema 版本。
-const int kSchemaVersion = 3;
+const int kSchemaVersion = 4;
 
 /// 打开/持有 shujian.db 的连接。
 class AppDatabase {
@@ -70,6 +71,7 @@ class AppDatabase {
       if (from < 1) _createV1(db);
       if (from < 2) _upgradeV1ToV2(db);
       if (from < 3) _upgradeV2ToV3(db);
+      if (from < 4) _upgradeV3ToV4(db);
       db.userVersion = kSchemaVersion;
       db.execute('COMMIT');
     } catch (e) {
@@ -94,6 +96,28 @@ class AppDatabase {
   static void _upgradeV2ToV3(Database db) {
     db.execute("ALTER TABLE notes ADD COLUMN title TEXT NOT NULL DEFAULT ''");
     db.execute("ALTER TABLE notes ADD COLUMN marks TEXT NOT NULL DEFAULT '[]'");
+  }
+
+  /// v3 → v4：新建 attachments 表，不动旧表。
+  /// file_path 是相对 dataDir 的 POSIX 路径（和书一样，P-23）；表格这类没有文件的附件为 NULL。
+  static void _upgradeV3ToV4(Database db) {
+    db.execute('''
+      CREATE TABLE attachments (
+        id TEXT PRIMARY KEY,
+        note_id TEXT NOT NULL REFERENCES notes(id),
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL DEFAULT '',
+        mime TEXT NOT NULL DEFAULT '',
+        file_path TEXT,
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        width INTEGER,
+        height INTEGER,
+        data TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    db.execute('CREATE INDEX idx_attachments_note ON attachments(note_id)');
   }
 
   /// v1 的完整表结构。新库也先走这一步，再由 [_upgradeV1ToV2]、[_upgradeV2ToV3]
@@ -202,11 +226,11 @@ class AppDatabase {
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     db.execute(
       'INSERT OR IGNORE INTO shelves(id, name, sort_order, created_at) VALUES(?, ?, 0, ?)',
-      [kDefaultShelfId, '默认', now],
+      [kDefaultShelfId, kSeededDefaultName, now],
     );
     db.execute(
       'INSERT OR IGNORE INTO folders(id, name, sort_order, created_at) VALUES(?, ?, 0, ?)',
-      [kDefaultFolderId, '默认', now],
+      [kDefaultFolderId, kSeededDefaultName, now],
     );
   }
 

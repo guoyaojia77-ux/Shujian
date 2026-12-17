@@ -20,6 +20,7 @@ import '../widgets/stagger_in.dart';
 import '../widgets/two_step_confirm_button.dart';
 import 'notebook_detail_page.dart';
 import 'notebook_widgets.dart';
+import '../../l10n/l10n.dart';
 
 enum _NotebookSort { defaultOrder, recent, name, count }
 
@@ -99,7 +100,7 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
       });
     } catch (err, st) {
       if (!mounted || !identical(_boundServices, services)) return;
-      services.diagnostics.record(DiagLevel.error, 'notebooks', '加载笔记库失败', error: err, stack: st);
+      services.diagnostics.record(DiagLevel.error, 'notebooks', context.l.loadNotebooksFailed, error: err, stack: st);
       setState(() {
         _loading = false;
         _loadError = err;
@@ -133,12 +134,12 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
     final services = AppScope.of(context);
     final created = await showNotebookEditorDialog<Folder>(
       context,
-      title: '新建笔记库',
+      title: context.l.newNotebook,
       onSave: (name, color, description) =>
           services.notes.createFolder(name, color: color, description: description),
     );
     if (created != null && mounted) {
-      ShujianToast.show(context, message: '已创建笔记库「${created.name}」');
+      ShujianToast.show(context, message: context.l.notebookCreated(created.name));
     }
   }
 
@@ -158,7 +159,7 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('笔记库「${folder.name}」', style: t.groupTitleStyle),
+              Text(context.l.notebookNamed(context.l.folderName(folder)), style: t.groupTitleStyle),
               if (folder.description.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(folder.description, style: t.metaStyle),
@@ -172,8 +173,8 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
                         Navigator.of(sheetContext).pop();
                         await showNotebookEditorDialog<void>(
                           context,
-                          title: '编辑笔记库',
-                          initialName: folder.name,
+                          title: context.l.editNotebook,
+                          initialName: context.l.folderName(folder),
                           initialColor: folder.color,
                           initialDescription: folder.description,
                           onSave: (name, color, desc) => services.notes.updateFolder(
@@ -192,7 +193,7 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Center(child: Text('编辑', style: t.actionStyle)),
+                          child: Center(child: Text(context.l.edit, style: t.actionStyle)),
                         ),
                       ),
                     ),
@@ -200,18 +201,18 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
                   if (!folder.isDefault) ...[
                     const SizedBox(width: 12),
                     TwoStepConfirmButton(
-                      label: '删除笔记库',
-                      confirmLabel: '确认删除？',
+                      label: context.l.deleteNotebook,
+                      confirmLabel: context.l.confirmDelete,
                       onConfirmed: () async {
                         Navigator.of(sheetContext).pop();
                         try {
                           await services.notes.deleteFolder(folder.id);
                           if (mounted) {
-                            ShujianToast.show(context, message: '已删除笔记库「${folder.name}」');
+                            ShujianToast.show(context, message: context.l.notebookDeleted(context.l.folderName(folder)));
                           }
                         } catch (err) {
                           if (mounted) {
-                            await showErrorSheet(context, source: '删除笔记库', error: err);
+                            await showErrorSheet(context, source: context.l.deleteNotebook, error: err);
                           }
                         }
                       },
@@ -239,13 +240,13 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-                child: Text('排序方式', style: t.groupTitleStyle),
+                child: Text(context.l.sortBy, style: t.groupTitleStyle),
               ),
-              for (final entry in const [
-                (_NotebookSort.defaultOrder, '默认顺序'),
-                (_NotebookSort.recent, '最近更新'),
-                (_NotebookSort.name, '名称'),
-                (_NotebookSort.count, '条数'),
+              for (final entry in [
+                (_NotebookSort.defaultOrder, context.l.sortDefault),
+                (_NotebookSort.recent, context.l.sortUpdated),
+                (_NotebookSort.name, context.l.sortName),
+                (_NotebookSort.count, context.l.sortCount),
               ])
                 GlassSheetActionRow(
                   title: entry.$2,
@@ -300,21 +301,21 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
                 children: [
                   CircleActionButton(
                     key: const ValueKey('notebooks_back_btn'),
-                    tooltip: '返回',
+                    tooltip: context.l.back,
                     icon: Icons.arrow_back_rounded,
                     onTap: () => Navigator.of(context).pop(),
                   ),
                   const Spacer(),
                   CircleActionButton(
                     key: const ValueKey('notebooks_create_btn'),
-                    tooltip: '新建笔记库',
+                    tooltip: context.l.newNotebook,
                     icon: Icons.create_new_folder_outlined,
                     onTap: _createNotebook,
                   ),
                   const SizedBox(width: 8),
                   CircleActionButton(
                     key: const ValueKey('notebooks_search_btn'),
-                    tooltip: '搜索',
+                    tooltip: context.l.search,
                     icon: Icons.search_rounded,
                     onTap: _openSearch,
                   ),
@@ -323,13 +324,13 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Tok.pageInset, 4, Tok.pageInset, 10),
-              child: Text('笔记库', style: tok.pageTitleStyle),
+              child: Text(context.l.notebooks, style: tok.pageTitleStyle),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Tok.pageInset, 0, Tok.pageInset, 12),
               child: Row(
                 children: [
-                  Text('全部 ${items.length}', style: tok.actionStyle),
+                  Text(context.l.allCount(items.length), style: tok.actionStyle),
                   const Spacer(),
                   Pressable(
                     key: const ValueKey('notebooks_sort_btn'),
@@ -340,7 +341,7 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('排序', style: tok.actionStyle.copyWith(fontSize: 14, color: tok.label2)),
+                          Text(context.l.sort, style: tok.actionStyle.copyWith(fontSize: 14, color: tok.label2)),
                           const SizedBox(width: 4),
                           Icon(Icons.unfold_more_rounded, size: 18, color: tok.label2),
                         ],
@@ -368,7 +369,7 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('加载笔记库失败', style: tok.groupTitleStyle),
+              Text(context.l.loadNotebooksFailed, style: tok.groupTitleStyle),
               const SizedBox(height: 8),
               Text(_loadError.toString(), style: tok.metaStyle.copyWith(color: tok.danger)),
               const SizedBox(height: 12),
@@ -376,7 +377,7 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
                 onTap: _reload,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Text('重试', style: tok.actionStyle.copyWith(color: tok.accent)),
+                  child: Text(context.l.retry, style: tok.actionStyle.copyWith(color: tok.accent)),
                 ),
               ),
             ],
@@ -388,9 +389,9 @@ class _NotebooksGridPageState extends State<NotebooksGridPage> {
     if (items.isEmpty) {
       return EmptyStateView(
         art: EmptyArtKind.notebooks,
-        title: '还没有笔记库',
-        subtitle: '为不同的主题建一个笔记库，每本书也会自动沉淀自己的书摘库',
-        actionLabel: '新建笔记库',
+        title: context.l.noNotebooks,
+        subtitle: context.l.notebooksEmptyHint,
+        actionLabel: context.l.newNotebook,
         actionIcon: Icons.add_rounded,
         onAction: _createNotebook,
       );
@@ -461,7 +462,7 @@ class _FolderNotebookCard extends StatelessWidget {
     final tok = Tok.of(context);
     final dateStr = notebook.latestUpdatedAt != null
         ? UiFormatters.formatDate(notebook.latestUpdatedAt!)
-        : '暂无内容';
+        : context.l.noContent;
 
     return Pressable(
       key: ValueKey('notebook_card_folder_${notebook.id}'),
@@ -557,7 +558,7 @@ class _BookNotebookCardState extends State<_BookNotebookCard> {
     final nb = widget.notebook;
     final dateStr = nb.latestUpdatedAt != null
         ? UiFormatters.formatDate(nb.latestUpdatedAt!)
-        : '暂无内容';
+        : context.l.noContent;
 
     final primaryTone = _tones?.main ?? tok.coverColorForTitle(nb.title);
     final secondaryTone = _tones?.second ?? Color.lerp(primaryTone, tok.fill, 0.45)!;
@@ -611,7 +612,7 @@ class _BookNotebookCardState extends State<_BookNotebookCard> {
                           AspectRatio(
                             aspectRatio: 2 / 3,
                             child: CoverThumb(
-                              title: nb.title,
+                              title: context.l.notebookTitle(nb),
                               coverPath: nb.coverPath,
                               borderRadius: 7,
                               dimmed: nb.bookDeleted,
@@ -627,7 +628,7 @@ class _BookNotebookCardState extends State<_BookNotebookCard> {
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                 child: Text(
-                                  '书已删除',
+                                  context.l.bookDeleted,
                                   style: tok.microStyle.copyWith(fontSize: 10.5, color: tok.label3),
                                 ),
                               ),
@@ -639,7 +640,7 @@ class _BookNotebookCardState extends State<_BookNotebookCard> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      nb.title,
+                      context.l.notebookTitle(nb),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: tok.cardTitleStyle.copyWith(

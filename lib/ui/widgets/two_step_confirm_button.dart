@@ -5,14 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/fx.dart';
 import '../theme/tokens.dart';
 import 'fluid_transition.dart';
+import '../../l10n/l10n.dart';
 
 /// 不可撤销危险操作的两步确认按钮（不弹系统对话框；仅用于无法撤销的操作，如彻底清空或永久删除书架/笔记库）。
 ///
 /// 第一次点击变为确认文案（如「确认删除？」），在 [resetDelay] 内再次点击才触发 [onConfirmed]。
 /// 计时器在 dispose 时立即取消，不留挂起 Timer。
 class TwoStepConfirmButton extends StatefulWidget {
-  final String label;
-  final String confirmLabel;
+  final String? label; // 不给就用当前语言的「删除」
+  final String? confirmLabel; // 不给就用当前语言的「确认删除？」
   final IconData? icon;
   final bool enabled;
   final bool compact;
@@ -21,8 +22,8 @@ class TwoStepConfirmButton extends StatefulWidget {
 
   const TwoStepConfirmButton({
     super.key,
-    this.label = '删除',
-    this.confirmLabel = '确认删除？',
+    this.label,
+    this.confirmLabel,
     this.icon,
     this.enabled = true,
     this.compact = false,
@@ -113,12 +114,12 @@ class _TwoStepConfirmButtonState extends State<TwoStepConfirmButton> {
                 const SizedBox(width: 5),
               ],
               Text(
-                _armed ? widget.confirmLabel : widget.label,
+                _armed ? (widget.confirmLabel ?? context.l.confirmDelete) : (widget.label ?? context.l.delete),
                 style: TextStyle(
                   fontSize: widget.compact ? 13 : 14,
                   fontWeight: FontWeight.w500,
                   color: fgColor,
-                  locale: Tok.zhLocale,
+                  locale: Tok.of(context).hanLocale,
                 ),
               ),
             ],
@@ -133,7 +134,7 @@ class _TwoStepConfirmButtonState extends State<TwoStepConfirmButton> {
 ///
 /// 视觉与 [TwoStepConfirmButton] 同源：超椭圆微红胶囊 + [Pressable] 按压回弹，点一次立即触发 [onPressed]。
 class DangerActionButton extends StatelessWidget {
-  final String label;
+  final String? label; // 不给就用当前语言的「删除」
   final IconData? icon;
   final bool enabled;
   final bool compact;
@@ -141,7 +142,7 @@ class DangerActionButton extends StatelessWidget {
 
   const DangerActionButton({
     super.key,
-    this.label = '删除',
+    this.label,
     this.icon,
     this.enabled = true,
     this.compact = false,
@@ -177,12 +178,12 @@ class DangerActionButton extends StatelessWidget {
                 const SizedBox(width: 5),
               ],
               Text(
-                label,
+                label ?? context.l.delete,
                 style: TextStyle(
                   fontSize: compact ? 13 : 14,
                   fontWeight: FontWeight.w500,
                   color: fgColor,
-                  locale: Tok.zhLocale,
+                  locale: Tok.of(context).hanLocale,
                 ),
               ),
             ],

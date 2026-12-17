@@ -21,7 +21,7 @@ class EngineError implements Exception {
   final String message;
   EngineError(this.stage, this.message);
   @override
-  String toString() => '阅读引擎[$stage]：$message';
+  String toString() => '阅读引擎[$stage]：$message'; // l10n-ok: 报错原话，进日志和错误报告
 }
 
 /// 包一个 WebView + 本地服务 + JS 通道。阅读页和元数据探针共用。

@@ -19,6 +19,13 @@ import android.view.MenuInflater
 import android.view.View
 import android.widget.PopupMenu
 import androidx.core.content.FileProvider
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanner
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -82,7 +89,7 @@ class MainActivity : FlutterActivity() {
                 if (c.moveToFirst()) c.getString(0)?.let { if (it.isNotBlank()) return it }
             }
         }
-        return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "未命名文件"
+        return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: getString(R.string.unnamed_file)
     }
 
     private fun receive(intent: Intent?) {
@@ -173,6 +180,43 @@ class MainActivity : FlutterActivity() {
         return null
     }
 
+    private companion object {
+        const val REQ_SCAN = 4711
+    }
+
+    /** 正在等系统扫描界面返回的那次调用（同一时间只允许一次）。 */
+    private var pendingScan: MethodChannel.Result? = null
+
+    @Deprecated("FlutterActivity 不是 ComponentActivity，只能用旧的 onActivityResult 接扫描结果")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != REQ_SCAN) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val r = pendingScan ?: return
+        pendingScan = null
+        if (resultCode != RESULT_OK) {
+            r.success(emptyList<String>()) // 用户取消
+            return
+        }
+        try {
+            val pages = GmsDocumentScanningResult.fromActivityResultIntent(data)?.pages ?: emptyList()
+            // 扫描器把图放在它自己的位置，复制到书笺缓存里再交给 Dart，由附件仓库正式收进来
+            val dir = File(cacheDir, "scans").apply { deleteRecursively(); mkdirs() }
+            val out = pages.mapIndexed { i, page ->
+                val f = File(dir, "scan-${System.currentTimeMillis()}-${i + 1}.jpg")
+                val input = contentResolver.openInputStream(page.imageUri)
+                    ?: throw IllegalStateException("打不开扫描结果：${page.imageUri}")
+                input.use { inp -> f.outputStream().use { inp.copyTo(it) } }
+                f.path
+            }
+            r.success(out)
+        } catch (e: Exception) {
+            r.error("scan_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         volumeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/volume_keys").apply {
@@ -225,6 +269,7 @@ class MainActivity : FlutterActivity() {
                 } catch (e: Exception) {
                     result.error("version_failed", "${e.javaClass.simpleName}: ${e.message}", null)
                 }
+                "abis" -> result.success(Build.SUPPORTED_ABIS.toList())
                 "install" -> {
                     val path = call.argument<String>("path")
                     val file = path?.let { File(it) }
@@ -285,12 +330,126 @@ class MainActivity : FlutterActivity() {
                             putExtra(Intent.EXTRA_STREAM, uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        startActivity(Intent.createChooser(send, "用哪个 App 发送错误报告").apply {
+                        startActivity(Intent.createChooser(send, call.argument<String>("chooser")).apply {
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         })
                         result.success(null)
                     } catch (e: Exception) {
                         result.error("email_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+        // 便签分享：交给系统分享面板，发给谁由用户选；文件只能是缓存目录 shares/ 下的（FileProvider 只开放这里）
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/share").setMethodCallHandler { call, result ->
+            try {
+                val chooser = call.argument<String>("chooser")
+                val subject = call.argument<String>("subject")
+                when (call.method) {
+                    "text" -> {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, call.argument<String>("text"))
+                            if (subject != null) putExtra(Intent.EXTRA_SUBJECT, subject)
+                        }
+                        startActivity(Intent.createChooser(send, chooser))
+                        result.success(null)
+                    }
+                    "files" -> {
+                        val paths = call.argument<List<String>>("paths") ?: emptyList()
+                        val files = paths.map { File(it) }
+                        val missing = files.firstOrNull { !it.exists() }
+                        if (files.isEmpty() || missing != null) {
+                            result.error("no_file", "要分享的文件不存在：${missing?.path ?: "（空）"}", null)
+                            return@setMethodCallHandler
+                        }
+                        val uris = ArrayList(files.map { FileProvider.getUriForFile(this, "$packageName.files", it) })
+                        val send = if (uris.size == 1) {
+                            Intent(Intent.ACTION_SEND).apply { putExtra(Intent.EXTRA_STREAM, uris[0]) }
+                        } else {
+                            Intent(Intent.ACTION_SEND_MULTIPLE).apply { putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris) }
+                        }.apply {
+                            type = call.argument<String>("mime") ?: "*/*"
+                            if (subject != null) putExtra(Intent.EXTRA_SUBJECT, subject)
+                            // 系统分享面板顶部的预览图也要读权限
+                            clipData = android.content.ClipData.newRawUri(null, uris[0]).also { c ->
+                                uris.drop(1).forEach { c.addItem(android.content.ClipData.Item(it)) }
+                            }
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(send, chooser).apply {
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        })
+                        result.success(null)
+                    }
+                    "view" -> {
+                        val file = File(call.argument<String>("path") ?: "")
+                        if (!file.exists()) {
+                            result.error("no_file", "附件文件不存在：${file.path}", null)
+                            return@setMethodCallHandler
+                        }
+                        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+                        val view = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, call.argument<String>("mime")?.takeIf { it.isNotBlank() } ?: "*/*")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(view, chooser).apply {
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        })
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("share_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+            }
+        }
+        // 便签「扫描文档」「提取文字」
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/vision").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "scan" -> {
+                    if (pendingScan != null) {
+                        result.error("busy", "上一次扫描还没结束", null)
+                        return@setMethodCallHandler
+                    }
+                    val options = GmsDocumentScannerOptions.Builder()
+                        .setGalleryImportAllowed(true)
+                        .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+                        .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+                        .build()
+                    val scanner: GmsDocumentScanner = GmsDocumentScanning.getClient(options)
+                    scanner.getStartScanIntent(this)
+                        .addOnSuccessListener { sender ->
+                            pendingScan = result
+                            try {
+                                @Suppress("DEPRECATION")
+                                startIntentSenderForResult(sender, REQ_SCAN, null, 0, 0, 0)
+                            } catch (e: Exception) {
+                                pendingScan = null
+                                result.error("scan_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+                            }
+                        }
+                        .addOnFailureListener { e ->
+                            result.error("scan_unavailable", "${e.javaClass.simpleName}: ${e.message}", null)
+                        }
+                }
+                "ocr" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    val file = File(path)
+                    if (!file.exists()) {
+                        result.error("no_file", "要识别的图片不存在：$path", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val image = InputImage.fromFilePath(this, Uri.fromFile(file))
+                        val recognizer = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+                        recognizer.process(image)
+                            .addOnSuccessListener { text -> result.success(text.text) }
+                            .addOnFailureListener { e -> result.error("ocr_failed", "${e.javaClass.simpleName}: ${e.message}", null) }
+                            .addOnCompleteListener { recognizer.close() }
+                    } catch (e: Exception) {
+                        result.error("ocr_failed", "${e.javaClass.simpleName}: ${e.message}", null)
                     }
                 }
                 else -> result.notImplemented()

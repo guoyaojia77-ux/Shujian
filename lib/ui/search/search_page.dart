@@ -16,6 +16,7 @@ import '../widgets/formatters.dart';
 import '../widgets/glass_sheet.dart';
 import '../widgets/highlight_card.dart';
 import '../widgets/stagger_in.dart';
+import '../../l10n/l10n.dart';
 
 /// 搜索页（视觉语言 v2）：
 /// 毛玻璃搜索胶囊、结果分「书」与「便签」两组并错落淡入、全项使用 [Pressable] 与超椭圆圆角、质感空状态。
@@ -125,7 +126,7 @@ class _SearchPageState extends State<SearchPage> {
       });
     } catch (err, st) {
       if (!mounted || seq != _requestSeq) return;
-      services.diagnostics.record(DiagLevel.error, 'search', '搜索失败', error: err, stack: st);
+      services.diagnostics.record(DiagLevel.error, 'search', context.l.searchFailed, error: err, stack: st);
       setState(() {
         _searching = false;
         _hasCompletedSearch = true;
@@ -139,7 +140,7 @@ class _SearchPageState extends State<SearchPage> {
       await AppScope.of(context).reader.openBook(context, book.id);
     } catch (err) {
       if (mounted) {
-        await showErrorSheet(context, source: '打开书籍', error: err);
+        await showErrorSheet(context, source: context.l.errOpenBook, error: err);
       }
     }
   }
@@ -149,7 +150,7 @@ class _SearchPageState extends State<SearchPage> {
       await AppScope.of(context).noteLauncher.openNote(context, summary.note.id);
     } catch (err) {
       if (mounted) {
-        await showErrorSheet(context, source: '打开便签', error: err);
+        await showErrorSheet(context, source: context.l.errOpenNote, error: err);
       }
     }
   }
@@ -178,13 +179,13 @@ class _SearchPageState extends State<SearchPage> {
                   if (widget.showBackButton) ...[
                     CircleActionButton(
                       key: const ValueKey('search_back_btn'),
-                      tooltip: '返回',
+                      tooltip: context.l.back,
                       icon: Icons.arrow_back_rounded,
                       onTap: () => Navigator.of(context).pop(),
                     ),
                     const SizedBox(width: 12),
                   ],
-                  Text('搜索', style: tok.pageTitleStyle),
+                  Text(context.l.search, style: tok.pageTitleStyle),
                 ],
               ),
             ),
@@ -245,10 +246,10 @@ class _SearchPageState extends State<SearchPage> {
     if (_query.isEmpty) {
       return Padding(
         padding: EdgeInsets.only(bottom: bottomPadding * 0.5),
-        child: const EmptyStateView(
+        child: EmptyStateView(
           art: EmptyArtKind.search,
-          title: '找一本书，或一段念头',
-          subtitle: '搜索书名、作者、便签正文或书摘原文',
+          title: context.l.searchEmptyTitle,
+          subtitle: context.l.searchEmptySubtitle,
         ),
       );
     }
@@ -264,7 +265,7 @@ class _SearchPageState extends State<SearchPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('搜索失败', style: tok.groupTitleStyle),
+              Text(context.l.searchFailed, style: tok.groupTitleStyle),
               const SizedBox(height: 8),
               Text(_error.toString(), style: tok.metaStyle.copyWith(color: tok.danger)),
             ],
@@ -278,8 +279,8 @@ class _SearchPageState extends State<SearchPage> {
         padding: EdgeInsets.only(bottom: bottomPadding * 0.5),
         child: EmptyStateView(
           art: EmptyArtKind.search,
-          title: '暂未匹配到结果',
-          subtitle: '没有找到与「$_query」相关的内容',
+          title: context.l.noResults,
+          subtitle: context.l.noResultsFor(_query),
         ),
       );
     }
@@ -295,7 +296,7 @@ class _SearchPageState extends State<SearchPage> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
-              '书 · ${_matchedBooks.length}',
+              context.l.booksSection(_matchedBooks.length),
               style: tok.metaStyle.copyWith(color: tok.label, fontWeight: FontWeight.w600),
             ),
           ),
@@ -330,7 +331,7 @@ class _SearchPageState extends State<SearchPage> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
-              '便签 · ${_matchedNotes.length}',
+              context.l.notesSection(_matchedNotes.length),
               style: tok.metaStyle.copyWith(color: tok.label, fontWeight: FontWeight.w600),
             ),
           ),
@@ -372,7 +373,7 @@ class _SearchPageState extends State<SearchPage> {
             children: [
               Text.rich(
                 UiFormatters.highlightedSpan(
-                  text: item.note.stickyTitle,
+                  text: item.note.stickyTitle(context.l.untitledNote),
                   query: _query,
                   baseStyle: tok.cardTitleStyle,
                   tok: tok,
@@ -447,7 +448,7 @@ class _SearchInputBar extends StatelessWidget {
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   isCollapsed: true,
-                  hintText: '搜索书名、作者、便签或书摘',
+                  hintText: context.l.searchHint,
                   hintStyle: tok.metaStyle.copyWith(fontSize: 15, color: tok.label3),
                 ),
               ),
@@ -523,7 +524,7 @@ class _BookSearchRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text.rich(
                     UiFormatters.highlightedSpan(
-                      text: UiFormatters.authorOrUnknown(book.author),
+                      text: UiFormatters.authorOrUnknown(context.l, book.author),
                       query: query,
                       baseStyle: tok.metaStyle,
                       tok: tok,
@@ -536,7 +537,7 @@ class _BookSearchRow extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Text(
-              UiFormatters.progressLabel(book.progressFraction),
+              UiFormatters.progressLabel(context.l, book.progressFraction),
               style: tok.microStyle.copyWith(color: tok.label3),
             ),
           ],

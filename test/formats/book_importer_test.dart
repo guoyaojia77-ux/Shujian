@@ -12,6 +12,7 @@ import 'package:shujian/formats/book_importer.dart';
 import 'package:shujian/formats/import_extras.dart';
 import 'package:shujian/formats/text_decoder_port.dart';
 import 'package:shujian/formats/txt_adapter.dart';
+import 'package:shujian/l10n/l10n.dart';
 
 import 'fixtures.dart';
 
@@ -294,7 +295,7 @@ void main() {
 
     expect(result.ok, isFalse);
     expect(result.failure!.code, ImportFailureCode.drmProtected);
-    expect(result.failure!.userMessage, contains('版权加密'));
+    expect(const L10nZh().importFailureMessage(result.failure!.code), contains('版权加密'));
     expect(result.failure!.detail, contains('aes128-cbc'));
     final booksDir = Directory(p.join(dataDir.path, 'books'));
     expect(booksDir.existsSync() ? booksDir.listSync() : const <FileSystemEntity>[], isEmpty);

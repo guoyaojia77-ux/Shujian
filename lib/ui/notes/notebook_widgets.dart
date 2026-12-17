@@ -11,6 +11,7 @@ import '../widgets/formatters.dart';
 import '../widgets/glass_sheet.dart';
 import '../widgets/highlight_card.dart';
 import '../widgets/two_step_confirm_button.dart';
+import '../../l10n/l10n.dart';
 
 /// 文件夹形状卡片绘制器（视觉语言 v2）：
 /// - 笔记库颜色标签改为柔和渐变的色块（不再是一根细条），从文件夹耳标自然晕染到卡面；
@@ -328,7 +329,7 @@ class _NotebookEditorDialogState<T> extends State<_NotebookEditorDialog<T>> {
                                   border: InputBorder.none,
                                   isDense: true,
                                   contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                                  hintText: '请输入笔记库名称',
+                                  hintText: context.l.notebookNameHint,
                                   hintStyle: tok.bodyStyle.copyWith(color: tok.label3),
                                 ),
                               ),
@@ -370,7 +371,7 @@ class _NotebookEditorDialogState<T> extends State<_NotebookEditorDialog<T>> {
                       decoration: InputDecoration(
                         border: InputBorder.none,
                         isCollapsed: true,
-                        hintText: '描述一下你的笔记库，如：生活中的小趣味、一些奇思妙想…',
+                        hintText: context.l.notebookDescHint,
                         hintStyle: tok.metaStyle.copyWith(fontSize: 14.5, color: tok.label3),
                       ),
                     ),
@@ -396,7 +397,7 @@ class _NotebookEditorDialogState<T> extends State<_NotebookEditorDialog<T>> {
                           elevation: 0,
                         ),
                         onPressed: _saving ? null : () => Navigator.of(context).pop(),
-                        child: Text('取消', style: tok.actionStyle),
+                        child: Text(context.l.cancel, style: tok.actionStyle),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -414,7 +415,7 @@ class _NotebookEditorDialogState<T> extends State<_NotebookEditorDialog<T>> {
                         ),
                         onPressed: _canSave ? _handleSave : null,
                         child: Text(
-                          _saving ? '保存中…' : '保存',
+                          _saving ? context.l.saving : context.l.save,
                           style: tok.actionStyle.copyWith(
                             color: _canSave ? tok.onInk : tok.label3,
                           ),
@@ -504,13 +505,13 @@ Future<NotebookSummary?> showSelectNotebookSheet(
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                        child: Text('取消', style: t.actionStyle.copyWith(fontSize: 14)),
+                        child: Text(context.l.cancel, style: t.actionStyle.copyWith(fontSize: 14)),
                       ),
                     ),
                   ),
                   Expanded(
                     child: Text(
-                      '选择笔记库',
+                      context.l.chooseNotebook,
                       textAlign: TextAlign.center,
                       style: t.groupTitleStyle.copyWith(fontSize: 17),
                     ),
@@ -521,14 +522,14 @@ Future<NotebookSummary?> showSelectNotebookSheet(
               const SizedBox(height: 18),
               Row(
                 children: [
-                  Text('笔记库', style: t.metaStyle),
+                  Text(context.l.notebooks, style: t.metaStyle),
                   const Spacer(),
                   Pressable(
                     key: const ValueKey('move_sheet_new_notebook_btn'),
                     onTap: () async {
                       final created = await showNotebookEditorDialog<Folder>(
                         sheetContext,
-                        title: '新建笔记库',
+                        title: context.l.newNotebook,
                         onSave: onCreateFolder,
                       );
                       if (created != null && sheetContext.mounted) {
@@ -548,7 +549,7 @@ Future<NotebookSummary?> showSelectNotebookSheet(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                       child: Text(
-                        '新建',
+                        context.l.newItem,
                         style: t.actionStyle.copyWith(fontSize: 14, color: t.accent),
                       ),
                     ),
@@ -595,7 +596,7 @@ Future<NotebookSummary?> showSelectNotebookSheet(
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
-                                    nb.title,
+                                    context.l.notebookTitle(nb),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: t.bodyStyle,
@@ -649,7 +650,7 @@ class NoteListCard extends StatelessWidget {
     final isExcerpt = summary.note.kind == NoteKind.excerpt;
     final hl = summary.highlight;
     final hasNoteBody = summary.note.body.trim().isNotEmpty;
-    final updatedLabel = UiFormatters.formatUpdatedLabel(summary.note.updatedAt);
+    final updatedLabel = UiFormatters.formatUpdatedLabel(context.l, summary.note.updatedAt);
 
     return Pressable(
       key: ValueKey('note_card_${summary.note.id}'),
@@ -687,7 +688,7 @@ class NoteListCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            _excerptHeaderLine(summary),
+                            _excerptHeaderLine(context.l, summary),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: tok.metaStyle.copyWith(
@@ -729,7 +730,7 @@ class NoteListCard extends StatelessWidget {
                     if (hasNoteBody) ...[
                       const SizedBox(height: 8),
                       Text(
-                        summary.preview.isNotEmpty ? summary.preview : summary.note.body.trim(),
+                        summary.preview.isNotEmpty ? summary.preview : summary.note.textBody.trim(),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: tok.bodyStyle.copyWith(fontSize: 14.5, height: 1.45),
@@ -744,7 +745,7 @@ class NoteListCard extends StatelessWidget {
                         ],
                         Expanded(
                           child: Text(
-                            summary.note.stickyTitle,
+                            summary.note.stickyTitle(context.l.untitledNote),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: tok.cardTitleStyle,
@@ -820,10 +821,10 @@ class NoteListCard extends StatelessWidget {
     );
   }
 
-  String _excerptHeaderLine(NoteSummary summary) {
+  String _excerptHeaderLine(L10n l, NoteSummary summary) {
     final parts = <String>[];
     if (summary.bookTitle != null && summary.bookTitle!.isNotEmpty) {
-      parts.add('《${summary.bookTitle!}》');
+      parts.add(l.bookTitleQuoted(summary.bookTitle!));
     }
     final hl = summary.highlight;
     if (hl != null && hl.chapter.trim().isNotEmpty) {
@@ -833,7 +834,7 @@ class NoteListCard extends StatelessWidget {
       parts.add('${UiFormatters.progressPercent(hl.fraction)}%');
     }
     if (summary.bookDeleted) {
-      parts.add('书已删除');
+      parts.add(l.bookDeleted);
     }
     return parts.join(' · ');
   }
@@ -867,7 +868,7 @@ class NoteGridCard extends StatelessWidget {
     final isExcerpt = summary.note.kind == NoteKind.excerpt;
     final hl = summary.highlight;
     final hasNoteBody = summary.note.body.trim().isNotEmpty;
-    final updatedLabel = UiFormatters.formatUpdatedLabel(summary.note.updatedAt);
+    final updatedLabel = UiFormatters.formatUpdatedLabel(context.l, summary.note.updatedAt);
 
     return Pressable(
       key: ValueKey('note_card_${summary.note.id}'),
@@ -905,7 +906,7 @@ class NoteGridCard extends StatelessWidget {
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
-                                summary.bookTitle ?? '书摘',
+                                summary.bookTitle ?? context.l.excerpts,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: tok.microStyle.copyWith(
@@ -949,7 +950,7 @@ class NoteGridCard extends StatelessWidget {
                         if (hasNoteBody) ...[
                           const SizedBox(height: 6),
                           Text(
-                            summary.preview.isNotEmpty ? summary.preview : summary.note.body.trim(),
+                            summary.preview.isNotEmpty ? summary.preview : summary.note.textBody.trim(),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: tok.metaStyle.copyWith(
@@ -975,7 +976,7 @@ class NoteGridCard extends StatelessWidget {
                             ],
                             Expanded(
                               child: Text(
-                                summary.note.stickyTitle,
+                                summary.note.stickyTitle(context.l.untitledNote),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: tok.cardTitleStyle.copyWith(fontSize: 15, height: 1.32),
@@ -1072,12 +1073,12 @@ class NotesMultiSelectTopBar extends StatelessWidget {
               blur: 20,
               shadow: false,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              child: Text('取消', style: tok.actionStyle.copyWith(fontSize: 14)),
+              child: Text(context.l.cancel, style: tok.actionStyle.copyWith(fontSize: 14)),
             ),
           ),
           Expanded(
             child: Text(
-              '已选择 $selectedCount 项',
+              context.l.selectedItems(selectedCount),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -1094,7 +1095,7 @@ class NotesMultiSelectTopBar extends StatelessWidget {
               shadow: false,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               child: Text(
-                allSelected ? '取消全选' : '全选',
+                allSelected ? context.l.deselectAll : context.l.selectAll,
                 style: tok.actionStyle.copyWith(fontSize: 14, color: tok.accent),
               ),
             ),
@@ -1149,7 +1150,7 @@ class NotesMultiSelectDock extends StatelessWidget {
                   child: _DockActionButton(
                     key: const ValueKey('notes_batch_copy_btn'),
                     icon: Icons.copy_all_rounded,
-                    label: '复制全文',
+                    label: context.l.copyFullText,
                     enabled: hasSelection,
                     onTap: hasSelection ? onCopy : null,
                   ),
@@ -1158,7 +1159,7 @@ class NotesMultiSelectDock extends StatelessWidget {
                   child: _DockActionButton(
                     key: const ValueKey('notes_batch_move_btn'),
                     icon: Icons.drive_file_move_outlined,
-                    label: '移动',
+                    label: context.l.move,
                     enabled: !moveDisabled,
                     onTap: hasSelection
                         ? (hasExcerpt ? onMoveDisabledTap : onMove)
@@ -1168,7 +1169,7 @@ class NotesMultiSelectDock extends StatelessWidget {
                 const SizedBox(width: 6),
                 DangerActionButton(
                   key: const ValueKey('notes_batch_delete_btn'),
-                  label: '删除',
+                  label: context.l.delete,
                   icon: Icons.delete_outline_rounded,
                   enabled: hasSelection,
                   compact: true,
@@ -1230,24 +1231,24 @@ class _DockActionButton extends StatelessWidget {
 }
 
 /// 拼装选中便签的全文用于「复制全文」。
-Future<void> copyNotesFullText(List<NoteSummary> items) async {
+Future<void> copyNotesFullText(L10n l, List<NoteSummary> items) async {
   final blocks = <String>[];
   for (final item in items) {
     if (item.note.kind == NoteKind.excerpt) {
       final quote = item.highlight?.text.trim() ?? '';
-      final body = item.note.body.trim();
+      final body = NoteText.plain(item.note.body, item.note.marks, (_) => l.attachGeneric).trim();
       final header = item.bookTitle != null && item.bookTitle!.isNotEmpty
-          ? '《${item.bookTitle!}》'
+          ? l.bookTitleQuoted(item.bookTitle!)
           : '';
       final parts = <String>[
         if (header.isNotEmpty) header,
-        if (quote.isNotEmpty) '「$quote」',
+        if (quote.isNotEmpty) l.quoted(quote),
         if (body.isNotEmpty) body,
       ];
       if (parts.isNotEmpty) blocks.add(parts.join('\n'));
     } else {
       final title = item.note.title.trim();
-      final body = item.note.body.trim();
+      final body = NoteText.plain(item.note.body, item.note.marks, (_) => l.attachGeneric).trim();
       final parts = <String>[
         if (title.isNotEmpty) title,
         if (body.isNotEmpty) body,

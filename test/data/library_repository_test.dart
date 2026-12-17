@@ -160,7 +160,8 @@ void main() {
     await t.repo.addBookmark(bookId: book.id, cfi: 'cfi', fraction: 0.2, label: '标签');
 
     final token = await t.repo.deleteBooks([book.id]);
-    expect(token.description, contains('1'));
+    expect(token.kind, UndoKind.deletedBooks);
+    expect(token.count, 1);
     expect(await t.repo.book(book.id), isNull);
     expect(await t.repo.bookmarks(book.id), isEmpty);
 

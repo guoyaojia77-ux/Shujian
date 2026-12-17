@@ -13,6 +13,7 @@ import '../widgets/error_dialog.dart';
 import '../widgets/fluid_transition.dart';
 import '../widgets/shujian_toast.dart';
 import '../widgets/two_step_confirm_button.dart';
+import '../../l10n/l10n.dart';
 
 /// 设置里保存上次已查看诊断页的时间戳键（UTC 毫秒字符串）。
 const String kDiagLastSeenKey = 'diag.lastSeen';
@@ -88,17 +89,17 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
     if (services == null) return;
     final text = services.diagnostics.exportText();
     if (text.trim().isEmpty) {
-      ShujianToast.show(context, message: '暂无可复制的诊断日志');
+      ShujianToast.show(context, message: context.l.noDiagToCopy);
       return;
     }
     try {
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) {
-        ShujianToast.show(context, message: '已复制全部诊断日志');
+        ShujianToast.show(context, message: context.l.diagCopied);
       }
     } catch (err, st) {
       if (mounted) {
-        await showErrorSheet(context, source: '复制诊断日志', error: err, stackTrace: st);
+        await showErrorSheet(context, source: context.l.errCopyDiag, error: err, stackTrace: st);
       }
     }
   }
@@ -111,11 +112,14 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
     if (reporter == null || _sending) return;
     setState(() => _sending = true);
     try {
-      await reporter.send(_boundServices!.diagnostics.exportText());
+      await reporter.send(
+        _boundServices!.diagnostics.exportText(),
+        ReportPrompts(bodyHint: context.l.reportBodyHint, chooserTitle: context.l.reportChooserTitle),
+      );
     } catch (err, st) {
       if (mounted) {
-        await showErrorSheet(context, source: '发送错误报告', error: err, stackTrace: st,
-            userHint: '也可以点右上角「复制全部」，自己发到 $kReportEmail。');
+        await showErrorSheet(context, source: context.l.errSendReport, error: err, stackTrace: st,
+            userHint: context.l.sendReportFallback(kReportEmail));
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -130,11 +134,11 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
       _expandedIndices.clear();
       await _markAllSeen();
       if (mounted) {
-        ShujianToast.show(context, message: '已清空诊断日志');
+        ShujianToast.show(context, message: context.l.diagCleared);
       }
     } catch (err, st) {
       if (mounted) {
-        await showErrorSheet(context, source: '清空诊断日志', error: err, stackTrace: st);
+        await showErrorSheet(context, source: context.l.errClearDiag, error: err, stackTrace: st);
       }
     }
   }
@@ -168,13 +172,13 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                 children: [
                   CircleActionButton(
                     key: const ValueKey('diag_back_btn'),
-                    tooltip: '返回',
+                    tooltip: context.l.back,
                     icon: Icons.arrow_back_rounded,
                     onTap: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text('诊断', style: tok.groupTitleStyle.copyWith(fontSize: 20)),
+                    child: Text(context.l.diagnostics, style: tok.groupTitleStyle.copyWith(fontSize: 20)),
                   ),
                   Pressable(
                     key: const ValueKey('diag_copy_all_btn'),
@@ -188,7 +192,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         child: Text(
-                          '复制全部',
+                          context.l.copyAll,
                           style: tok.actionStyle.copyWith(fontSize: 13),
                         ),
                       ),
@@ -198,8 +202,8 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                   // 清空会直接截断并覆写磁盘上的 diagnostics.log，无法撤销，按规则保留两步确认。
                   TwoStepConfirmButton(
                     key: const ValueKey('diag_clear_btn'),
-                    label: '清空',
-                    confirmLabel: '确认清空？',
+                    label: context.l.clear,
+                    confirmLabel: context.l.confirmClear,
                     compact: true,
                     enabled: entries.isNotEmpty,
                     onConfirmed: _clearAll,
@@ -209,10 +213,10 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
             ),
             Expanded(
               child: entries.isEmpty
-                  ? const EmptyStateView(
+                  ? EmptyStateView(
                       art: EmptyArtKind.notes,
-                      title: '运行状态正常',
-                      subtitle: '目前没有诊断记录，后续出现报错或导入异常会自动原样记在这里。',
+                      title: context.l.diagAllGood,
+                      subtitle: context.l.diagEmptyHint,
                     )
                   : ListView.separated(
                       key: const PageStorageKey<String>('diagnostics_entries_list'),
@@ -264,7 +268,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '连接电脑可用 adb 拉取',
+                    context.l.diagAdbHint,
                     style: tok.microStyle.copyWith(color: tok.label3),
                   ),
                 ],
@@ -292,9 +296,9 @@ class _SendReportBar extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('遇到问题？把诊断日志发给作者', style: tok.cardTitleStyle.copyWith(fontSize: 14)),
+              Text(context.l.sendReportTitle, style: tok.cardTitleStyle.copyWith(fontSize: 14)),
               const SizedBox(height: 2),
-              Text('打开邮件 App 发到 $kReportEmail，发送前可以看全部内容',
+              Text(context.l.sendReportHint(kReportEmail),
                   key: const ValueKey('diag_report_hint'),
                   style: tok.microStyle.copyWith(color: tok.label3, height: 1.35)),
             ],
@@ -312,7 +316,7 @@ class _SendReportBar extends StatelessWidget {
               decoration: ShapeDecoration(color: tok.accent, shape: Fx.squircle(17)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                child: Text(sending ? '准备中…' : '发给作者',
+                child: Text(sending ? context.l.preparing : context.l.sendToAuthor,
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Tok.toastFg)),
               ),
             ),
@@ -347,9 +351,9 @@ class _DiagEntryCard extends StatelessWidget {
       DiagLevel.info => tok.label2,
     };
     final levelLabel = switch (entry.level) {
-      DiagLevel.error => '错误',
-      DiagLevel.warning => '警告',
-      DiagLevel.info => '信息',
+      DiagLevel.error => context.l.levelError,
+      DiagLevel.warning => context.l.levelWarning,
+      DiagLevel.info => context.l.levelInfo,
     };
     final hasDetail = onToggleExpand != null;
 
@@ -423,7 +427,7 @@ class _DiagEntryCard extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    expanded ? '收起堆栈' : '查看堆栈',
+                    expanded ? context.l.hideStack : context.l.showStack,
                     style: tok.microStyle.copyWith(
                       color: levelColor,
                       fontWeight: FontWeight.w500,

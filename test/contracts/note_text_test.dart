@@ -133,4 +133,33 @@ void main() {
       expect(NoteText.decode(dirty, (s) => jsonDecode(s) as List), marks);
     });
   });
+
+  group('embed：正文里的附件占位', () {
+    const e = kEmbedChar;
+    test('前面插字，附件跟着往后挪；占位字被删，附件区间跟着消失', () {
+      final before = '图$e\n尾';
+      final marks = [NoteMark.embed(1, 'a1')];
+      final inserted = NoteText.remap(before, '加字图$e\n尾', marks);
+      expect(inserted, [NoteMark.embed(3, 'a1')]);
+      final deleted = NoteText.remap(before, '图\n尾', marks);
+      expect(deleted.where((m) => m.type == NoteMarkType.embed), isEmpty);
+    });
+
+    test('存取带上附件 id；附件区间不会和别的区间合并', () {
+      final marks = NoteText.normalize([
+        NoteMark.embed(0, 'a1'),
+        NoteMark.embed(2, 'a2'),
+        const NoteMark(b, 0, 3),
+      ]);
+      expect(NoteText.embedRefs(marks), ['a1', 'a2']);
+      final json = jsonEncode([for (final m in marks) m.toJson()]);
+      expect(NoteText.decode(json, (s) => jsonDecode(s) as List), marks);
+    });
+
+    test('纯文字出口把附件换成说明，孤立的占位字直接去掉', () {
+      final body = '前$e\n中$e后';
+      final marks = [NoteMark.embed(1, 'a1')]; // 第二个占位字没有对应附件
+      expect(NoteText.plain(body, marks, (ref) => '[$ref]'), '前[a1]\n中后');
+    });
+  });
 }

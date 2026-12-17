@@ -26,6 +26,10 @@ class _FakePlatform implements UpdatePlatform {
     installed.add(apkPath);
     return installResult;
   }
+
+  List<String> abis = const ['arm64-v8a', 'armeabi-v7a', 'armeabi'];
+  @override
+  Future<List<String>> supportedAbis() async => abis;
 }
 
 Map<String, dynamic> _release(String tag, {List<int>? apkBytes, bool withDigest = true, bool withApk = true}) {
@@ -116,6 +120,37 @@ void main() {
     test('发布里没有 apk 就报错，不假装没有更新', () {
       expect(() => parseRelease(_release('v0.1.1', withApk: false)), throwsStateError);
     });
+
+    Map<String, dynamic> split(List<String> names) => {
+          'tag_name': 'v0.2.0',
+          'html_url': 'https://github.com/x/y/releases/tag/v0.2.0',
+          'assets': [
+            for (final n in names) {'name': n, 'size': 1, 'browser_download_url': 'https://example.invalid/$n'},
+          ],
+        };
+    const all = [
+      'shujian-0.2.0.apk',
+      'shujian-0.2.0-arm64-v8a.apk',
+      'shujian-0.2.0-armeabi-v7a.apk',
+      'shujian-0.2.0-x86_64.apk',
+    ];
+
+    test('按机型分包：按手机最合适的架构挑；没有对应的包就退回通用包', () {
+      expect(parseRelease(split(all), abis: ['arm64-v8a', 'armeabi-v7a']).apkUrl.path,
+          endsWith('-arm64-v8a.apk'));
+      expect(parseRelease(split(all), abis: ['armeabi-v7a']).apkUrl.path, endsWith('-armeabi-v7a.apk'));
+      expect(parseRelease(split(all), abis: ['x86_64', 'x86']).apkUrl.path, endsWith('-x86_64.apk'));
+      expect(parseRelease(split(all), abis: ['riscv64']).apkUrl.path, endsWith('shujian-0.2.0.apk'));
+      expect(parseRelease(split(all)).apkUrl.path, endsWith('shujian-0.2.0.apk'));
+    });
+
+    test('没有对应架构也没有通用包时报错，并列出有哪些包', () {
+      expect(
+        () => parseRelease(split(['shujian-0.2.0-x86_64.apk']), abis: ['arm64-v8a']),
+        throwsA(isA<StateError>().having((e) => e.message, 'message', allOf(contains('arm64-v8a'), contains('x86_64')))),
+      );
+    });
+
   });
 
   group('检查更新', () {

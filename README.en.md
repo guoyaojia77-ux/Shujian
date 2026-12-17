@@ -7,15 +7,15 @@
 Each highlight adds a quote card under the book in the Notes tab: the original passage on top, your notes below. Tap "Back to text" to jump straight to that spot in the book.
 
 - Website: https://guoyaojia77-ux.github.io/Shujian/
-- Download: [Releases](https://github.com/guoyaojia77-ux/Shujian/releases/latest) (Android 7.0+)
-
-> The app's interface is currently in Simplified Chinese only.
+- Download: [Releases](https://github.com/guoyaojia77-ux/Shujian/releases/latest) (Android 7.0+). Most phones want `-arm64-v8a.apk`; if unsure, take the universal APK without a suffix (larger, installs anywhere). In-app updates pick the right one automatically
 
 ## Features
 - **Import**: EPUB, PDF (including scanned), TXT, MOBI, AZW3, FB2, CBZ; open or share books from other apps. DRM-protected books are not supported.
 - **Reading**: four page-turn styles (page curl, slide, fade, scroll); contents, bookmarks, five highlight colors plus underline, notes on highlights; themes and dark mode; live font-size preview; line guide; volume-key page turning; optional CJK fonts such as LXGW WenKai.
-- **Notes**: quote notes and plain notes, notebooks, titles and rich text, undo/redo; deletes can be undone.
-- **Privacy**: no account, no data collection. Your books and notes live in one SQLite file on your phone and are never uploaded. The app goes online only to reach GitHub, carrying none of your data: when you choose to download a font, and when it checks for updates (at most once a day on launch; auto-check can be turned off in Settings).
+- **Notes**: quote notes and plain notes, notebooks, titles and rich text, undo/redo; deletes can be undone. Add photos, doodles, tables and files, scan documents, extract text from images; share as text, image or Word document.
+- **Interface language**: Simplified Chinese, English, Japanese, or follow the system.
+- **Privacy**: no account, no ads, and Shujian itself collects no statistics. Your books and notes live in one SQLite file on your phone and are never uploaded. Shujian reaches GitHub only, carrying none of your data: when you choose to download a font, and when it checks for updates (at most once a day on launch; auto-check can be turned off in Settings).
+- **Exception: Scan document and Extract text** use Google ML Kit. Images and recognized text are processed on the phone and never sent, but ML Kit sends usage metrics to Google (device model, OS version, app version, an installation identifier, latency, image size, error codes), with no way to turn this off (see [ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure)). Scanning also requires Google Play services. Nothing is sent unless you use these two features, and the app explains this the first time you do.
 - **In-app updates**: Settings → Check for updates. The new APK is verified by size and sha256 before install, and you confirm the install in the system dialog.
 - **Error reports**: Settings → Diagnostics → "发给作者" (send to author) opens your email app with the diagnostic log attached, addressed to guoyaojia77@gmail.com. You decide whether to send it; the app never uploads anything by itself.
 

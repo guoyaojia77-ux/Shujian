@@ -76,8 +76,8 @@ class Tok extends ThemeExtension<Tok> {
   /// 书摘原文使用的宋体族名（系统自带思源宋体）。
   static const String serifFamily = 'serif';
 
-  /// 简体中文 Locale，防止汉字回退成日文字形。
-  static const Locale zhLocale = Locale('zh', 'CN');
+  /// 默认的汉字字形（简体中文）。界面是日文时换成日文字形，见 [hanLocaleFor]。
+  static const Locale defaultHanLocale = Locale('zh', 'CN');
 
   // ---- 高亮五色（与阅读引擎一致） ----
   static const Color highlightYellow = Color(0xFFF7D154);
@@ -169,6 +169,7 @@ class Tok extends ThemeExtension<Tok> {
     required this.scrim,
     required this.folderBack,
     required this.dark,
+    this.hanLocale = defaultHanLocale,
   });
 
   final Color bg;
@@ -202,6 +203,47 @@ class Tok extends ThemeExtension<Tok> {
   final Color scrim;
   final Color folderBack;
   final bool dark;
+
+  /// 汉字按哪种语言的字形画（同一个字中日字形不同）。跟着界面语言走，由 [ShujianTheme.localized] 设定。
+  final Locale hanLocale;
+
+  /// 换一种汉字字形，其余不变。
+  Tok withHanLocale(Locale locale) => locale == hanLocale
+      ? this
+      : Tok(
+          bg: bg,
+          card: card,
+          cardTranslucent: cardTranslucent,
+          fill: fill,
+          fill2: fill2,
+          label: label,
+          label2: label2,
+          label3: label3,
+          accent: accent,
+          onAccent: onAccent,
+          ink: ink,
+          onInk: onInk,
+          sep: sep,
+          danger: danger,
+          shadow: shadow,
+          toastBg: toastBg,
+          toastText: toastText,
+          toastActionFg: toastActionFg,
+          diagWarning: diagWarning,
+          glassSheetTint: glassSheetTint,
+          glassPillActiveFill: glassPillActiveFill,
+          glassPillActiveRim: glassPillActiveRim,
+          excerptBg: excerptBg,
+          excerptText: excerptText,
+          matchBg: matchBg,
+          matchText: matchText,
+          navBg: navBg,
+          navBorder: navBorder,
+          scrim: scrim,
+          folderBack: folderBack,
+          dark: dark,
+          hanLocale: locale,
+        );
 
   /// 浅色主题（暖宣纸钛白 + 家族墨色/朱砂，去掉蓝紫模板感）
   static const Tok light = Tok(
@@ -368,7 +410,7 @@ class Tok extends ThemeExtension<Tok> {
         letterSpacing: -0.5,
         color: label,
         height: 1.2,
-        locale: zhLocale,
+        locale: hanLocale,
       );
 
   TextStyle get groupTitleStyle => TextStyle(
@@ -377,7 +419,7 @@ class Tok extends ThemeExtension<Tok> {
         letterSpacing: -0.25,
         color: label,
         height: 1.28,
-        locale: zhLocale,
+        locale: hanLocale,
       );
 
   TextStyle get cardTitleStyle => TextStyle(
@@ -386,7 +428,7 @@ class Tok extends ThemeExtension<Tok> {
         letterSpacing: -0.15,
         color: label,
         height: 1.35,
-        locale: zhLocale,
+        locale: hanLocale,
       );
 
   TextStyle get bodyStyle => TextStyle(
@@ -394,7 +436,7 @@ class Tok extends ThemeExtension<Tok> {
         fontWeight: FontWeight.w400,
         color: label,
         height: 1.6,
-        locale: zhLocale,
+        locale: hanLocale,
       );
 
   TextStyle get actionStyle => TextStyle(
@@ -402,7 +444,7 @@ class Tok extends ThemeExtension<Tok> {
         fontWeight: FontWeight.w500,
         color: label,
         height: 1.3,
-        locale: zhLocale,
+        locale: hanLocale,
       );
 
   TextStyle get metaStyle => TextStyle(
@@ -410,7 +452,7 @@ class Tok extends ThemeExtension<Tok> {
         fontWeight: FontWeight.w400,
         color: label2,
         height: 1.4,
-        locale: zhLocale,
+        locale: hanLocale,
       );
 
   TextStyle get microStyle => TextStyle(
@@ -418,7 +460,7 @@ class Tok extends ThemeExtension<Tok> {
         fontWeight: FontWeight.w400,
         color: label2,
         height: 1.3,
-        locale: zhLocale,
+        locale: hanLocale,
       );
 
   TextStyle get excerptStyle => TextStyle(
@@ -427,7 +469,7 @@ class Tok extends ThemeExtension<Tok> {
         fontWeight: FontWeight.w400,
         color: excerptText,
         height: 1.65,
-        locale: zhLocale,
+        locale: hanLocale,
       );
 
   // ---- 阴影预设 ----
@@ -462,11 +504,33 @@ class Tok extends ThemeExtension<Tok> {
   Tok lerp(Tok? other, double t) => (other == null || t < 0.5) ? this : other;
 }
 
+/// 汉字用哪种字形：日文界面用日文字形；中文界面用简体中文字形；
+/// 英文界面看手机语言里排在前面的中文或日文，都没有就用简体中文（书笺的书和便签大多是中文）。
+Locale hanLocaleFor(Locale ui, List<Locale> deviceLocales) {
+  if (ui.languageCode == 'ja') return const Locale('ja', 'JP');
+  if (ui.languageCode == 'zh') return Tok.defaultHanLocale;
+  for (final d in deviceLocales) {
+    if (d.languageCode == 'ja') return const Locale('ja', 'JP');
+    if (d.languageCode == 'zh') return Tok.defaultHanLocale;
+  }
+  return Tok.defaultHanLocale;
+}
+
 /// 书笺 ThemeData 工厂，供主控在 MaterialApp 中配置浅色/深色（跟随系统）。
 /// 彻底移除 Material 默认紫色，所有控件与进度条统一走家族朱砂 / 墨色与超椭圆圆角。
 abstract final class ShujianTheme {
   static ThemeData get light => build(Tok.light);
   static ThemeData get dark => build(Tok.darkTok);
+
+  /// 把（可能正在明暗过渡中的）主题换成 [han] 的汉字字形：书笺自己的文字样式和系统控件的文字一起换。
+  static ThemeData localized(ThemeData theme, Locale han) {
+    final tok = theme.extension<Tok>();
+    if (tok == null || tok.hanLocale == han) return theme;
+    return theme.copyWith(
+      textTheme: _textTheme(theme.textTheme, han),
+      extensions: [tok.withHanLocale(han)],
+    );
+  }
 
   static ThemeData build(Tok t) {
     final brightness = t.dark ? Brightness.dark : Brightness.light;
@@ -552,90 +616,90 @@ abstract final class ShujianTheme {
         dragHandleColor: t.label3,
         shape: Tok.sheetShape(),
       ),
-      textTheme: _zhTextTheme(base.textTheme.apply(bodyColor: t.label, displayColor: t.label)),
+      textTheme: _textTheme(base.textTheme.apply(bodyColor: t.label, displayColor: t.label), t.hanLocale),
       extensions: [t],
     );
   }
 
-  static TextTheme _zhTextTheme(TextTheme x) => x.copyWith(
+  static TextTheme _textTheme(TextTheme x, Locale han) => x.copyWith(
         displayLarge: x.displayLarge?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.titleSize,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.5,
         ),
         displayMedium: x.displayMedium?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.titleSize,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.5,
         ),
         displaySmall: x.displaySmall?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.titleSize,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.5,
         ),
         headlineLarge: x.headlineLarge?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.titleSize,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.5,
         ),
         headlineMedium: x.headlineMedium?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.groupSize,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.25,
         ),
         headlineSmall: x.headlineSmall?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.groupSize,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.25,
         ),
         titleLarge: x.titleLarge?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.groupSize,
           fontWeight: FontWeight.w600,
         ),
         titleMedium: x.titleMedium?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.bodySize,
           fontWeight: FontWeight.w500,
         ),
         titleSmall: x.titleSmall?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.actionSize,
           fontWeight: FontWeight.w500,
         ),
         bodyLarge: x.bodyLarge?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.bodySize,
           fontWeight: FontWeight.w400,
         ),
         bodyMedium: x.bodyMedium?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.actionSize,
           fontWeight: FontWeight.w400,
         ),
         bodySmall: x.bodySmall?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.metaSize,
           fontWeight: FontWeight.w400,
         ),
         labelLarge: x.labelLarge?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.actionSize,
           fontWeight: FontWeight.w500,
         ),
         labelMedium: x.labelMedium?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.metaSize,
           fontWeight: FontWeight.w500,
         ),
         labelSmall: x.labelSmall?.copyWith(
-          locale: Tok.zhLocale,
+          locale: han,
           fontSize: Tok.microSize,
           fontWeight: FontWeight.w400,
         ),

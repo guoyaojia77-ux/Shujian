@@ -6,6 +6,7 @@ import '../../contracts/services.dart';
 import '../../design/fx.dart';
 import '../theme/tokens.dart';
 import 'fluid_transition.dart';
+import '../../l10n/l10n.dart';
 
 /// 底部毛玻璃胶囊提示条控制器，全局维护当前可见的提示条（新提示自动替换旧提示）。
 ///
@@ -75,14 +76,14 @@ abstract final class ShujianToast {
                                 diagnostics?.record(
                                   DiagLevel.error,
                                   'undo',
-                                  '撤销失败',
+                                  context.l.undoFailed,
                                   error: err,
                                   stack: st,
                                 );
                                 if (overlay.mounted) {
                                   show(
                                     overlay.context,
-                                    message: '撤销失败：$err',
+                                    message: context.l.undoFailedWith(err),
                                     duration: const Duration(seconds: 5),
                                     bottomOffset: bottomOffset,
                                   );
@@ -209,7 +210,7 @@ class _ToastCapsule extends StatelessWidget {
                   fontWeight: FontWeight.w400,
                   color: tok.toastText,
                   height: 1.35,
-                  locale: Tok.zhLocale,
+                  locale: Tok.of(context).hanLocale,
                 ),
               ),
             ),
@@ -232,7 +233,7 @@ class _ToastCapsule extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: tok.toastActionFg,
-                        locale: Tok.zhLocale,
+                        locale: Tok.of(context).hanLocale,
                       ),
                     ),
                   ),

@@ -5,6 +5,7 @@ import '../../contracts/services.dart';
 import '../../design/fx.dart';
 import '../theme/tokens.dart';
 import 'glass_sheet.dart';
+import '../../l10n/l10n.dart';
 
 /// 展示原始错误信息（说真话：保留来源与原始错误，不按状态码猜、不吞错；同时写入诊断日志）。
 Future<void> showErrorSheet(
@@ -19,7 +20,7 @@ Future<void> showErrorSheet(
   diagnostics?.record(
     DiagLevel.error,
     source,
-    userHint != null && userHint.isNotEmpty ? userHint : '$source 失败',
+    userHint != null && userHint.isNotEmpty ? userHint : context.l.failedTo(source),
     error: error,
     stack: stackTrace,
   );
@@ -40,7 +41,7 @@ Future<void> showErrorSheet(
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '$source 失败',
+                    context.l.failedTo(source),
                     style: t.groupTitleStyle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -75,7 +76,7 @@ Future<void> showErrorSheet(
                   shape: Fx.squircle(20),
                 ),
                 onPressed: () => Navigator.of(sheetContext).pop(),
-                child: const Text('知道了'),
+                child: Text(context.l.gotIt),
               ),
             ),
           ],
@@ -93,7 +94,7 @@ Future<T?> showNameInputSheet<T>(
   required String title,
   required String hintText,
   String initialValue = '',
-  String confirmLabel = '确定',
+  String? confirmLabel, // 不给就用当前语言的「确定」
   required Future<T> Function(String name) onSubmit,
 }) {
   return showGlassBottomSheet<T>(
@@ -112,7 +113,7 @@ class _NameInputSheetContent<T> extends StatefulWidget {
   final String title;
   final String hintText;
   final String initialValue;
-  final String confirmLabel;
+  final String? confirmLabel;
   final Future<T> Function(String name) onSubmit;
 
   const _NameInputSheetContent({
@@ -148,7 +149,7 @@ class _NameInputSheetContentState<T> extends State<_NameInputSheetContent<T>> {
     if (_submitting) return;
     final name = _controller.text.trim();
     if (name.isEmpty) {
-      setState(() => _errorText = '名称不能为空');
+      setState(() => _errorText = context.l.nameEmpty);
       return;
     }
     setState(() {
@@ -221,7 +222,7 @@ class _NameInputSheetContentState<T> extends State<_NameInputSheetContent<T>> {
                 pressedScale: 0.95,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  child: Text('取消', style: tok.actionStyle.copyWith(color: tok.label2)),
+                  child: Text(context.l.cancel, style: tok.actionStyle.copyWith(color: tok.label2)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -232,7 +233,7 @@ class _NameInputSheetContentState<T> extends State<_NameInputSheetContent<T>> {
                   shape: Fx.squircle(20),
                 ),
                 onPressed: _submitting ? null : _submit,
-                child: Text(_submitting ? '保存中…' : widget.confirmLabel),
+                child: Text(_submitting ? context.l.saving : widget.confirmLabel ?? context.l.ok),
               ),
             ],
           ),

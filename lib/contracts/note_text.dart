@@ -3,24 +3,41 @@
 // 正文仍存纯文本（Note.body）：搜索、拷贝、书摘、导出都只认它，不受样式影响。
 // 样式另存成「区间标记」（Note.marks）：第 start 到 end 个字（UTF-16 下标，左闭右开）加粗/下划线/换色。
 // 每种样式各自一组互不重叠的区间，编辑正文时用 [NoteText.remap] 让区间跟着文字走。
+//
+// 附件（图片、文件、表格、涂鸦）也走同一套：正文里放一个占位字 [kEmbedChar]，
+// 再用一条 embed 区间（长度恰为 1）指向附件 id。撤回/重做、编辑时的位置搬移因此全都现成。
+// 纯文字出口（搜索、拷贝、分享文字版）用 [NoteText.plain] 把占位字换成可读的说明。
+
+/// 附件在正文里的占位字（Unicode「对象替换字符」，排版引擎本来就把它当嵌入物的位置）。
+const String kEmbedChar = '\uFFFC';
 
 /// 字色。界面按家族色板映射到具体颜色（深浅色各一套）。
 enum NoteInk { red, orange, green, blue, purple }
 
-enum NoteMarkType { bold, underline, ink }
+enum NoteMarkType { bold, underline, ink, embed }
 
 class NoteMark {
   final NoteMarkType type;
   final int start;
   final int end;
   final NoteInk? ink; // 只有 type == ink 时有值
-  const NoteMark(this.type, this.start, this.end, {this.ink})
+  final String? ref; // 只有 type == embed 时有值：附件 id
+  const NoteMark(this.type, this.start, this.end, {this.ink, this.ref})
       : assert(start < end),
-        assert((type == NoteMarkType.ink) == (ink != null));
+        assert((type == NoteMarkType.ink) == (ink != null)),
+        assert((type == NoteMarkType.embed) == (ref != null));
 
-  NoteMark _span(int s, int e) => NoteMark(type, s, e, ink: ink);
+  /// 附件占位：正文第 [at] 个字（必须是 [kEmbedChar]）放附件 [ref]。
+  const NoteMark.embed(int at, String this.ref)
+      : type = NoteMarkType.embed,
+        start = at,
+        end = at + 1,
+        ink = null;
 
-  Map<String, Object> toJson() => {'t': type.name, 's': start, 'e': end, if (ink != null) 'c': ink!.name};
+  NoteMark _span(int s, int e) => NoteMark(type, s, e, ink: ink, ref: ref);
+
+  Map<String, Object> toJson() =>
+      {'t': type.name, 's': start, 'e': end, if (ink != null) 'c': ink!.name, if (ref != null) 'r': ref!};
 
   static NoteMark? fromJson(Map<String, dynamic> m) {
     final type = NoteMarkType.values.asNameMap()[m['t']];
@@ -28,15 +45,22 @@ class NoteMark {
     if (type == null || s is! int || e is! int || s >= e) return null;
     final ink = NoteInk.values.asNameMap()[m['c']];
     if ((type == NoteMarkType.ink) != (ink != null)) return null;
+    final ref = m['r'];
+    if (type == NoteMarkType.embed) {
+      if (ref is! String || ref.isEmpty || e != s + 1) return null;
+      return NoteMark.embed(s, ref);
+    }
     return NoteMark(type, s, e, ink: ink);
   }
 
   @override
-  bool operator ==(Object o) => o is NoteMark && o.type == type && o.start == start && o.end == end && o.ink == ink;
+  bool operator ==(Object o) =>
+      o is NoteMark && o.type == type && o.start == start && o.end == end && o.ink == ink && o.ref == ref;
   @override
-  int get hashCode => Object.hash(type, start, end, ink);
+  int get hashCode => Object.hash(type, start, end, ink, ref);
   @override
-  String toString() => 'NoteMark(${type.name}${ink == null ? '' : ':${ink!.name}'} $start-$end)';
+  String toString() =>
+      'NoteMark(${type.name}${ink == null ? '' : ':${ink!.name}'}${ref == null ? '' : ':$ref'} $start-$end)';
 }
 
 abstract final class NoteText {
@@ -79,6 +103,13 @@ abstract final class NoteText {
 
     final out = <NoteMark>[];
     for (final m in marks) {
+      if (m.type == NoteMarkType.embed) {
+        // 附件占位字是一个整体：它本身没被删就跟着平移，被删了附件就从正文里拿掉
+        if (m.start >= p && m.start < delEnd) continue;
+        final at = m.start < p ? m.start : m.start + shift;
+        if (at >= 0 && at < after.length && after[at] == kEmbedChar) out.add(NoteMark.embed(at, m.ref!));
+        continue;
+      }
       var ns = map(m.start, isEnd: false);
       var ne = map(m.end, isEnd: true);
       // 区间完全在被删掉的范围里：样式随字一起没了
@@ -94,7 +125,14 @@ abstract final class NoteText {
     final out = <NoteMark>[];
     for (final type in NoteMarkType.values) {
       final same = marks.where((m) => m.type == type).toList();
-      if (type == NoteMarkType.ink) {
+      if (type == NoteMarkType.embed) {
+        // 附件不合并：一个占位字只放一个附件（同位置重复的保留先来的）
+        final seen = <int>{};
+        same.sort((a, b) => a.start.compareTo(b.start));
+        for (final m in same) {
+          if (m.end == m.start + 1 && seen.add(m.start)) out.add(m);
+        }
+      } else if (type == NoteMarkType.ink) {
         // 按出现顺序逐个「盖上去」
         var acc = <NoteMark>[];
         for (final m in same) {
@@ -133,6 +171,26 @@ abstract final class NoteText {
           if (m.end > end && m.start < end) m._span(end, m.end),
         ],
       ];
+
+  /// 纯文字出口：把附件占位字换成 [describe] 给的说明（如「[图片]」），没有对应附件的占位字去掉。
+  static String plain(String body, List<NoteMark> marks, String Function(String ref) describe) {
+    if (!body.contains(kEmbedChar)) return body;
+    final at = {for (final m in marks) if (m.type == NoteMarkType.embed) m.start: m.ref!};
+    final b = StringBuffer();
+    for (var i = 0; i < body.length; i++) {
+      final ch = body[i];
+      if (ch != kEmbedChar) {
+        b.write(ch);
+      } else if (at[i] != null) {
+        b.write(describe(at[i]!));
+      }
+    }
+    return b.toString();
+  }
+
+  /// 正文里引用到的附件 id（按出现顺序）。
+  static List<String> embedRefs(List<NoteMark> marks) =>
+      [for (final m in marks) if (m.type == NoteMarkType.embed) m.ref!];
 
   /// 选中范围是否整段都带着这种样式（工具栏按钮据此显示「按下」状态）。
   static bool covers(List<NoteMark> marks, NoteMarkType type, int start, int end, {NoteInk? ink}) {
@@ -208,7 +266,9 @@ abstract final class NoteText {
         first = false;
         final body = text.substring(a, b);
         final isHeading = heading.hasMatch(body);
-        if (!isHeading) buf.write('\u3000\u3000');
+        // 只放附件的一行（独占一行的图片、表格）不缩进
+        final onlyEmbeds = body.split('').every((c) => c == kEmbedChar);
+        if (!isHeading && !onlyEmbeds) buf.write('\u3000\u3000');
         for (var i = lineStart; i < a; i++) {
           pos[i] = buf.length;
         }

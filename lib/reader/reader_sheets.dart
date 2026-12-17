@@ -13,6 +13,8 @@ import '../ui/fast_scroller.dart';
 import 'reader_chrome.dart';
 import 'reader_engine.dart';
 import 'reader_fonts.dart';
+import '../l10n/l10n.dart';
+import 'reader_l10n.dart';
 import 'reader_page.dart' show TocItem, parseHex;
 
 /// 面板容器：手机从底部弹出；iPad（宽 ≥ 700）居中卡片（Apple Books 11/13/14/15）。
@@ -105,7 +107,7 @@ class _Bar extends StatelessWidget {
           width: 80,
           child: TextButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            child: Text('完成', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: label)),
+            child: Text(context.l.done, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: label)),
           ),
         ),
       ]),
@@ -113,12 +115,12 @@ class _Bar extends StatelessWidget {
   }
 }
 
-String _time(int ms) {
+String _time(L10n l, int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
   final now = DateTime.now();
   String two(int v) => v.toString().padLeft(2, '0');
-  if (d.year == now.year && d.month == now.month && d.day == now.day) return '今天 ${two(d.hour)}:${two(d.minute)}';
-  return '${d.year}年${d.month}月${d.day}日';
+  if (d.year == now.year && d.month == now.month && d.day == now.day) return l.todayAt('${two(d.hour)}:${two(d.minute)}');
+  return l.dateYmd(d.year, d.month, d.day);
 }
 
 // ---------------- 笔记（Apple Books 11；作者定：上原文、下一整块笔记） ----------------
@@ -158,7 +160,7 @@ class _ExcerptNoteEditorState extends State<_ExcerptNoteEditor> {
       await widget.s.notes.updateBody(widget.note.id, v);
       if (error != null && mounted) setState(() => error = null);
     } catch (e) {
-      if (mounted) setState(() => error = '保存失败：$e');
+      if (mounted) setState(() => error = context.l.saveFailed(e));
     }
   }
 
@@ -177,7 +179,7 @@ class _ExcerptNoteEditorState extends State<_ExcerptNoteEditor> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final label2 = dark ? RC.label2Dark : RC.label2;
     return Column(children: [
-      _Bar(title: '笔记', subtitle: _time(widget.note.updatedAt)),
+      _Bar(title: context.l.note, subtitle: _time(context.l, widget.note.updatedAt)),
       Divider(height: 1, color: dark ? RC.sepDark : RC.sep),
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
@@ -194,7 +196,7 @@ class _ExcerptNoteEditorState extends State<_ExcerptNoteEditor> {
             onChanged: _changed,
             style: TextStyle(fontSize: 16, height: 1.6, color: dark ? RC.labelDark : RC.label),
             decoration: InputDecoration(
-              hintText: '添加笔记…',
+              hintText: context.l.addNoteHint,
               hintStyle: TextStyle(color: label2),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.only(top: 14, left: 15),
@@ -249,7 +251,7 @@ class _TocState extends State<_Toc> {
       Divider(height: 1, color: dark ? RC.sepDark : RC.sep),
       Expanded(
         child: toc.isEmpty
-            ? const _Empty(title: '没有目录', body: '这本书没有带目录。可以在菜单里「在书中搜索」找内容。')
+            ? _Empty(title: context.l.noToc, body: context.l.noTocHint)
             : FastScroller(
                 controller: sc,
                 accent: RC.accent,
@@ -329,7 +331,7 @@ class _AnnotationsState extends State<_Annotations> {
     Widget body;
     if (tab == 0) {
       body = bookmarks.isEmpty
-          ? const _Empty(title: '无书签', body: '在要加书签的页面轻点一下，再轻点右下角的菜单钮，然后轻点书签按钮。')
+          ? _Empty(title: context.l.noBookmarks, body: context.l.noBookmarksHint)
           : ListView.separated(
               itemCount: bookmarks.length,
               separatorBuilder: (_, _) => Divider(height: 1, indent: 20, color: sep),
@@ -343,19 +345,19 @@ class _AnnotationsState extends State<_Annotations> {
                     try {
                       await widget.s.annotations.deleteBookmark(b.id);
                     } catch (e) {
-                      if (mounted) setState(() => error = '删除书签失败：$e');
+                      if (mounted) setState(() => error = context.l.deleteBookmarkFailed(e));
                     }
                   },
                   background: Container(
                     color: RC.danger,
                     alignment: Alignment.centerRight,
                     padding: const EdgeInsets.only(right: 24),
-                    child: const Text('删除', style: TextStyle(color: Colors.white)),
+                    child: Text(context.l.delete, style: TextStyle(color: Colors.white)),
                   ),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                    title: Text(b.label.isEmpty ? '书签' : b.label, style: TextStyle(color: label, fontSize: 16)),
-                    subtitle: Text(_time(b.createdAt), style: TextStyle(color: label2, fontSize: 13)),
+                    title: Text(b.label.isEmpty ? context.l.bookmark : b.label, style: TextStyle(color: label, fontSize: 16)),
+                    subtitle: Text(_time(context.l, b.createdAt), style: TextStyle(color: label2, fontSize: 13)),
                     trailing: Text('${(b.fraction * 100).floor()}%', style: TextStyle(color: label2)),
                     onTap: () => Navigator.pop(context, b.cfi),
                   ),
@@ -363,7 +365,7 @@ class _AnnotationsState extends State<_Annotations> {
               });
     } else {
       body = hs.isEmpty
-          ? const _Empty(title: '无高亮标记', body: '长按选中文字，轻点「高亮标记」。划过的句子会同时出现在便签里。')
+          ? _Empty(title: context.l.noHighlights, body: context.l.noHighlightsHint)
           : ListView.separated(
               itemCount: hs.length,
               separatorBuilder: (_, _) => Divider(height: 1, indent: 20, color: sep),
@@ -395,7 +397,7 @@ class _AnnotationsState extends State<_Annotations> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                              '${_time(h.createdAt)}${h.chapter.isEmpty ? '' : ' · ${h.chapter}'}${h.hidden ? ' · 已从书里去掉' : ''}',
+                              '${_time(context.l, h.createdAt)}${h.chapter.isEmpty ? '' : ' · ${h.chapter}'}${h.hidden ? ' · ${context.l.removedFromBook}' : ''}',
                               style: TextStyle(fontSize: 13, color: label2)),
                           FutureBuilder(
                             future: widget.s.annotations.noteForHighlight(h.id),
@@ -422,7 +424,7 @@ class _AnnotationsState extends State<_Annotations> {
       _Bar(title: widget.book.title),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-        child: Segment(labels: const ['书签', '高亮标记'], index: tab, onChanged: (i) => setState(() => tab = i)),
+        child: Segment(labels: [context.l.bookmark, context.l.highlight], index: tab, onChanged: (i) => setState(() => tab = i)),
       ),
       if (error != null) Padding(padding: const EdgeInsets.all(8), child: Text(error!, style: const TextStyle(color: RC.danger))),
       Expanded(child: body),
@@ -518,20 +520,20 @@ class Segment extends StatelessWidget {
 
 // ---------------- 主题与设置（Apple Books 15 + 自定义主题） ----------------
 class ReaderTheme {
-  final String name;
+  final String id; // 显示名由 reader_l10n.dart 按语言给
   final String bg;
   final String fg;
   final bool bold;
-  const ReaderTheme(this.name, this.bg, this.fg, {this.bold = false});
+  const ReaderTheme(this.id, this.bg, this.fg, {this.bold = false});
 }
 
 const kReaderThemes = [
-  ReaderTheme('原始', '#FFFFFF', '#1C1D20'),
-  ReaderTheme('安静', '#4A4B4E', '#D9D9DB'),
-  ReaderTheme('纸张', '#ECECE8', '#2B2B2A'),
-  ReaderTheme('粗体', '#FFFFFF', '#111111', bold: true),
-  ReaderTheme('平静', '#F2E5CE', '#3A2E22'),
-  ReaderTheme('夜间', '#121314', '#CFD0D3'),
+  ReaderTheme('original', '#FFFFFF', '#1C1D20'),
+  ReaderTheme('quiet', '#4A4B4E', '#D9D9DB'),
+  ReaderTheme('paper', '#ECECE8', '#2B2B2A'),
+  ReaderTheme('bold', '#FFFFFF', '#111111', bold: true),
+  ReaderTheme('calm', '#F2E5CE', '#3A2E22'),
+  ReaderTheme('night', '#121314', '#CFD0D3'),
 ];
 
 /// 苹果式字号连续滑杆（12–40px，步进 1）：
@@ -785,7 +787,7 @@ class _FontPickerSectionState extends State<FontPickerSection> {
         _tokens.remove(spec.id);
         _progress.remove(spec.id);
         // 照原话报错（D-026），不改写、不吞
-        _error = '下载「${spec.name}」失败：$e';
+        _error = context.l.fontDownloadFailed(context.l.fontName(spec), e);
       });
     }
   }
@@ -886,7 +888,7 @@ class _FontPickerSectionState extends State<FontPickerSection> {
           Text.rich(
             TextSpan(children: [
               TextSpan(
-                text: '大',
+                text: context.l.sampleBig,
                 style: TextStyle(
                   fontSize: 26,
                   height: 1.15,
@@ -895,7 +897,7 @@ class _FontPickerSectionState extends State<FontPickerSection> {
                 ),
               ),
               TextSpan(
-                text: '小',
+                text: context.l.sampleSmall,
                 style: TextStyle(
                   fontSize: 13,
                   fontFamily: previewFamily,
@@ -914,19 +916,19 @@ class _FontPickerSectionState extends State<FontPickerSection> {
                 color: (dark ? Colors.white : Colors.black).withValues(alpha: .07),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: Text('未下载', style: TextStyle(fontSize: 10.5, color: label2)),
+              child: Text(context.l.notDownloaded, style: TextStyle(fontSize: 10.5, color: label2)),
             ),
         ]),
         const SizedBox(height: 6),
         Text(
-          spec.name,
+          context.l.fontName(spec),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: label),
         ),
         const SizedBox(height: 2),
         Text(
-          spec.subtitle,
+          context.l.fontSubtitle(spec),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 11.5, color: label2),
@@ -940,19 +942,19 @@ class _FontPickerSectionState extends State<FontPickerSection> {
           const SizedBox(height: 6),
           Row(children: [
             Text(
-              prog != null ? '${(prog * 100).round()}%' : '下载中…',
+              prog != null ? '${(prog * 100).round()}%' : context.l.downloading,
               style: TextStyle(fontSize: 11.5, color: label2),
             ),
             const Spacer(),
             GestureDetector(
               key: ValueKey('font_cancel_${spec.id}'),
               onTap: () => _cancelDownload(spec.id),
-              child: const Text('取消', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: RC.danger)),
+              child: Text(context.l.cancel, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: RC.danger)),
             ),
           ]),
         ] else if (!installed)
           Row(children: [
-            Text(spec.sizeLabel, style: TextStyle(fontSize: 11.5, color: label2)),
+            Text(context.l.fontSize(spec), style: TextStyle(fontSize: 11.5, color: label2)),
             const Spacer(),
             Pressable(
               key: ValueKey('font_download_${spec.id}'),
@@ -964,13 +966,13 @@ class _FontPickerSectionState extends State<FontPickerSection> {
                   color: (dark ? Colors.white : RC.label).withValues(alpha: .10),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text('下载', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: label)),
+                child: Text(context.l.download, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: label)),
               ),
             ),
           ])
         else
           Text(
-            selected ? '使用中' : (spec.builtin ? '系统内置' : '已下载'),
+            selected ? context.l.inUse : (spec.builtin ? context.l.builtIn : context.l.downloaded),
             style: TextStyle(fontSize: 11.5, color: selected ? RC.cinnabar : label2),
           ),
       ]),
@@ -1061,12 +1063,12 @@ class _StyleEditorState extends State<_StyleEditor> {
     bool selected(ReaderTheme t) => s.background == t.bg && s.bold == t.bold;
     return ListView(padding: const EdgeInsets.fromLTRB(18, 10, 18, 24), children: [
       Row(children: [
-        Text('主题与设置', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: label)),
+        Text(context.l.themesAndSettings, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: label)),
         const Spacer(),
         IconButton(
           onPressed: () => Navigator.of(context).maybePop(),
           icon: Icon(Icons.close_rounded, color: label2),
-          tooltip: '关闭',
+          tooltip: context.l.close,
         ),
       ]),
       const SizedBox(height: 6),
@@ -1077,7 +1079,7 @@ class _StyleEditorState extends State<_StyleEditor> {
       ),
       const SizedBox(height: 14),
       Segment(
-        labels: [for (final p in PageTurn.values) p.label],
+        labels: [for (final p in PageTurn.values) context.l.pageTurnLabel(p)],
         index: s.pageTurn.index,
         onChanged: (i) => _set(s.copyWith(pageTurn: PageTurn.values[i])),
       ),
@@ -1085,7 +1087,7 @@ class _StyleEditorState extends State<_StyleEditor> {
         padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
         child: AnimatedSwitcher(
           duration: Fx.quick,
-          child: Text(s.pageTurn.hint, key: ValueKey(s.pageTurn), style: TextStyle(fontSize: 12.5, color: label2)),
+          child: Text(context.l.pageTurnHint(s.pageTurn), key: ValueKey(s.pageTurn), style: TextStyle(fontSize: 12.5, color: label2)),
         ),
       ),
       // 音量键翻页：安卓阅读器的老习惯，单手拿着手机按侧键就翻
@@ -1093,8 +1095,8 @@ class _StyleEditorState extends State<_StyleEditor> {
         key: const ValueKey('reader_volume_keys'),
         contentPadding: const EdgeInsets.symmetric(horizontal: 4),
         dense: true,
-        title: Text('音量键翻页', style: TextStyle(color: label, fontSize: 15)),
-        subtitle: Text('下键下一页，上键上一页', style: TextStyle(color: label2, fontSize: 12.5)),
+        title: Text(context.l.volumeKeys, style: TextStyle(color: label, fontSize: 15)),
+        subtitle: Text(context.l.volumeKeysHint, style: TextStyle(color: label2, fontSize: 12.5)),
         value: s.volumeKeys,
         onChanged: (v) => _set(s.copyWith(volumeKeys: v)),
       ),
@@ -1103,8 +1105,8 @@ class _StyleEditorState extends State<_StyleEditor> {
         key: const ValueKey('reader_quick_highlight'),
         contentPadding: const EdgeInsets.symmetric(horizontal: 4),
         dense: true,
-        title: Text('选中即高亮', style: TextStyle(color: label, fontSize: 15)),
-        subtitle: Text('松手就划线并存进书摘；划错了点「删除」，书摘一起撤掉', style: TextStyle(color: label2, fontSize: 12.5)),
+        title: Text(context.l.quickHighlight, style: TextStyle(color: label, fontSize: 15)),
+        subtitle: Text(context.l.quickHighlightHint, style: TextStyle(color: label2, fontSize: 12.5)),
         value: s.quickHighlight,
         onChanged: (v) => _set(s.copyWith(quickHighlight: v)),
       ),
@@ -1130,16 +1132,16 @@ class _StyleEditorState extends State<_StyleEditor> {
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Text.rich(TextSpan(children: [
                     TextSpan(
-                        text: '大',
+                        text: context.l.sampleBig,
                         style: TextStyle(
                             fontSize: 30,
                             fontFamily: 'serif',
                             color: parseHex(t.fg),
                             fontWeight: t.bold ? FontWeight.w700 : FontWeight.w400)),
-                    TextSpan(text: '小', style: TextStyle(fontSize: 14, fontFamily: 'serif', color: parseHex(t.fg))),
+                    TextSpan(text: context.l.sampleSmall, style: TextStyle(fontSize: 14, fontFamily: 'serif', color: parseHex(t.fg))),
                   ])),
                   const SizedBox(height: 4),
-                  Text(t.name,
+                  Text(context.l.readerThemeName(t),
                       style: TextStyle(
                           fontSize: 13, color: parseHex(t.fg), fontWeight: t.bold ? FontWeight.w700 : FontWeight.w400)),
                 ]),
@@ -1150,7 +1152,7 @@ class _StyleEditorState extends State<_StyleEditor> {
       const SizedBox(height: 18),
       Padding(
         padding: const EdgeInsets.only(left: 2, bottom: 8),
-        child: Text('字体', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label)),
+        child: Text(context.l.font, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label)),
       ),
       FontPickerSection(
         selectedId: s.fontFamily,
@@ -1167,7 +1169,7 @@ class _StyleEditorState extends State<_StyleEditor> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           icon: Icon(Icons.tune_rounded, color: label, size: 20),
-          label: Text('自定义', style: TextStyle(color: label, fontSize: 15)),
+          label: Text(context.l.customize, style: TextStyle(color: label, fontSize: 15)),
         ),
       ),
     ]);
@@ -1222,15 +1224,15 @@ class _StyleEditorState extends State<_StyleEditor> {
               setState(() => _beforeCustom = null);
               _set(before);
             },
-            child: Text('取消', style: TextStyle(color: label, fontSize: 16)),
+            child: Text(context.l.cancel, style: TextStyle(color: label, fontSize: 16)),
           ),
           Expanded(
-            child: Text('自定义主题',
+            child: Text(context.l.customTheme,
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: label)),
           ),
           TextButton(
             onPressed: () => setState(() => _beforeCustom = null),
-            child: Text('完成', style: TextStyle(color: label, fontSize: 16, fontWeight: FontWeight.w600)),
+            child: Text(context.l.done, style: TextStyle(color: label, fontSize: 16, fontWeight: FontWeight.w600)),
           ),
         ]),
       ),
@@ -1240,7 +1242,7 @@ class _StyleEditorState extends State<_StyleEditor> {
         color: bg,
         padding: EdgeInsets.symmetric(horizontal: 12.0 + s.margin * 1.6, vertical: 18),
         child: Text(
-          '任何形态的社会均是幸福之源，而政府即使处于最佳的状态亦只是必要之恶。',
+          context.l.themePreviewText,
           textAlign: s.justify ? TextAlign.justify : TextAlign.start,
           style: TextStyle(
             color: fg,
@@ -1254,7 +1256,7 @@ class _StyleEditorState extends State<_StyleEditor> {
       ),
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
-          group('文本', [
+          group(context.l.textGroup, [
             Padding(
               padding: const EdgeInsets.all(12),
               child: FontPickerSection(
@@ -1264,17 +1266,17 @@ class _StyleEditorState extends State<_StyleEditor> {
               ),
             ),
             SwitchListTile(
-              title: Text('粗体文本', style: TextStyle(color: label)),
+              title: Text(context.l.boldText, style: TextStyle(color: label)),
               value: s.bold,
               onChanged: (v) => _set(s.copyWith(bold: v)),
             ),
           ]),
-          group('布局', [
-            slider('行间距', s.lineHeight, 1.3, 2.4, (v) => v.toStringAsFixed(2), (v) => s.copyWith(lineHeight: v)),
-            slider('字符间距', s.letterSpacing, 0, .2, (v) => '${(v * 100).round()}%', (v) => s.copyWith(letterSpacing: v)),
-            slider('页边空白', s.margin, 2, 20, (v) => '${v.round()}%', (v) => s.copyWith(margin: v)),
+          group(context.l.layoutGroup, [
+            slider(context.l.lineSpacing, s.lineHeight, 1.3, 2.4, (v) => v.toStringAsFixed(2), (v) => s.copyWith(lineHeight: v)),
+            slider(context.l.letterSpacing, s.letterSpacing, 0, .2, (v) => '${(v * 100).round()}%', (v) => s.copyWith(letterSpacing: v)),
+            slider(context.l.margins, s.margin, 2, 20, (v) => '${v.round()}%', (v) => s.copyWith(margin: v)),
             SwitchListTile(
-              title: Text('两端对齐', style: TextStyle(color: label)),
+              title: Text(context.l.justify, style: TextStyle(color: label)),
               value: s.justify,
               onChanged: (v) => _set(s.copyWith(justify: v)),
             ),
@@ -1294,9 +1296,9 @@ class _StyleEditorState extends State<_StyleEditor> {
                   justify: d.justify,
                 ));
               },
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 6),
-                child: Text('还原主题', style: TextStyle(color: RC.danger, fontSize: 16)),
+                child: Text(context.l.resetTheme, style: TextStyle(color: RC.danger, fontSize: 16)),
               ),
             ),
           ),
@@ -1345,7 +1347,7 @@ class _SearchState extends State<_Search> {
       } else if (m.type == ReaderEvent.error && m.data['stage'] == 'search') {
         setState(() {
           searching = false;
-          error = '搜索出错：${m.data['message']}';
+          error = context.l.searchError(m.data['message']);
         });
       }
     });
@@ -1376,7 +1378,7 @@ class _SearchState extends State<_Search> {
     final label = dark ? RC.labelDark : RC.label;
     final label2 = dark ? RC.label2Dark : RC.label2;
     return Column(children: [
-      const _Bar(title: '在书中搜索'),
+      _Bar(title: context.l.searchInBook),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: TextField(
@@ -1385,7 +1387,7 @@ class _SearchState extends State<_Search> {
           textInputAction: TextInputAction.search,
           onSubmitted: _go,
           decoration: InputDecoration(
-            hintText: '搜索',
+            hintText: context.l.search,
             prefixIcon: const Icon(Icons.search_rounded),
             filled: true,
             fillColor: dark ? RC.cardDark : RC.card,
@@ -1399,7 +1401,7 @@ class _SearchState extends State<_Search> {
       if (!searching && results.isEmpty && error == null)
         Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(searched ? '没有找到「${c.text.trim()}」' : '输入关键词后按回车', style: TextStyle(color: label2)),
+          child: Text(searched ? context.l.notFoundQuery(c.text.trim()) : context.l.enterKeyword, style: TextStyle(color: label2)),
         ),
       Expanded(
         child: ListView.builder(

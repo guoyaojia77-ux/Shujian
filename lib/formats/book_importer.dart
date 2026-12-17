@@ -76,36 +76,36 @@ class DefaultBookImporter implements BookImporter {
     try {
       final file = File(path);
       if (!file.existsSync()) {
-        return _failure(fileName, ImportFailureCode.unreadable, '这个文件读不了', '文件不存在：$path');
+        return _failure(fileName, ImportFailureCode.unreadable, '文件不存在：$path');
       }
       final int size;
       try {
         size = file.lengthSync();
       } catch (e) {
-        return _failure(fileName, ImportFailureCode.unreadable, '这个文件读不了', '读取文件大小失败：$e');
+        return _failure(fileName, ImportFailureCode.unreadable, '读取文件大小失败：$e');
       }
       if (size == 0) {
-        return _failure(fileName, ImportFailureCode.unreadable, '这个文件读不了', '文件是空的：$path');
+        return _failure(fileName, ImportFailureCode.unreadable, '文件是空的：$path');
       }
 
       final List<int> head;
       try {
         head = await _readHead(file, 64);
       } catch (e) {
-        return _failure(fileName, ImportFailureCode.unreadable, '这个文件读不了', '读取文件头失败：$e');
+        return _failure(fileName, ImportFailureCode.unreadable, '读取文件头失败：$e');
       }
 
       final resolution = _resolver.resolve(path, head);
       final adapter = resolution.adapter;
       if (adapter == null) {
-        return _failure(fileName, ImportFailureCode.unsupportedFormat, '这个格式暂不支持', resolution.reason!);
+        return _failure(fileName, ImportFailureCode.unsupportedFormat, resolution.reason!);
       }
 
       final String fileHash;
       try {
         fileHash = (await sha256.bind(file.openRead()).first).toString();
       } catch (e) {
-        return _failure(fileName, ImportFailureCode.unreadable, '这个文件读不了', '计算文件哈希失败：$e');
+        return _failure(fileName, ImportFailureCode.unreadable, '计算文件哈希失败：$e');
       }
 
       final existing = await repository.bookByHash(fileHash);
@@ -113,7 +113,6 @@ class DefaultBookImporter implements BookImporter {
         return ImportResult.failed(ImportFailure(
           fileName: fileName,
           code: ImportFailureCode.duplicate,
-          userMessage: '书库里已经有这本了',
           detail: 'sha256 相同，已有书 id=${existing.id}（${existing.title}）',
           existingBookId: existing.id,
         ));
@@ -139,11 +138,11 @@ class DefaultBookImporter implements BookImporter {
         drm = await adapter.detectDrm(copied);
       } catch (e) {
         await _cleanup(bookDir);
-        return _failure(fileName, ImportFailureCode.unreadable, '这个文件读不了', 'DRM 检测失败：$e');
+        return _failure(fileName, ImportFailureCode.unreadable, 'DRM 检测失败：$e');
       }
       if (drm != null) {
         await _cleanup(bookDir);
-        return _failure(fileName, ImportFailureCode.drmProtected, '这本书有版权加密，打不开', drm);
+        return _failure(fileName, ImportFailureCode.drmProtected, drm);
       }
 
       final parsed = fileNameParser.parse(fileName);
@@ -159,12 +158,11 @@ class DefaultBookImporter implements BookImporter {
         return _failure(
           fileName,
           adapter is TxtAdapter ? ImportFailureCode.decodeFailed : ImportFailureCode.unreadable,
-          adapter is TxtAdapter ? '这个 TXT 的编码认不出来' : '这个文件读不了',
           '${e.message}',
         );
       } catch (e) {
         await _cleanup(bookDir);
-        return _failure(fileName, ImportFailureCode.unreadable, '这个文件读不了', '适配器准备文件失败：$e');
+        return _failure(fileName, ImportFailureCode.unreadable, '适配器准备文件失败：$e');
       }
 
       ProbedMetadata? metadata;
@@ -232,15 +230,14 @@ class DefaultBookImporter implements BookImporter {
     } catch (e, stack) {
       _log('导入失败：$path\n$e\n$stack');
       await _cleanup(bookDir);
-      return _failure(fileName, ImportFailureCode.storageFailed, '导入失败（复制或写库出错）', '$e');
+      return _failure(fileName, ImportFailureCode.storageFailed, '$e');
     }
   }
 
-  ImportResult _failure(String fileName, ImportFailureCode code, String userMessage, String detail) =>
+  ImportResult _failure(String fileName, ImportFailureCode code, String detail) =>
       ImportResult.failed(ImportFailure(
         fileName: fileName,
         code: code,
-        userMessage: userMessage,
         detail: detail,
       ));
 

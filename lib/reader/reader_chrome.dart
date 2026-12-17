@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../contracts/models.dart';
 import '../contracts/reader_bridge.dart' show LineGuide, PageTurn;
 import '../design/fx.dart';
+import '../l10n/l10n.dart';
+import 'reader_l10n.dart';
 
 /// 阅读页与所有阅读浮层共用的单色主题：明暗只跟随当前阅读纸色，不跟应用主题走。
 ThemeData readerThemeData({required bool dark}) => ThemeData(
@@ -189,7 +191,7 @@ class ReaderChrome extends StatelessWidget {
             top: pad.top + 4,
             right: 8,
             child: _CornerHit(
-              tooltip: '关闭',
+              tooltip: context.l.close,
               onTap: onClose,
               child: Container(
                 key: const ValueKey('reader_close'),
@@ -204,7 +206,7 @@ class ReaderChrome extends StatelessWidget {
             bottom: pad.bottom + 4,
             right: 8,
             child: _CornerHit(
-              tooltip: '菜单',
+              tooltip: context.l.menu,
               onTap: onMenu,
               child: Container(
                 key: const ValueKey('reader_menu'),
@@ -297,7 +299,7 @@ class LineGuideCornerButton extends StatelessWidget {
       bottom: pad.bottom + 4,
       left: 8,
       child: _CornerHit(
-        tooltip: '逐行导读设置',
+        tooltip: context.l.lineGuideSettings,
         onTap: onTap,
         child: Container(
           key: const ValueKey('reader_line_guide_btn'),
@@ -347,7 +349,7 @@ class LineGuideMenu extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                child: Text('背景调暗', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: label2)),
+                child: Text(context.l.dimBackground, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: label2)),
               ),
               for (final level in _levels)
                 Pressable(
@@ -358,7 +360,7 @@ class LineGuideMenu extends StatelessWidget {
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(children: [
-                      Expanded(child: Text(level.label, style: TextStyle(fontSize: 15.5, color: label))),
+                      Expanded(child: Text(context.l.lineGuideLabel(level), style: TextStyle(fontSize: 15.5, color: label))),
                       if (current == level) Icon(Icons.check_rounded, size: 19, color: RC.cinnabar),
                     ]),
                   ),
@@ -372,7 +374,7 @@ class LineGuideMenu extends StatelessWidget {
                   height: 46,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(children: [
-                    const Expanded(child: Text('关闭逐行导读', style: TextStyle(fontSize: 15.5, color: RC.danger))),
+                    Expanded(child: Text(context.l.turnOffLineGuide, style: TextStyle(fontSize: 15.5, color: RC.danger))),
                     const Icon(Icons.close_rounded, size: 18, color: RC.danger),
                   ]),
                 ),
@@ -466,7 +468,7 @@ class ReaderMenu extends StatelessWidget {
                       child: Row(children: [
                         Expanded(
                           child: Text(
-                            '目录 · ${(clampedFraction * 100).floor()}%',
+                            context.l.tocWithPercent((clampedFraction * 100).floor()),
                             style: const TextStyle(fontSize: 16, color: Colors.white),
                           ),
                         ),
@@ -527,22 +529,22 @@ class ReaderMenu extends StatelessWidget {
         width: 260,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           tocRow(),
-          row('书签与高亮', Text('$annotationCount'), onAnnotations),
-          row('在书中搜索', const Icon(Icons.search_rounded), onSearch),
-          row('主题与设置', Text('大小', style: TextStyle(fontFamily: 'serif', fontSize: 17, color: label)), onStyle),
+          row(context.l.bookmarksAndHighlights, Text('$annotationCount'), onAnnotations),
+          row(context.l.searchInBook, const Icon(Icons.search_rounded), onSearch),
+          row(context.l.themesAndSettings, Text(context.l.sizeGlyph, style: TextStyle(fontFamily: 'serif', fontSize: 17, color: label)), onStyle),
           stagger(Row(children: [
-            square(_turnIcon(pageTurn), '翻页方式：${pageTurn.label}（点按换下一种）', onToggleFlow),
+            square(_turnIcon(pageTurn), context.l.pageTurnModeTapNext(context.l.pageTurnLabel(pageTurn)), onToggleFlow),
             if (onLineGuide != null) ...[
               const SizedBox(width: 8),
               squareWidget(
                 LineGuideGlyph(color: lineGuide.enabled ? RC.cinnabar : label, size: 22),
-                lineGuide.enabled ? '逐行导读：已开启（点按关闭）' : '逐行导读',
+                lineGuide.enabled ? context.l.lineGuideOnTapOff : context.l.lineGuide,
                 onLineGuide!,
                 key: const ValueKey('menu_line_guide'),
               ),
             ],
             const SizedBox(width: 8),
-            square(bookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, bookmarked ? '移除书签' : '加书签',
+            square(bookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, bookmarked ? context.l.removeBookmark : context.l.addBookmark,
                 onBookmark,
                 color: bookmarked ? RC.cinnabar : null),
           ])),
@@ -635,10 +637,10 @@ class SelectionMenu extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => _FloatingMenu(anchor: anchor, dark: dark, children: [
-        _Item('高亮标记', onHighlight, dark: dark),
-        _Item('添加笔记', onNote, dark: dark),
-        _Item('拷贝', onCopy, dark: dark),
-        _Item('搜索', onSearch, dark: dark),
+        _Item(context.l.highlight, onHighlight, dark: dark),
+        _Item(context.l.addNoteToHighlight, onNote, dark: dark),
+        _Item(context.l.copy, onCopy, dark: dark),
+        _Item(context.l.search, onSearch, dark: dark),
       ]);
 }
 
@@ -742,23 +744,23 @@ class _HighlightMenuState extends State<HighlightMenu> {
     if (confirming) {
       return _FloatingMenu(anchor: widget.anchor, dark: d, children: [
         if (widget.hasNote) ...[
-          _Item('删除划线和笔记', () => widget.onRemove(false), dark: d, color: RC.danger),
-          _Item('只去掉划线', () => widget.onRemove(true), dark: d),
+          _Item(context.l.removeHighlightAndNote, () => widget.onRemove(false), dark: d, color: RC.danger),
+          _Item(context.l.removeHighlightOnly, () => widget.onRemove(true), dark: d),
         ] else
-          _Item('确认移除', () => widget.onRemove(false), dark: d, color: RC.danger),
+          _Item(context.l.confirmRemove, () => widget.onRemove(false), dark: d, color: RC.danger),
       ]);
     }
     return _FloatingMenu(anchor: widget.anchor, dark: d, children: [
-      _Item('高亮标记', widget.onPalette, dark: d),
-      _Item(widget.hasNote ? '查看笔记' : '添加笔记', widget.onNote, dark: d),
-      _Item('移除', () {
+      _Item(context.l.highlight, widget.onPalette, dark: d),
+      _Item(widget.hasNote ? context.l.viewNote : context.l.addNoteToHighlight, widget.onNote, dark: d),
+      _Item(context.l.remove, () {
         setState(() => confirming = true);
         _reset = Timer(const Duration(seconds: 4), () {
           if (mounted) setState(() => confirming = false);
         });
       }, dark: d, color: RC.danger),
-      _Item('拷贝', widget.onCopy, dark: d),
-      _Item('搜索', widget.onSearch, dark: d),
+      _Item(context.l.copy, widget.onCopy, dark: d),
+      _Item(context.l.search, widget.onSearch, dark: d),
     ]);
   }
 }
@@ -815,7 +817,7 @@ class ReaderErrorBanner extends StatelessWidget {
               IconButton(
                 onPressed: onClose,
                 icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
-                tooltip: '关闭',
+                tooltip: context.l.close,
               ),
             ]),
           ),

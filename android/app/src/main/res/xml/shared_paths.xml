@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- FileProvider 只开放缓存目录下这两处，别的文件一概不给：
-     updates/ 下载好的新版安装包（交给系统安装器）；reports/ 错误报告（作为邮件附件） -->
+     updates/ 下载好的新版安装包（交给系统安装器）；reports/ 错误报告（作为邮件附件）；
+     shares/ 分享出去的便签图片和 Word 文档；
+     shujian/attachments/ 便签里的附件（用别的 App 打开时只读） -->
 <paths>
     <cache-path name="updates" path="updates/"/>
     <cache-path name="reports" path="reports/"/>
+    <cache-path name="shares" path="shares/"/>
+    <files-path name="attachments" path="shujian/attachments/"/>
 </paths>

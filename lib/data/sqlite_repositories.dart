@@ -465,7 +465,8 @@ class SqliteRepositories
       return deleted.length;
     });
     return _SqlUndoToken(
-      description: '已删除 $result 本书',
+      kind: UndoKind.deletedBooks,
+      count: result,
       undo: () => _writeVoid('undoDeleteBooks', {Tables.books, Tables.bookmarks}, () {
         for (final id in deleted) {
           _raw.execute('UPDATE books SET deleted_at = NULL WHERE id = ? AND deleted_at = ?', [id, stamp]);
@@ -676,7 +677,8 @@ class SqliteRepositories
       }
     });
     return _SqlUndoToken(
-      description: '已删除这条划线和书摘',
+      kind: UndoKind.deletedHighlight,
+      count: 1,
       undo: () => _writeVoid('undoDeleteHighlight', {Tables.highlights, Tables.notes}, () {
         _raw.execute('UPDATE highlights SET deleted_at = NULL WHERE id = ? AND deleted_at = ?', [id, stamp]);
         if (noteId != null) {
@@ -964,7 +966,7 @@ class SqliteRepositories
   /// 普通便签：没有显式标题时，正文第一个非空行就是标题，预览从下一行开始；
   /// 有显式标题时，正文第一行也是内容，不从正文里扣。书摘：正文前 120 字。
   static String _previewOf(Note note) {
-    var text = note.body;
+    var text = note.textBody;
     if (note.kind == NoteKind.sticky && note.title.trim().isEmpty) {
       final lines = text.split('\n');
       var index = 0;
@@ -1129,7 +1131,8 @@ class SqliteRepositories
       }
     });
     return _SqlUndoToken(
-      description: '已删除 ${noteIdsToDelete.length} 条便签',
+      kind: UndoKind.deletedNotes,
+      count: noteIdsToDelete.length,
       undo: () => _writeVoid('undoDeleteNotes', {Tables.notes, Tables.highlights}, () {
         for (final id in noteIdsToDelete) {
           _raw.execute('UPDATE notes SET deleted_at = NULL WHERE id = ? AND deleted_at = ?', [id, stamp]);
@@ -1170,6 +1173,7 @@ class SqliteRepositories
   Future<int> purgeDeleted({Duration olderThan = const Duration(days: 7)}) async {
     final cutoff = _touch() - olderThan.inMilliseconds;
     final purgedDirs = <String>[];
+    final purgedAttachmentFiles = <String>[];
     final count = _write('purgeDeleted', {Tables.books, Tables.bookmarks, Tables.highlights, Tables.notes}, () {
       var cleaned = 0;
       final books = _raw.select(
@@ -1197,6 +1201,21 @@ class SqliteRepositories
         _raw.execute('DELETE FROM bookmarks WHERE deleted_at IS NOT NULL AND deleted_at <= ?', [cutoff]);
       }
       cleaned += bookmarks;
+
+      // 附件：所属便签要被彻底删的，跟着删（不然外键拦住删便签）；
+      // 正文里早已不再引用、撤回期也过了的，同样删。必须在删便签之前。
+      final deadAttachments = _raw.select(
+        'SELECT a.id AS id, a.file_path AS file_path FROM attachments a JOIN notes n ON n.id = a.note_id '
+        'WHERE (n.deleted_at IS NOT NULL AND n.deleted_at <= ?) '
+        "OR (a.updated_at <= ? AND instr(n.marks, '\"' || a.id || '\"') = 0)",
+        [cutoff, cutoff],
+      );
+      for (final row in deadAttachments) {
+        final rel = row['file_path'] as String?;
+        if (rel != null) purgedAttachmentFiles.add(rel);
+        _raw.execute('DELETE FROM attachments WHERE id = ?', [row['id']]);
+      }
+      cleaned += deadAttachments.length;
 
       final notes = _raw.select(
         'SELECT COUNT(*) AS c FROM notes WHERE deleted_at IS NOT NULL AND deleted_at <= ?',
@@ -1231,16 +1250,28 @@ class SqliteRepositories
         }
       }
     }
+    for (final rel in purgedAttachmentFiles) {
+      final file = File(p.joinAll([dataDir, ...p.posix.split(rel)]));
+      try {
+        if (file.existsSync()) file.deleteSync();
+        final dir = file.parent;
+        if (dir.existsSync() && dir.listSync().isEmpty) dir.deleteSync();
+      } catch (e) {
+        throw DataException('purgeDeleted', '数据库已清理，但删除附件文件 ${file.path} 失败：$e');
+      }
+    }
     return count;
   }
 }
 
 /// 契约 UndoToken 的实现：把恢复动作包在一个仓库事务里。
 class _SqlUndoToken implements UndoToken {
-  _SqlUndoToken({required this.description, required void Function() undo}) : _undo = undo;
+  _SqlUndoToken({required this.kind, required this.count, required void Function() undo}) : _undo = undo;
 
   @override
-  final String description;
+  final UndoKind kind;
+  @override
+  final int count;
   final void Function() _undo;
 
   @override
