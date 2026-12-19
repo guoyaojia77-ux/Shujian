@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/fx.dart';
+import 'swipe_motion.dart';
 
 /// 列表首次出现时的逐项错落淡入：每项间隔 35ms，最多错开前 12 项。
 ///
@@ -28,7 +29,13 @@ class StaggerIn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!animate || Fx.reduceMotion(context) || index >= maxStaggeredItems) {
+    if (Fx.reduceMotion(context)) return child;
+    // 进场错落之外，左右滑切页时也按高度错落跟手（卡片统一从这里接上，页面不用各自处理）
+    return SwipeFollow(child: _entrance(context));
+  }
+
+  Widget _entrance(BuildContext context) {
+    if (!animate || index >= maxStaggeredItems) {
       return child;
     }
     final clampedIndex = index < 0 ? 0 : index;

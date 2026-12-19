@@ -105,6 +105,7 @@ extension L10nUndo on L10n {
         UndoKind.deletedBooks => undoDeletedBooks(t.count),
         UndoKind.deletedHighlight => undoDeletedHighlight,
         UndoKind.deletedNotes => undoDeletedNotes(t.count),
+        UndoKind.mergedHighlights => undoMergedHighlights(t.count),
       };
 }
 

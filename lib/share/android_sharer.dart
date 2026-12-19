@@ -29,6 +29,16 @@ class AndroidSharer implements Sharer {
       });
 
   @override
+  Future<String> saveImagesToGallery(List<File> files, {required String album}) async {
+    final where = await _channel.invokeMethod<String>('saveImages', {
+      'paths': [for (final f in files) f.path],
+      'album': album,
+    });
+    if (where == null) throw StateError('saveImages 没有返回保存位置');
+    return where;
+  }
+
+  @override
   Future<void> openFile(File file, {required String mime, required String chooserTitle}) =>
       _channel.invokeMethod<void>('view', {'path': file.path, 'mime': mime, 'chooser': chooserTitle});
 }

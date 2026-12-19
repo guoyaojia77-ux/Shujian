@@ -83,6 +83,19 @@ abstract interface class AnnotationRepository implements ChangeSource {
   /// 删高亮 = 连同书摘便签一起软删（它们是同一条东西的两面）。返回撤销句柄。
   Future<UndoToken> deleteHighlight(String id);
 
+  /// 合并划线（学 Apple 图书：新划的和书上已有的划线重叠，就并成一条）。**同一个事务**里：
+  /// - [keepId] 那条改成并集的位置 [cfiRange]、原文 [text]、位置比例 [fraction]，颜色样式不变；
+  /// - [absorbIds] 里的划线连同书摘便签软删，它们写过的笔记按顺序接到 keepId 的笔记后面（空的跳过，格式跟着挪）。
+  /// 返回合并后的划线、书摘便签和撤销句柄（撤销 = keepId 还原成原来的位置、原文、笔记，被并掉的恢复）。
+  /// keepId / absorbIds 任何一条不存在或已删除、或不在同一本书，抛 DataException，什么都不改。
+  Future<(Highlight, Note, UndoToken)> mergeHighlights({
+    required String keepId,
+    required List<String> absorbIds,
+    required String cfiRange,
+    required String text,
+    required double fraction,
+  });
+
   /// 按 id 批量取（阅读页「本书笔记」面板、便签详情用），含 hidden，不含软删除。
   Future<Note?> noteForHighlight(String highlightId);
 }
@@ -133,12 +146,12 @@ abstract interface class NotesRepository implements ChangeSource {
 }
 
 /// 撤销句柄删掉的是什么。提示语由界面按语言拼（L10n.undoMessage），数据层不写文字。
-enum UndoKind { deletedBooks, deletedHighlight, deletedNotes }
+enum UndoKind { deletedBooks, deletedHighlight, deletedNotes, mergedHighlights }
 
 /// 撤销句柄：调用 undo() 恢复本次软删除的全部行（同一事务）。
 abstract interface class UndoToken {
   UndoKind get kind;
-  int get count; // 这次删了几项（deletedHighlight 恒为 1）
+  int get count; // 这次删了几项（deletedHighlight 恒为 1；mergedHighlights = 并成一条的划线共几条）
   Future<void> undo();
 }
 

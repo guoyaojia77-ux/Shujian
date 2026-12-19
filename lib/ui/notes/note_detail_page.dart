@@ -19,6 +19,7 @@ import '../widgets/error_dialog.dart';
 import '../widgets/fluid_transition.dart';
 import '../widgets/formatters.dart';
 import '../widgets/glass_sheet.dart';
+import '../widgets/glass_menu.dart';
 import '../widgets/highlight_card.dart';
 import '../widgets/shujian_toast.dart';
 import '../widgets/two_step_confirm_button.dart';
@@ -804,7 +805,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   Future<void> _attachmentMenu(NoteAttachment a) async {
     final l = context.l;
     final hasSharer = _services?.sharer != null;
-    final action = await showGlassBottomSheet<String>(
+    final action = await showGlassMenu<String>(
       context: context,
       builder: (sheetContext) => Padding(
         padding: const EdgeInsets.fromLTRB(10, 10, 10, 14),

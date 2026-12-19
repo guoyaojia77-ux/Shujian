@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../contracts/models.dart';
 import '../contracts/services.dart';
 import '../design/fx.dart';
 import 'home/home_page.dart';
@@ -181,6 +182,19 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  /// 主页「便签」标签上方的「＋」：不用先切到便签页，直接在默认笔记库里新建一条并打开（作者 12-19：
+  /// 进软件→点便签→再点新建，步骤多到宁可用别的软件记）。便签详情里可以再换笔记库。
+  Future<void> _quickNewNote() async {
+    final services = AppScope.of(context);
+    try {
+      final note = await services.notes.createSticky(folderId: kDefaultFolderId);
+      if (!mounted) return;
+      await services.noteLauncher.openNote(context, note.id, focusInput: true);
+    } catch (err) {
+      if (mounted) await showErrorSheet(context, source: context.l.newNote, error: err);
+    }
+  }
+
   bool get _isSelecting {
     if (_tabletSearchActive) return false;
     if (_currentIndex == 1 && _librarySelecting) return true;
@@ -202,12 +216,27 @@ class _AppShellState extends State<AppShell> {
     final isTablet = MediaQuery.sizeOf(context).width >= Tok.tabletBreakpoint;
     final stackIndex = (isTablet && _tabletSearchActive) ? 3 : _currentIndex;
 
-    return Scaffold(
+    // 系统返回键：在书库 / 便签（或 iPad 搜索）时先回主页，在主页再按才退到后台。
+    // 页面自己的临时状态（多选）由页面的 BackDismissScope 先收，这里不抢。
+    final atRoot = _currentIndex == 0 && !_tabletSearchActive;
+    return PopScope(
+      canPop: atRoot,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || _isSelecting || atRoot) return;
+        setState(() {
+          _currentIndex = 0;
+          _tabletSearchActive = false;
+        });
+      },
+      child: Scaffold(
       backgroundColor: tok.bg,
       body: Stack(
         children: [
           FluidPageTransitionStack(
             index: stackIndex,
+            // 手机上在页面空白处左右滑切换主页 / 书库 / 便签（作者 12-19）；多选时不滑
+            onSwipe: isTablet ? null : (i) => setState(() => _currentIndex = i),
+            swipeEnabled: !_isSelecting,
             children: [
               HomePage(
                 filePicker: widget.filePicker,
@@ -286,6 +315,33 @@ class _AppShellState extends State<AppShell> {
                 child: FloatingCapsuleBar(
                   currentIndex: _currentIndex,
                   items: _tabs(context),
+                  tabAccessory: (
+                    index: 2,
+                    visible: _currentIndex == 0,
+                    child: Semantics(
+                      button: true,
+                      label: context.l.newNote,
+                      child: Pressable(
+                        key: const ValueKey('home_quick_new_note'),
+                        onTap: _quickNewNote,
+                        pressedScale: 0.86,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: tok.accent,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: tok.accent.withValues(alpha: 0.32),
+                                blurRadius: 18,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Center(child: Icon(Icons.add_rounded, size: 30, color: tok.onAccent)),
+                        ),
+                      ),
+                    ),
+                  ),
                   onTap: (index) {
                     if (_currentIndex != index || _tabletSearchActive) {
                       setState(() {
@@ -314,6 +370,7 @@ class _AppShellState extends State<AppShell> {
             ),
         ],
       ),
+    ),
     );
   }
 }

@@ -17,3 +17,15 @@
 | P8 | paginator.js | 宿主有 `previewing` 属性时，`View` 的 `ResizeObserver` 与 `setStyles` 里的 `fonts.ready` 不触发 `expand()`；新增 `commitPreview()` 在退出预览时执行一次 `expand()` 重锚定位并派发一次 `relocate` | 字号滑杆拖动时若每次都走 `setStyles` + `expand()`，每档都会整章重算列宽、重绘 Overlayer、跑 TreeWalker/bisectNode 与 CFI 计算并频繁写库，导致卡顿；改为拖动中仅更新 `--sj-font-size` CSS 变量，松手再 `commitPreview()` 一次 |
 | P9 | paginator.js | 宿主有 `fade` 属性时 `#turnPage` 跳过 `!animated` 路径上的 `wait(100)` 人为锁延迟，并将 `#locked` 复位包进 `try/finally` | 淡入淡出翻页采用非动画即时切页 + 外层 `opacity` 过渡（总时长 ≤ 220ms），上游 100ms 延迟会与外层连点队列撞锁丢翻；`finally` 保证章节加载异常时不会永久锁死翻页 |
 | P10 | paginator.js | 新增 `#selPin` / `#pinSelection` / `#unpinSelection`：文档出现非空选区时，书页元素改用 `transform` 停在当前滚动位置、容器改 `overflow:clip`（不再是滚动容器）；`start` 钉住期间返回钉住值；选区消失、`scrollBy`、`#scrollTo`、`#turnPage`、`#goTo` 前还原成 scrollLeft。另加 `clampSelectionTo` + 公开方法 `settleSelection()`：选区稳定后（Chromium 新建浮动 ActionMode = 长按松手 / 拖把手结束 → MainActivity 通道 `shujian/selection` → bridge `settleSelection`；拖把手时把手是独立弹窗，Flutter 与网页都收不到触点）才把选区两端（保持方向）夹回 `#lastVisibleRange`；越界端点落到手指那一行的行首 / 行尾。拖动途中绝不改选区：拖把手时脚本改选区会让 Chromium 收掉把手、中断拖动、选区随后被清掉（作者 12-14 真机）。不变量：分页模式下选字只发生在当前页——页面不动、选区不出页 | 真机（12-14）：长按拖选到屏边，Chromium 为露出选区末端横滚容器，书页卡在两页中间、选区终点被算到别页（选中即高亮会直接划上）。第一版「滚了再拉回」不够：scroll 事件晚于滚动，DevTools 实测选区已按滚开的位置算歪；改成选字期间根本不可滚。拖手柄不经过 touch 事件，所以按「有没有选区」判断。夹回：分页容器两侧各有一窄条（网格外栏）在容器外，DevTools 逐点实测 x≥350 / x≤5 被算进下一页 / 上一页的字 |
+| P11 | paginator.js | 新增 `SEL_EDGE_HOLD_MS`（650ms）/ `atPageEnd`；`#trackSelection` 只记录：正在动的那一端顶到页尾（越过页尾或离页尾不到两个字）从何时起，顶住满 650ms 派发 `selection-edge-hold`；`settleSelection` 时若已顶住够久且不在本章最后一页，走 `#extendSelectionToNextPage`：翻到下一页，选区从原来不动的那一端接到下一页第一个字（`sel.modify('extend','forward','character')`），派发 `selection-crossed-page`，并记下 `#crossAnchor`；`clampSelectionTo` 新增 `keep` 参数，等于 `#crossAnchor` 的那一端不夹回。选区消失时清掉 `#crossAnchor` | 作者 12-19：笔记标注超出当前页就没法标下一页（P10 的不变量「选字只在当前页」）。学 Apple 图书：拖到页尾停住 → 翻页并框上下一页第一个字，再接着选；配合 bridge.js 的划线合并（重叠就并成一条）。改选区仍只在选区稳定后（松手后）做，拖动途中不碰（P10 教训）。浏览器实测：顶住 650ms 发出提示、松手翻到下一页并选中首字、再次稳定时前一页那端保留 |
+
+## 运行环境基线（12-19）
+
+华为等手机的系统 WebView 较旧（没有谷歌服务，WebView 不随商店更新），开书报「Object.groupBy is not a function」。
+foliate-js 和 pdf.js 的现代构建都按最新 Chromium 写。处理方式（不改上游代码）：
+
+- `assets/reader/compat.js`：在引擎之前加载，按规范补上 foliate / bridge 用到、较旧 WebView 缺的内置函数（Object.groupBy、Map.groupBy、at、findLast(Index)、Object.hasOwn、replaceAll）；已有的不动。
+- `vendor/pdfjs/pdf.mjs`、`pdf.worker.mjs` 换成 pdfjs-dist 5.5.207 的 **legacy 构建**（自带 core-js，主线程和 worker 都补齐）。升级 pdf.js 时同样取 `legacy/build/`。
+- 基线 Chrome 89（引擎用了模块顶层 await，再老的连脚本都解析不了）。`test/reader/engine_baseline_test.dart` 扫描引擎代码：用到基线之后的新内置函数又没在 compat.js 补上就失败；同时检查 pdf.js 是 legacy 构建、compat.js 先于 bridge.js 加载。
+- 引擎报错随附系统 WebView 内核版本（bridge.js `fail` 的 `webview` 字段），诊断里能直接看到是哪个版本的 WebView。
+

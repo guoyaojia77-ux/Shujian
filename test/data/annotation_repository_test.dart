@@ -149,4 +149,64 @@ void main() {
     expect(events.first, containsAll([Tables.highlights, Tables.notes]));
     expect(events.any((e) => e.contains(Tables.highlights)), isTrue);
   });
+
+  group('合并划线（学 Apple 图书：重叠就并成一条）', () {
+    test('留下的那条换成并集位置和原文，被并掉的软删，笔记按顺序接上且格式跟着挪', () async {
+      final book = await insertTestBook(t);
+      final (a, _) = await addHighlight(book.id, text: '前半句', firstThought: '甲');
+      final (b, nb) = await addHighlight(book.id, text: '后半句', firstThought: '乙乙');
+      await t.repo.updateNote(nb.id, marks: [const NoteMark(NoteMarkType.bold, 0, 2)]);
+
+      final (h, note, token) = await t.repo.mergeHighlights(
+        keepId: a.id,
+        absorbIds: [b.id],
+        cfiRange: 'epubcfi(/6/4!/2,/1:0,/3:4)',
+        text: '前半句后半句',
+        fraction: 0.2,
+      );
+      expect(h.id, a.id);
+      expect(h.cfiRange, 'epubcfi(/6/4!/2,/1:0,/3:4)');
+      expect(h.text, '前半句后半句');
+      expect(h.color, a.color);
+      expect(note.body, '甲\n乙乙');
+      expect(note.marks.single.start, 2);
+      expect(note.marks.single.end, 4);
+      expect(await t.repo.highlight(b.id), isNull);
+      expect(await t.repo.noteForHighlight(b.id), isNull);
+      expect(token.kind, UndoKind.mergedHighlights);
+      expect(token.count, 2);
+
+      await token.undo();
+      final back = (await t.repo.highlight(a.id))!;
+      expect(back.text, '前半句');
+      expect(back.cfiRange, a.cfiRange);
+      expect((await t.repo.noteForHighlight(a.id))!.body, '甲');
+      expect((await t.repo.highlight(b.id))!.text, '后半句');
+      expect((await t.repo.noteForHighlight(b.id))!.body, '乙乙');
+    });
+
+    test('空笔记不留多余换行', () async {
+      final book = await insertTestBook(t);
+      final (a, _) = await addHighlight(book.id);
+      final (b, _) = await addHighlight(book.id, firstThought: '想法');
+      final (_, note, _) = await t.repo.mergeHighlights(
+        keepId: a.id,
+        absorbIds: [b.id],
+        cfiRange: 'x',
+        text: 'y',
+        fraction: 0.1,
+      );
+      expect(note.body, '想法');
+    });
+
+    test('有一条不存在就什么都不改', () async {
+      final book = await insertTestBook(t);
+      final (a, _) = await addHighlight(book.id, text: '原文');
+      await expectLater(
+        t.repo.mergeHighlights(keepId: a.id, absorbIds: ['nope'], cfiRange: 'x', text: 'y', fraction: 0.1),
+        throwsA(isA<DataException>()),
+      );
+      expect((await t.repo.highlight(a.id))!.text, '原文');
+    });
+  });
 }

@@ -15,4 +15,8 @@ abstract interface class Sharer {
 
   /// 用别的 App 打开便签里的附件文件（只读）。文件必须在书笺的附件目录里。
   Future<void> openFile(File file, {required String mime, required String chooserTitle});
+
+  /// 把图片存进手机相册里的 [album] 相册（作者 12-19：长图分享要能直接下载到本地）。文件必须在 [shareDir] 里。
+  /// 返回存到了哪（给人看的位置，如「Pictures/书笺」）。没权限、写不进去都抛原话，不假装存好了。
+  Future<String> saveImagesToGallery(List<File> files, {required String album});
 }

@@ -25,9 +25,11 @@ import 'data/attachment_store.dart';
 import 'share/android_vision.dart';
 import 'update/github_updater.dart';
 import 'l10n/l10n.dart';
+import 'ui/widgets/glass_menu.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  TapOrigin.install(); // 就地小菜单贴着刚点的地方弹出
   AppServices? services;
   AppearanceController? appearance;
   LanguageController? language;

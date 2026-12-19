@@ -33,6 +33,12 @@ class _FakeSharer implements Sharer {
   final opened = <File>[];
   @override
   Future<void> openFile(File file, {required String mime, required String chooserTitle}) async => opened.add(file);
+  final saved = <({List<File> files, String album})>[];
+  @override
+  Future<String> saveImagesToGallery(List<File> files, {required String album}) async {
+    saved.add((files: files, album: album));
+    return 'Pictures/$album';
+  }
 }
 
 AppServices _withSharer(FakeAppEnv env, Sharer s) => AppServices(
@@ -232,6 +238,21 @@ void main() {
       final bytes = s.files.single.readAsBytesSync();
       expect(bytes.sublist(1, 4), 'PNG'.codeUnits);
       expect(bytes.length, greaterThan(1000));
+
+      // 存到相册：同样截好的 PNG 交给相册，相册名固定「书笺」，存好提示位置
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('share_image_save')));
+        for (var i = 0; i < 100 && sharer.saved.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          await tester.pump();
+        }
+      });
+      final saved = sharer.saved.single;
+      expect(saved.album, '书笺');
+      expect(saved.files.single.readAsBytesSync().sublist(1, 4), 'PNG'.codeUnits);
+      await tester.pump();
+      expect(find.text('已存到相册：Pictures/书笺'), findsOneWidget);
+      ShujianToast.dismiss();
     });
   });
 }

@@ -1,8 +1,12 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/fx.dart';
+import 'swipe_motion.dart';
 
 /// 系统开启「减少动态效果」时使用的轻量淡入淡出时长（不模糊、不缩放）。
 const Duration kReduceMotionFadeDuration = Duration(milliseconds: 120);
@@ -15,12 +19,21 @@ const Duration kReduceMotionFadeDuration = Duration(milliseconds: 120);
 /// - 系统开启「减少动态效果」（[Fx.reduceMotion]）时不创建 [ImageFiltered]、不缩放，
 ///   仅执行 120ms 纯淡入淡出；
 /// - 离屏页通过 [Offstage] 与 [TickerMode] 暂停渲染与动画，省电且不阻塞测试。
+/// - 给了 [onSwipe] 时可以在页面空白处左右滑动切到相邻页（作者 12-19）：页面跟手平移，被滑走的那页随进度虚化缩小，
+///   松手按位置 / 速度决定翻过去还是弹回，走带一点过冲的弹簧；页面里用 [SwipeFollow] 包过的卡片按高度错落跟手。
+///   页面里自己能横滑的东西（横向列表等）先拿到手势，不会被抢。
 class FluidPageTransitionStack extends StatefulWidget {
   final int index;
   final List<Widget> children;
   final double maxBlurSigma;
   final double minScale;
   final Duration duration;
+
+  /// 滑动换页完成后告诉外层新页序号（外层据此更新 index；容器已经在新页上，不会再播一次模糊淡入）。null = 不能滑。
+  final ValueChanged<int>? onSwipe;
+
+  /// 临时关掉滑动（多选中等）。
+  final bool swipeEnabled;
 
   const FluidPageTransitionStack({
     super.key,
@@ -29,6 +42,8 @@ class FluidPageTransitionStack extends StatefulWidget {
     this.maxBlurSigma = 12.0,
     this.minScale = 0.98,
     this.duration = Fx.medium,
+    this.onSwipe,
+    this.swipeEnabled = true,
   });
 
   @override
@@ -36,7 +51,7 @@ class FluidPageTransitionStack extends StatefulWidget {
 }
 
 class _FluidPageTransitionStackState extends State<FluidPageTransitionStack>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller;
   late List<GlobalKey> _slotKeys;
   late int _activeIndex;
@@ -86,6 +101,10 @@ class _FluidPageTransitionStackState extends State<FluidPageTransitionStack>
     }
 
     final nextIndex = _clampIndex(widget.index, widget.children.length);
+    if (nextIndex != _activeIndex && _swiping) {
+      // 滑动换页途中外面点了标签：以外面为准，滑动作废，走普通的流体切换
+      _cancelSwipe();
+    }
     if (nextIndex != _activeIndex) {
       final oldActive = _activeIndex;
       final still = Fx.reduceMotion(context);
@@ -106,9 +125,146 @@ class _FluidPageTransitionStackState extends State<FluidPageTransitionStack>
 
   @override
   void dispose() {
+    _swipeTicker?.dispose();
+    _motion.dispose();
     _controller.removeStatusListener(_handleStatus);
     _controller.dispose();
     super.dispose();
+  }
+
+  // ───────────── 左右滑换页 ─────────────
+  // 弹簧：阻尼比约 0.68，翻过去 / 弹回时略微过冲再落定（作者要的「弹簧波动」），约 400ms 停稳。
+  static final _spring = SpringDescription(mass: 1, stiffness: 260, damping: 22);
+  final SwipeMotion _motion = SwipeMotion();
+  Ticker? _swipeTicker;
+  double _dx = 0;
+  double _width = 1;
+  bool _dragging = false;
+  SpringSimulation? _sim;
+  Duration _simStart = Duration.zero;
+  Duration _elapsed = Duration.zero;
+
+  // 「当前在哪一页」不挂在动画上（作者 12-19：滑过去后底栏明显慢半拍——原先要等弹簧停稳才通知外面）。
+  // 松手判定翻页的那一刻就换当前页、通知外面；画面坐标随之换到新页上（新页 = 0），弹簧只管把画面带回 0。
+  bool get _swiping => _dragging || _sim != null || _dx != 0;
+  int? get _neighbor {
+    if (_dx == 0) return null;
+    final n = _activeIndex + (_dx < 0 ? 1 : -1);
+    return n >= 0 && n < widget.children.length ? n : null;
+  }
+
+  void _tick(Duration elapsed) {
+    _elapsed = elapsed;
+    final sim = _sim;
+    if (sim != null) {
+      final t = (elapsed - _simStart).inMicroseconds / 1e6;
+      if (sim.isDone(t)) {
+        _dx = sim.x(double.infinity);
+        _sim = null;
+      } else {
+        _dx = sim.x(t);
+      }
+    }
+    _motion.add(elapsed, _dx);
+    if (_sim == null && !_dragging && !_motion.settling) {
+      _swipeTicker?.stop();
+      setState(() => _dx = 0);
+      _motion.reset();
+      return;
+    }
+    setState(() {});
+  }
+
+  void _cancelSwipe() {
+    _swipeTicker?.stop();
+    _sim = null;
+    _dragging = false;
+    _dx = 0;
+    _motion.reset();
+  }
+
+  void _ensureTicker() {
+    final t = _swipeTicker ??= createTicker(_tick);
+    if (!t.isActive) {
+      _elapsed = Duration.zero;
+      _motion.reset();
+      t.start();
+    }
+  }
+
+  void _onDragStart(DragStartDetails d) {
+    if (_previousIndex != null) {
+      _controller.value = 1.0;
+      _previousIndex = null;
+    }
+    _sim = null;
+    _dragging = true;
+    _ensureTicker();
+  }
+
+  void _onDragUpdate(DragUpdateDetails d) {
+    final next = _dx + d.delta.dx;
+    final n = _activeIndex + (next < 0 ? 1 : -1);
+    final hasNeighbor = n >= 0 && n < widget.children.length;
+    // 两头没有页了：越拉越费劲（橡皮筋），松手弹回
+    _dx = hasNeighbor ? next.clamp(-_width, _width) : _dx + d.delta.dx * 0.3;
+  }
+
+  void _onDragEnd(DragEndDetails d) {
+    _dragging = false;
+    final v = d.velocity.pixelsPerSecond.dx;
+    final neighbor = _neighbor;
+    final p = _dx / _width;
+    final go = neighbor != null && (p.abs() > 0.33 || (v.abs() > 550 && v.sign == _dx.sign));
+    if (go) {
+      // 换到新页的坐标：新页此刻在 _dx ± 宽度处，旧页成了它旁边的邻页。卡片的位移历史一起平移，错落不断档。
+      final shift = _dx < 0 ? _width : -_width;
+      _dx += shift;
+      _motion.shift(shift);
+      setState(() {
+        _activeIndex = neighbor;
+        _previousIndex = null;
+        _controller.value = 1.0;
+      });
+      widget.onSwipe?.call(neighbor);
+    }
+    _sim = SpringSimulation(_spring, _dx, 0, v, tolerance: const Tolerance(distance: 0.5, velocity: 20));
+    _simStart = _elapsed;
+  }
+
+  // 每一页的虚化、缩放只看它自己离开原位多远：换当前页（坐标平移）的那一刻画面不跳。
+  Widget _swipeLayer(int i, {required double dx, required bool still, required bool front}) {
+    final p = (dx.abs() / _width).clamp(0.0, 1.0);
+    final blur = still ? 0.0 : widget.maxBlurSigma * 0.6 * p;
+    final scale = still ? 1.0 : 1 - (1 - widget.minScale) * 2 * p;
+    Widget layer = _buildPageSubtree(i, tickerEnabled: true);
+    if (blur > 0.05) {
+      layer = ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: layer);
+    }
+    if (scale != 1) layer = Transform.scale(scale: scale, child: layer);
+    layer = Transform.translate(offset: Offset(dx, 0), child: layer);
+    return IgnorePointer(ignoring: !front, child: layer);
+  }
+
+  Widget _buildSwiping(bool still) {
+    final neighbor = _neighbor;
+    final otherDx = _dx + (_dx < 0 ? _width : -_width);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (var i = 0; i < widget.children.length; i++)
+          if (i != _activeIndex && i != neighbor)
+            Offstage(
+              key: ValueKey<String>('fluid_page_offstage_$i'),
+              offstage: true,
+              child: _buildPageSubtree(i, tickerEnabled: false),
+            ),
+        // 被滑走的那页：跟手平移，同时虚化、微缩（像参考视频里被盖过去的桌面）
+        // 当前页之外的那页先画（垫在下面），当前页在上、只有它接手势
+        if (neighbor != null) _swipeLayer(neighbor, dx: otherDx, still: still, front: false),
+        _swipeLayer(_activeIndex, dx: _dx, still: still, front: true),
+      ],
+    );
   }
 
   Widget _buildPageSubtree(int i, {required bool tickerEnabled}) {
@@ -159,7 +315,32 @@ class _FluidPageTransitionStackState extends State<FluidPageTransitionStack>
   @override
   Widget build(BuildContext context) {
     if (widget.children.isEmpty) return const SizedBox.shrink();
+    if (widget.onSwipe == null) return _buildStatic(context);
+    final canSwipe = widget.swipeEnabled && widget.children.length > 1;
+    return RawGestureDetector(
+      behavior: HitTestBehavior.translucent,
+      gestures: {
+        if (canSwipe)
+          HorizontalDragGestureRecognizer: GestureRecognizerFactoryWithHandlers<HorizontalDragGestureRecognizer>(
+            () => HorizontalDragGestureRecognizer(debugOwner: this),
+            (r) => r
+              ..onStart = _onDragStart
+              ..onUpdate = _onDragUpdate
+              ..onEnd = _onDragEnd
+              ..onCancel = () => _onDragEnd(DragEndDetails(primaryVelocity: 0)),
+          ),
+      },
+      child: LayoutBuilder(builder: (context, c) {
+        _width = c.maxWidth.isFinite && c.maxWidth > 0 ? c.maxWidth : 1;
+        return SwipeMotionScope(
+          motion: _motion,
+          child: _swiping ? _buildSwiping(Fx.reduceMotion(context)) : _buildStatic(context),
+        );
+      }),
+    );
+  }
 
+  Widget _buildStatic(BuildContext context) {
     final still = Fx.reduceMotion(context) || _reduceMotionActive;
     final transitioning = _previousIndex != null && _previousIndex != _activeIndex;
     final prev = transitioning ? _previousIndex! : null;

@@ -689,6 +689,106 @@ class SqliteRepositories
   }
 
   @override
+  Future<(Highlight, Note, UndoToken)> mergeHighlights({
+    required String keepId,
+    required List<String> absorbIds,
+    required String cfiRange,
+    required String text,
+    required double fraction,
+  }) async {
+    final stamp = _touch();
+    late final Map<String, Object?> before; // keep 原来的位置、原文、笔记（撤销用）
+    late final String keepNoteId;
+    final absorbedNoteIds = <String>[];
+    final result = _write('mergeHighlights', {Tables.highlights, Tables.notes}, () {
+      final ids = [keepId, ...absorbIds];
+      if (ids.toSet().length != ids.length) throw DataException('mergeHighlights', '同一条划线出现了两次：$ids');
+      String? bookId;
+      for (final id in ids) {
+        final rows = _raw.select('SELECT book_id FROM highlights WHERE id = ? AND deleted_at IS NULL', [id]);
+        if (rows.isEmpty) throw DataException('mergeHighlights', '划线不存在或已删除：$id');
+        final b = rows.first['book_id'] as String;
+        if (bookId != null && b != bookId) throw DataException('mergeHighlights', '划线不在同一本书：$id');
+        bookId = b;
+      }
+      Map<String, Object?> noteOf(String hid) {
+        final rows = _raw.select(
+          "SELECT * FROM notes WHERE highlight_id = ? AND kind = 'excerpt' AND deleted_at IS NULL LIMIT 1",
+          [hid],
+        );
+        if (rows.isEmpty) throw DataException('mergeHighlights', '划线没有对应的书摘便签：$hid');
+        return rows.first;
+      }
+
+      final keepRow = _raw.select('SELECT * FROM highlights WHERE id = ?', [keepId]).first;
+      final keepNote = noteOf(keepId);
+      keepNoteId = keepNote['id'] as String;
+      before = {
+        'cfi_range': keepRow['cfi_range'],
+        'text': keepRow['text'],
+        'fraction': keepRow['fraction'],
+        'body': keepNote['body'],
+        'marks': keepNote['marks'],
+      };
+      var body = keepNote['body'] as String;
+      final marks = [..._decodeMarks(keepNoteId, keepNote['marks'])];
+      for (final id in absorbIds) {
+        final n = noteOf(id);
+        absorbedNoteIds.add(n['id'] as String);
+        final add = n['body'] as String;
+        if (add.trim().isEmpty) continue;
+        final sep = body.isEmpty ? '' : '\n';
+        final offset = body.length + sep.length;
+        body = '$body$sep$add';
+        marks.addAll(_decodeMarks(n['id'] as String, n['marks']).map((m) => m.shifted(offset)));
+      }
+      _raw.execute(
+        'UPDATE highlights SET cfi_range = ?, text = ?, fraction = ?, updated_at = ? WHERE id = ?',
+        [cfiRange, text, fraction, stamp, keepId],
+      );
+      _raw.execute('UPDATE notes SET body = ?, marks = ?, updated_at = ? WHERE id = ?', [
+        body,
+        _encodeMarks(marks),
+        stamp,
+        keepNoteId,
+      ]);
+      for (final id in absorbIds) {
+        _raw.execute('UPDATE highlights SET deleted_at = ?, updated_at = ? WHERE id = ?', [stamp, stamp, id]);
+      }
+      for (final nid in absorbedNoteIds) {
+        _raw.execute('UPDATE notes SET deleted_at = ?, updated_at = ? WHERE id = ?', [stamp, stamp, nid]);
+      }
+      final h = _highlightFromRow(_raw.select('SELECT * FROM highlights WHERE id = ?', [keepId]).first, 'mergeHighlights');
+      final note = _noteFromRow(_raw.select('SELECT * FROM notes WHERE id = ?', [keepNoteId]).first);
+      return (h, note);
+    });
+    final token = _SqlUndoToken(
+      kind: UndoKind.mergedHighlights,
+      count: absorbIds.length + 1,
+      undo: () => _writeVoid('undoMergeHighlights', {Tables.highlights, Tables.notes}, () {
+        final now = _touch();
+        _raw.execute(
+          'UPDATE highlights SET cfi_range = ?, text = ?, fraction = ?, updated_at = ? WHERE id = ?',
+          [before['cfi_range'], before['text'], before['fraction'], now, keepId],
+        );
+        _raw.execute('UPDATE notes SET body = ?, marks = ?, updated_at = ? WHERE id = ?', [
+          before['body'],
+          before['marks'],
+          now,
+          keepNoteId,
+        ]);
+        for (final id in absorbIds) {
+          _raw.execute('UPDATE highlights SET deleted_at = NULL WHERE id = ? AND deleted_at = ?', [id, stamp]);
+        }
+        for (final nid in absorbedNoteIds) {
+          _raw.execute('UPDATE notes SET deleted_at = NULL WHERE id = ? AND deleted_at = ?', [nid, stamp]);
+        }
+      }),
+    );
+    return (result.$1, result.$2, token);
+  }
+
+  @override
   Future<Note?> noteForHighlight(String highlightId) async => _read('noteForHighlight', () {
         final rows = _raw.select(
           "SELECT * FROM notes WHERE highlight_id = ? AND kind = 'excerpt' AND deleted_at IS NULL LIMIT 1",

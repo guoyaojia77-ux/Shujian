@@ -6,8 +6,10 @@ const post = (type, data = {}) => {
     try { Shujian.postMessage(JSON.stringify({ type, ...data })) }
     catch (e) { console.error('postMessage failed', e) }
 }
+// 系统 WebView 的内核版本：引擎报错多半和它有关（老 WebView 缺新函数），随错误一起报，诊断里一眼能看到
+const WEBVIEW = (navigator.userAgent.match(/Chrome\/[\d.]+/) ?? [navigator.userAgent])[0]
 const fail = (stage, e) => post('error', {
-    stage, message: String(e?.message ?? e), stack: String(e?.stack ?? ''),
+    stage, message: String(e?.message ?? e), stack: String(e?.stack ?? ''), webview: WEBVIEW,
 })
 // 真正抛出的异常带 Error 对象 → 报给 Flutter 显示原话。
 // 没有 Error 对象的是浏览器通报（如键盘弹起时的「ResizeObserver loop completed with undelivered
@@ -157,10 +159,70 @@ function previewFontSize({ fontSize }) {
 
 // 把 iframe 内的矩形换算成 WebView 视口坐标
 function outerRect(range, doc) {
-    const r = range.getBoundingClientRect()
     const frame = doc.defaultView?.frameElement
     const f = frame?.getBoundingClientRect() ?? { left: 0, top: 0 }
-    return { x: r.left + f.left, y: r.top + f.top, w: r.width, h: r.height }
+    // 跨页选区有一截在前一页（屏外）：只量屏上看得见的那几段，菜单才会贴着看得见的字
+    const W = window.innerWidth, H = window.innerHeight
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity
+    for (const x of range.getClientRects()) {
+        if (!x.width && !x.height) continue
+        if (x.right + f.left <= 0 || x.left + f.left >= W || x.bottom + f.top <= 0 || x.top + f.top >= H) continue
+        l = Math.min(l, x.left); t = Math.min(t, x.top); r = Math.max(r, x.right); b = Math.max(b, x.bottom)
+    }
+    if (l === Infinity) {
+        const x = range.getBoundingClientRect()
+        return { x: x.left + f.left, y: x.top + f.top, w: x.width, h: x.height }
+    }
+    return { x: l + f.left, y: t + f.top, w: r - l, h: b - t }
+}
+
+// 划线合并（学 Apple 图书）：新选区和书上已有的划线有重叠，就并成一条。
+// 只看同一章里画在书上的（annotations 里的）；返回并集的位置、原文，以及被并进来的那些划线的位置。
+function mergeWithExisting(index, range) {
+    const absorbed = []
+    const union = range.cloneRange()
+    for (const a of annotations.values()) {
+        if (a.cfi || a.flash) continue
+        let r
+        try {
+            const { index: i, anchor } = view.resolveCFI(a.value)
+            if (i !== index) continue
+            const doc = view.renderer.getContents().find(c => c.index === i)?.doc
+            r = doc && anchor(doc)
+        } catch { continue }
+        if (!r?.startContainer) continue
+        const overlaps = range.compareBoundaryPoints(Range.START_TO_END, r) > 0
+            && range.compareBoundaryPoints(Range.END_TO_START, r) < 0
+        if (!overlaps) continue
+        absorbed.push(a.value)
+        if (union.compareBoundaryPoints(Range.START_TO_START, r) > 0) union.setStart(r.startContainer, r.startOffset)
+        if (union.compareBoundaryPoints(Range.END_TO_END, r) < 0) union.setEnd(r.endContainer, r.endOffset)
+    }
+    if (!absorbed.length) return null
+    return { cfiRange: view.getCFI(index, union), text: rangeText(union), absorbed }
+}
+
+// 区间的纯文本，段与段之间空一行——和选区文字（selection.toString）一个样子。
+// Range.toString 不分段（浏览器实测：两段直接连在一起），并起来的划线原文要和单独划的一致。
+const BLOCK = /^(P|DIV|H[1-6]|LI|BLOCKQUOTE|PRE|SECTION|ARTICLE|TR|DD|DT|FIGCAPTION)$/
+function rangeText(range) {
+    const root = range.commonAncestorContainer
+    const doc = root.ownerDocument ?? root
+    const walker = doc.createTreeWalker(root.nodeType === 3 ? root.parentNode : root, NodeFilter.SHOW_TEXT)
+    let out = '', lastBlock = null
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!range.intersectsNode(n)) continue
+        const s = n === range.startContainer ? range.startOffset : 0
+        const e = n === range.endContainer ? range.endOffset : n.length
+        const t = n.data.slice(s, e)
+        if (!t) continue
+        let b = n.parentNode
+        while (b && b.nodeType === 1 && !BLOCK.test(b.nodeName.toUpperCase())) b = b.parentNode
+        if (lastBlock && b !== lastBlock && out && !out.endsWith('\n')) out += '\n\n'
+        lastBlock = b
+        out += t
+    }
+    return out || range.toString()
 }
 
 // 封面 / 整页插图：只有一张图、几乎没有字的页。照实体书的陈列方式：四周留白、圆角投影、居中；
@@ -294,7 +356,10 @@ function attachDoc(doc, index) {
         const key = cfiRange
         if (key === lastSelectionKey) return
         lastSelectionKey = key
-        post('selection', { cfiRange, text, rect: outerRect(range, doc) })
+        let merge = null
+        try { merge = mergeWithExisting(index, range) }
+        catch (e) { fail('mergeWithExisting', e) }
+        post('selection', { cfiRange, text, rect: outerRect(range, doc), merge })
     }
     doc.addEventListener('selectionchange', () => {
         clearTimeout(selectionTimer)
@@ -726,6 +791,9 @@ async function open({ url, lastCfi, annotations: list = [], style: s, title = ''
             })
         })
         view.addEventListener('load', e => attachDoc(e.detail.doc, e.detail.index))
+        // 跨页选字（P11）：顶在页尾停住 → 提示「松手翻页」；翻过去了 → 让外层收起提示
+        view.renderer?.addEventListener?.('selection-edge-hold', () => post('selectionEdgeHold'))
+        view.renderer?.addEventListener?.('selection-crossed-page', () => post('selectionCrossedPage'))
         view.addEventListener('relocate', e => {
             const d = e.detail
             post('relocate', {

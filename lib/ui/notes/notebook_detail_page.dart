@@ -14,10 +14,12 @@ import '../widgets/empty_state_view.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/fluid_transition.dart';
 import '../widgets/glass_sheet.dart';
+import '../widgets/glass_menu.dart';
 import '../widgets/shujian_toast.dart';
 import '../widgets/stagger_in.dart';
 import '../widgets/two_step_confirm_button.dart';
 import 'notebook_widgets.dart';
+import '../widgets/back_dismiss.dart';
 import '../../l10n/l10n.dart';
 
 /// 笔记库详情页（视觉语言 v2）：
@@ -299,7 +301,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
 
   Future<void> _showCardMenu(NoteSummary item) async {
     final services = AppScope.of(context);
-    await showGlassBottomSheet<void>(
+    await showGlassMenu<void>(
       context: context,
       builder: (sheetContext) {
         final t = Tok.of(sheetContext);
@@ -397,7 +399,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
 
   Future<void> _showMoreMenu() async {
     final services = AppScope.of(context);
-    await showGlassBottomSheet<void>(
+    await showGlassMenu<void>(
       context: context,
       builder: (sheetContext) {
         final t = Tok.of(sheetContext);
@@ -496,7 +498,10 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
         : (_folder != null ? context.l.folderName(_folder!) : context.l.notebooks);
     final bottomPadding = MediaQuery.of(context).padding.bottom + 104.0;
 
-    return Scaffold(
+    return BackDismissScope(
+      active: _selectionMode,
+      onDismiss: () => _setSelectionMode(false),
+      child: Scaffold(
       backgroundColor: tok.bg,
       body: Stack(
         children: [
@@ -778,6 +783,7 @@ class _NotebookDetailPageState extends State<NotebookDetailPage> {
           ),
         ],
       ),
+    ),
     );
   }
 }

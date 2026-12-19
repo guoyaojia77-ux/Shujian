@@ -485,6 +485,62 @@ class FakeDataStore implements LibraryRepository, AnnotationRepository, NotesRep
   }
 
   @override
+  Future<(Highlight, Note, UndoToken)> mergeHighlights({
+    required String keepId,
+    required List<String> absorbIds,
+    required String cfiRange,
+    required String text,
+    required double fraction,
+  }) async {
+    final ids = [keepId, ...absorbIds];
+    final hs = [for (final id in ids) _highlights.where((h) => h.id == id && h.deletedAt == null).firstOrNull];
+    if (hs.any((h) => h == null)) throw DataException('mergeHighlights', '划线不存在或已删除：$ids');
+    if (hs.map((h) => h!.bookId).toSet().length != 1) throw DataException('mergeHighlights', '划线不在同一本书：$ids');
+    final keep = hs.first!;
+    final keepNote = (await noteForHighlight(keepId))!;
+    var body = keepNote.body;
+    final marks = [...keepNote.marks];
+    for (final id in absorbIds) {
+      final n = await noteForHighlight(id);
+      if (n == null || n.body.trim().isEmpty) continue;
+      final sep = body.isEmpty ? '' : '\n';
+      final offset = body.length + sep.length;
+      body = '$body$sep${n.body}';
+      marks.addAll(n.marks.map((m) => m.shifted(offset)));
+    }
+    Highlight withRange(Highlight h, String c, String t, double f) => Highlight(
+          id: h.id,
+          bookId: h.bookId,
+          cfiRange: c,
+          text: t,
+          color: h.color,
+          style: h.style,
+          chapter: h.chapter,
+          fraction: f,
+          hidden: h.hidden,
+          createdAt: h.createdAt,
+          updatedAt: _now(),
+        );
+    final hi = _highlights.indexWhere((h) => h.id == keepId);
+    _highlights[hi] = withRange(keep, cfiRange, text, fraction);
+    final ni = _notes.indexWhere((n) => n.id == keepNote.id);
+    _notes[ni] = keepNote.copyWith(body: body, marks: marks, updatedAt: _now());
+    final absorbedNoteIds = [for (final n in _notes) if (absorbIds.contains(n.highlightId) && n.deletedAt == null) n.id];
+    final del = await deleteNotes(absorbedNoteIds);
+    _emit({Tables.highlights, Tables.notes});
+    return (
+      _highlights[hi],
+      _notes[ni],
+      _FakeUndoToken(UndoKind.mergedHighlights, ids.length, () async {
+        await del.undo();
+        _highlights[_highlights.indexWhere((h) => h.id == keepId)] = keep;
+        _notes[_notes.indexWhere((n) => n.id == keepNote.id)] = keepNote;
+        _emit({Tables.highlights, Tables.notes});
+      }),
+    );
+  }
+
+  @override
   Future<Note?> noteForHighlight(String highlightId) async {
     for (final n in _notes) {
       if (n.highlightId == highlightId && n.deletedAt == null) return n;

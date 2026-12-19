@@ -16,11 +16,13 @@ import '../widgets/error_dialog.dart';
 import '../widgets/fluid_transition.dart';
 import '../widgets/formatters.dart';
 import '../widgets/glass_sheet.dart';
+import '../widgets/glass_menu.dart';
 import '../widgets/import_flow.dart';
 import '../widgets/pill_chip.dart';
 import '../widgets/shujian_toast.dart';
 import '../widgets/stagger_in.dart';
 import '../widgets/two_step_confirm_button.dart';
+import '../widgets/back_dismiss.dart';
 import '../../l10n/l10n.dart';
 
 enum LibraryViewMode { grid, accordion }
@@ -366,7 +368,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
   /// 右上 ⋯ 菜单（毛玻璃面板）：选择 ｜ 网格 / 手风琴 ｜ 排序 ｜ 导入书。
   Future<void> _showLibraryMoreMenu() async {
-    await showGlassBottomSheet<void>(
+    await showGlassMenu<void>(
       context: context,
       builder: (sheetContext) {
         final t = Tok.of(sheetContext);
@@ -541,7 +543,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
   /// 单本书 ⋯ 菜单（毛玻璃面板）：移到书架… / 标记为已读完 ｜ 编辑书名和作者… ｜ 删除（红字，可撤销）。
   Future<void> _showBookMenu(Book book) async {
-    await showGlassBottomSheet<void>(
+    await showGlassMenu<void>(
       context: context,
       builder: (sheetContext) {
         final t = Tok.of(sheetContext);
@@ -800,7 +802,10 @@ class _LibraryPageState extends State<LibraryPage> {
     final showShelfFilterRow =
         !isTablet && _viewMode == LibraryViewMode.grid && !_loading && _loadError == null;
 
-    return ColoredBox(
+    return BackDismissScope(
+      active: _selectionMode,
+      onDismiss: () => _setSelectionMode(false),
+      child: ColoredBox(
       color: tok.bg,
       child: Stack(
         children: [
@@ -904,6 +909,7 @@ class _LibraryPageState extends State<LibraryPage> {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -1871,9 +1877,9 @@ class _EditBookMetadataSheetState extends State<_EditBookMetadataSheet> {
   @override
   Widget build(BuildContext context) {
     final t = Tok.of(context);
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    // 输入法由 showGlassBottomSheet 统一让开，这里不再垫
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

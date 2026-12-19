@@ -26,11 +26,20 @@ class NavTabItem {
 ///   胶囊按 [Fx.spring] 弹性缩短让位，「＋」从 0.4 放大带微回弹并淡入；
 ///   切走时反向收回并在结束后卸载「＋」，中间无跳动、无窄屏溢出；
 /// - 开启系统「减少动态效果」时不缩放不回弹，仅做 120ms 柔和淡入淡出。
+// 标签上方的小圆钮：直径比胶囊（62）略小一圈，和胶囊隔开一段，
+// 落在「上方内容 ↔ 胶囊」之间那道空隙偏下的位置（作者 12-19 看真机后定）。
+const double _accessorySize = 56;
+const double _accessoryGap = 18;
+
 class FloatingCapsuleBar extends StatefulWidget {
   final int currentIndex;
   final List<NavTabItem> items;
   final ValueChanged<int> onTap;
   final Widget? trailingAction;
+
+  /// 悬在某个标签正上方的小按钮（如主页上「便签」标签上方的「＋」）：index 指哪个标签，visible 控制弹性出现 / 收起。
+  /// 胶囊会把自己的高度往上加出这一截，按钮才点得到（Flutter 不把胶囊外的触点交给胶囊里的子组件）。
+  final ({int index, bool visible, Widget child})? tabAccessory;
   final double trailingActionSize;
   final double trailingGap;
 
@@ -40,6 +49,7 @@ class FloatingCapsuleBar extends StatefulWidget {
     required this.items,
     required this.onTap,
     this.trailingAction,
+    this.tabAccessory,
     this.trailingActionSize = 56.0,
     this.trailingGap = 12.0,
   });
@@ -198,17 +208,36 @@ class _FloatingCapsuleBarState extends State<FloatingCapsuleBar>
                     : (reversing ? raw : Curves.easeOut.transform(raw)).clamp(0.0, 1.0);
                 final trailingSlideX = still ? 0.0 : -(1.0 - sClamped) * 16.0;
 
+                final acc = widget.tabAccessory;
+                final accTop = acc == null ? 0.0 : _accessorySize + _accessoryGap;
+                final accLeft = acc == null
+                    ? 0.0
+                    : 5 + (capsuleWidth - 10) * (acc.index.clamp(0, count - 1) + 0.5) / count - _accessorySize / 2;
+
                 return SizedBox(
                   width: totalWidth,
-                  height: Tok.navCapsuleHeight,
+                  height: Tok.navCapsuleHeight + accTop,
                   child: Stack(
                     clipBehavior: Clip.none,
                     alignment: Alignment.centerLeft,
                     children: [
+                      if (acc != null)
+                        Positioned(
+                          left: accLeft,
+                          top: 0,
+                          width: _accessorySize,
+                          height: _accessorySize,
+                          child: FluidPresence(
+                            visible: acc.visible,
+                            slideOffset: const Offset(0, 14),
+                            beginScale: 0.5,
+                            child: acc.child,
+                          ),
+                        ),
                       if (showTrailing)
                         Positioned(
                           right: 0,
-                          top: (Tok.navCapsuleHeight - btnSize) / 2,
+                          top: accTop + (Tok.navCapsuleHeight - btnSize) / 2,
                           width: btnSize,
                           height: btnSize,
                           child: IgnorePointer(
@@ -225,11 +254,15 @@ class _FloatingCapsuleBarState extends State<FloatingCapsuleBar>
                             ),
                           ),
                         ),
-                      SizedBox(
-                        key: const ValueKey('phone_bottom_nav_capsule'),
-                        width: capsuleWidth,
-                        height: Tok.navCapsuleHeight,
-                        child: child,
+                      Positioned(
+                        left: 0,
+                        top: accTop,
+                        child: SizedBox(
+                          key: const ValueKey('phone_bottom_nav_capsule'),
+                          width: capsuleWidth,
+                          height: Tok.navCapsuleHeight,
+                          child: child,
+                        ),
                       ),
                     ],
                   ),

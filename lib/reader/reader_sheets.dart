@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -57,12 +58,17 @@ Future<T?> _panel<T>(
       barrierColor: Colors.black.withValues(alpha: .25),
       builder: (ctx) {
         final size = MediaQuery.sizeOf(ctx);
-        return Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: 720, maxHeight: size.height * .9),
-            child: Material(
-              color: Colors.transparent,
-              child: themedFrame(size.height * height.clamp(.4, .9)),
+        final keyboard = MediaQuery.viewInsetsOf(ctx).bottom;
+        final room = size.height - keyboard;
+        return Padding(
+          padding: EdgeInsets.only(bottom: keyboard),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 720, maxHeight: room * .9),
+              child: Material(
+                color: Colors.transparent,
+                child: themedFrame(math.min(size.height * height.clamp(.4, .9), room * .9)),
+              ),
             ),
           ),
         );
@@ -74,7 +80,17 @@ Future<T?> _panel<T>(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (ctx) => themedFrame(MediaQuery.sizeOf(ctx).height * height),
+    // 弹出输入法时面板整块浮到输入法上面，高度不够就压矮（里面的内容自己滚）。
+    // 根因（作者 12-19 截图）：面板高度写死、贴着屏幕底，输入法弹起就把下半截（正在写的笔记）盖住。
+    builder: (ctx) {
+      final mq = MediaQuery.of(ctx);
+      final keyboard = mq.viewInsets.bottom;
+      final room = mq.size.height - keyboard - mq.padding.top - 12;
+      return Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: themedFrame(math.min(mq.size.height * height, room)),
+      );
+    },
   );
 }
 

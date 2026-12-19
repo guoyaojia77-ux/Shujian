@@ -171,11 +171,14 @@ const pointRect = (doc, node, offset) => {
 // 越界端点放到「moving 那一行」的行首 / 行尾——不用越界点自己的纵坐标：相邻页行距、分段不同，
 // 拖把手时 Chromium 的取点也比手指高，实测会落到别的行。放完若与另一端重合（选区变空），
 // 退回 moving 本身；再不行就夹到页首 / 页尾。绝不把选区夹没。
-const clampSelectionTo = (range, sel, doc, moving) => {
+// [书笺补丁 P11] keep：跨页延伸时留在前一页的那一端（用户有意选过去的），不夹回。
+const clampSelectionTo = (range, sel, doc, moving, keep) => {
     if (range.startContainer.ownerDocument !== doc) return
     const a = [sel.anchorNode, sel.anchorOffset]
     const f = [sel.focusNode, sel.focusOffset]
-    const ca = comparePointSafe(range, ...a), cf = comparePointSafe(range, ...f)
+    const kept = p => keep && p[0] === keep[0] && p[1] === keep[1]
+    const ca = kept(a) ? 0 : comparePointSafe(range, ...a)
+    const cf = kept(f) ? 0 : comparePointSafe(range, ...f)
     if (ca === 0 && cf === 0) return
     if (Number.isNaN(ca) || Number.isNaN(cf)) return
     const page = range.getBoundingClientRect()
@@ -195,6 +198,20 @@ const clampSelectionTo = (range, sel, doc, moving) => {
     const na = ca === 0 ? a : place(ca, cf === 0 ? f : [null, -1])
     const nf = cf === 0 ? f : place(cf, na)
     sel.setBaseAndExtent(na[0], na[1], nf[0], nf[1])
+}
+
+// [书笺补丁 P11] 顶到页尾多久算「停住」
+const SEL_EDGE_HOLD_MS = 650
+const atPageEnd = (range, doc, p) => {
+    const c = comparePointSafe(range, ...p)
+    if (Number.isNaN(c) || c < 0) return false
+    if (c > 0) return true
+    try {
+        const rest = doc.createRange()
+        rest.setStart(p[0], p[1])
+        rest.setEnd(range.endContainer, range.endOffset)
+        return rest.toString().replace(/\s/g, '').length <= 1
+    } catch { return false }
 }
 
 const setSelectionTo = (target, collapse) => {
@@ -1214,7 +1231,31 @@ export class Paginator extends HTMLElement {
         const range = this.#lastVisibleRange
         const sel = doc?.getSelection()
         if (!range || !sel || sel.type !== 'Range') return
-        clampSelectionTo(range, sel, doc, this.#selTrack?.moving)
+        // [书笺补丁 P11] 拖到页尾停住够久再松手 = 想接着选下一页：翻页并把下一页第一个字框进来（学 Apple 图书）
+        const t = this.#selTrack
+        if (t?.edge && performance.now() - t.edge.since >= SEL_EDGE_HOLD_MS)
+            return this.#extendSelectionToNextPage(doc, sel, t.edge)
+        clampSelectionTo(range, sel, doc, t?.moving, this.#crossAnchor)
+    }
+    // [书笺补丁 P11] 跨页选字。只在同一章内（下一页是同一份文档时选区才跨得过去）；做不到就照 P10 夹回本页。
+    // 改选区只在这里（选区已稳定、手指已松开）做，拖动途中不碰（P10 的教训）。
+    #crossAnchor = null
+    async #extendSelectionToNextPage(doc, sel, edge) {
+        const fixed = edge.which === 'f' ? [sel.anchorNode, sel.anchorOffset] : [sel.focusNode, sel.focusOffset]
+        const range = this.#lastVisibleRange
+        const forward = comparePointSafe(range, ...fixed) <= 0
+        if (!forward || this.page >= this.pages - 2) {
+            clampSelectionTo(range, sel, doc, this.#selTrack?.moving, this.#crossAnchor)
+            return
+        }
+        this.#selTrack = null
+        await this.next()
+        const next = this.#lastVisibleRange
+        if (this.#view?.document !== doc || !next || next === range) return
+        sel.setBaseAndExtent(fixed[0], fixed[1], next.startContainer, next.startOffset)
+        sel.modify?.('extend', 'forward', 'character')
+        this.#crossAnchor = fixed
+        this.dispatchEvent(new CustomEvent('selection-crossed-page'))
     }
     // [书笺补丁 P10] 只记录不修改：哪一端在动、它最后一次还在当前页时在哪（给 settleSelection 定行）
     #selTrack = null
@@ -1222,6 +1263,7 @@ export class Paginator extends HTMLElement {
         const range = this.#lastVisibleRange
         if (this.scrolled || !range || !sel || sel.isCollapsed || !sel.rangeCount) {
             this.#selTrack = null
+            this.#crossAnchor = null
             return
         }
         const prev = this.#selTrack
@@ -1234,8 +1276,22 @@ export class Paginator extends HTMLElement {
             const r = pointRect(doc, ...changed)
             if (r && (r.height || r.top)) moving = { node: changed[0], offset: changed[1], y: r.top + r.height / 2 }
         }
-        this.#selTrack = { a, f, moving }
+        // [书笺补丁 P11] 正在动的那一端是否顶到了页尾（越过页尾，或离页尾不到两个字）；顶住时记下从何时起
+        let edge = prev?.edge ?? null
+        if (changed) {
+            const which = changed === f ? 'f' : 'a'
+            edge = atPageEnd(range, doc, changed) ? (edge?.which === which ? edge : { which, since: performance.now() }) : null
+            clearTimeout(this.#edgeTimer)
+            if (edge) {
+                const e = edge
+                this.#edgeTimer = setTimeout(() => {
+                    if (this.#selTrack?.edge === e) this.dispatchEvent(new CustomEvent('selection-edge-hold'))
+                }, SEL_EDGE_HOLD_MS)
+            }
+        }
+        this.#selTrack = { a, f, moving, edge }
     }
+    #edgeTimer
     // [书笺补丁 P8] 退出字号拖动预览，执行一次 expand + 重锚定位 + relocate
     commitPreview() {
         this.removeAttribute('previewing')

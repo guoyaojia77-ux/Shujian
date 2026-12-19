@@ -177,10 +177,9 @@ class _NameInputSheetContentState<T> extends State<_NameInputSheetContent<T>> {
   @override
   Widget build(BuildContext context) {
     final tok = Tok.of(context);
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-
+    // 输入法由 showGlassBottomSheet 统一让开，这里不再垫
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

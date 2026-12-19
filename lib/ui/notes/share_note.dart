@@ -14,6 +14,7 @@ import '../../share/note_export.dart';
 import '../theme/tokens.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/glass_sheet.dart';
+import '../widgets/shujian_toast.dart';
 import '../../design/fx.dart';
 import '../widgets/shujian_logo.dart';
 import 'attach/attachment_view.dart';
@@ -138,7 +139,21 @@ class _ShareImagePageState extends State<ShareImagePage> {
     _precacheEmbeds();
   }
 
-  Future<void> _share() async {
+  /// 相册名固定（不随界面语言变，换了语言也还存进同一个相册）。
+  static const _album = '书笺'; // l10n-ok: 相册名固定（文件夹名），不随界面语言变
+
+  Future<void> _share() => _run(context.l.shareAsImage, (files) async {
+        await widget.sharer.shareFiles(files, mime: 'image/png', chooserTitle: context.l.shareNote);
+      });
+
+  /// 存到相册（作者 12-19：长图分享要能直接下载到本地）。
+  Future<void> _save() => _run(context.l.saveToAlbum, (files) async {
+        final where = await widget.sharer.saveImagesToGallery(files, album: _album);
+        if (mounted) ShujianToast.show(context, message: context.l.savedToAlbum(where));
+      });
+
+  /// 截好图（长便签分几张）再交给 [then]；出错原话弹出来。
+  Future<void> _run(String source, Future<void> Function(List<File> files) then) async {
     if (_busy) return;
     setState(() => _busy = true);
     final l = context.l;
@@ -174,9 +189,9 @@ class _ShareImagePageState extends State<ShareImagePage> {
           image.dispose();
         }
       }
-      await widget.sharer.shareFiles(files, mime: 'image/png', chooserTitle: l.shareNote);
+      await then(files);
     } catch (err, st) {
-      if (mounted) await showErrorSheet(context, source: l.shareAsImage, error: err, stackTrace: st);
+      if (mounted) await showErrorSheet(context, source: source, error: err, stackTrace: st);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -233,16 +248,28 @@ class _ShareImagePageState extends State<ShareImagePage> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  key: const ValueKey('share_image_confirm'),
-                  onPressed: _busy ? null : _share,
-                  icon: _busy
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.ios_share_rounded),
-                  label: Text(_busy ? l.preparing : l.shareImage),
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      key: const ValueKey('share_image_save'),
+                      onPressed: _busy ? null : _save,
+                      icon: const Icon(Icons.download_rounded),
+                      label: Text(l.saveToAlbum),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const ValueKey('share_image_confirm'),
+                      onPressed: _busy ? null : _share,
+                      icon: _busy
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.ios_share_rounded),
+                      label: Text(_busy ? l.preparing : l.shareImage),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

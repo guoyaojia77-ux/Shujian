@@ -16,8 +16,15 @@ abstract final class ReaderEvent {
   static const relocate = 'relocate';
 
   /// 用户选中了文字（手指抬起后）。{cfiRange, text, rect:{x,y,w,h}}（rect 是 WebView 内 CSS 像素）
+  /// merge：新选区和书上已有划线重叠时给出并集 {cfiRange, text, absorbed:[被并进来的划线的 cfiRange]}，否则 null。
   static const selection = 'selection';
   static const selectionCleared = 'selectionCleared';
+
+  /// 跨页选字（foliate P11）：拖选区一端顶在页尾停住了（松手就翻到下一页接着选）。{}
+  static const selectionEdgeHold = 'selectionEdgeHold';
+
+  /// 跨页选字：已翻到下一页，选区接上了下一页第一个字。{}
+  static const selectionCrossedPage = 'selectionCrossedPage';
 
   /// 点到了已有高亮。{cfiRange, rect}
   static const annotationTap = 'annotationTap';

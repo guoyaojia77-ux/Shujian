@@ -174,9 +174,19 @@ class _ReaderPageState extends State<ReaderPage> {
           chrome = false;
           menuOpen = false;
           lineGuideMenuOpen = false;
-          selection = SelectionInfo(d['cfiRange'] as String, d['text'] as String, _rect(d['rect'] as Map?));
+          selection = SelectionInfo(
+            d['cfiRange'] as String,
+            d['text'] as String,
+            _rect(d['rect'] as Map?),
+            merge: HighlightMergePlan.fromJson(d['merge']),
+          );
         });
         _armQuickHighlight();
+      case ReaderEvent.selectionEdgeHold:
+        HapticFeedback.selectionClick();
+        _showHint(context.l.readerSelEdgeHint);
+      case ReaderEvent.selectionCrossedPage:
+        if (hint == context.l.readerSelEdgeHint) setState(() => hint = null);
       case ReaderEvent.selectionCleared:
         _quickTimer?.cancel();
         _handleDragging = false; // 选区没了，拖把手必然结束（防止没等到 settled 时标记卡住）
@@ -244,7 +254,9 @@ class _ReaderPageState extends State<ReaderPage> {
         s.diagnostics.record(DiagLevel.warning, 'reader', '[${d['stage']}] ${d['message']}');
       case ReaderEvent.error:
         final stage = d['stage'], msg = d['message'];
-        s.diagnostics.record(DiagLevel.error, 'reader', context.l.engineError(stage, msg), stack: d['stack'] == null ? null : StackTrace.fromString('${d['stack']}'));
+        // 诊断里附上系统 WebView 内核版本：老 WebView 缺新函数是这类报错的常见根因（12-19 华为）
+        final webview = d['webview'] == null ? '' : ' · WebView ${d['webview']}';
+        s.diagnostics.record(DiagLevel.error, 'reader', '${context.l.engineError(stage, msg)}$webview', stack: d['stack'] == null ? null : StackTrace.fromString('${d['stack']}'));
         // 回原文闪烁只是点缀，失败不影响读书：原话进诊断日志（设置里能看到），不在读书页上弹一大段英文
         if (stage == 'flash') return;
         setState(() => error = context.l.engineError(stage, msg));
@@ -411,6 +423,9 @@ class _ReaderPageState extends State<ReaderPage> {
     final sel = selection;
     final b = book;
     if (sel == null || b == null) return null;
+    final plan = sel.merge;
+    final absorbed = [for (final c in plan?.absorbed ?? const <String>[]) ?highlights[c]];
+    if (plan != null && absorbed.isNotEmpty) return _mergeInto(plan, absorbed);
     try {
       final r = await s.annotations.createHighlight(
         bookId: b.id,
@@ -428,6 +443,46 @@ class _ReaderPageState extends State<ReaderPage> {
       return r;
     } catch (e) {
       setState(() => error = context.l.highlightFailed(e));
+      return null;
+    }
+  }
+
+  /// 新选区和已有划线重叠：不另建，把它们并成一条（留最早划的那条：颜色、笔记都跟它走，其余的笔记接在后面）。
+  Future<(Highlight, Note)?> _mergeInto(HighlightMergePlan plan, List<Highlight> absorbed) async {
+    absorbed.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final keep = absorbed.first;
+    try {
+      final (h, note, token) = await s.annotations.mergeHighlights(
+        keepId: keep.id,
+        absorbIds: [for (final a in absorbed.skip(1)) a.id],
+        cfiRange: plan.cfiRange,
+        text: plan.text,
+        fraction: keep.fraction < fraction ? keep.fraction : fraction,
+      );
+      for (final a in absorbed) {
+        highlights.remove(a.cfiRange);
+        await engine?.send(ReaderCommand.removeAnnotation, {'value': a.cfiRange});
+      }
+      highlights[h.cfiRange] = h;
+      await engine?.send(ReaderCommand.addAnnotation, _annotationJson(h));
+      if (mounted) setState(() => selection = null);
+      await engine?.send(ReaderCommand.clearSelection);
+      if (mounted) {
+        ShujianToast.show(context, message: context.l.undoMessage(token), actionLabel: context.l.undo, onAction: () async {
+          await token.undo();
+          highlights.remove(h.cfiRange);
+          await engine?.send(ReaderCommand.removeAnnotation, {'value': h.cfiRange});
+          for (final a in absorbed) {
+            final back = await s.annotations.highlight(a.id);
+            if (back == null || back.hidden) continue;
+            highlights[back.cfiRange] = back;
+            await engine?.send(ReaderCommand.addAnnotation, _annotationJson(back));
+          }
+        });
+      }
+      return (h, note);
+    } catch (e) {
+      if (mounted) setState(() => error = context.l.highlightFailed(e));
       return null;
     }
   }
@@ -807,7 +862,25 @@ class SelectionInfo {
   final String cfiRange;
   final String text;
   final Rect rect;
-  const SelectionInfo(this.cfiRange, this.text, this.rect);
+
+  /// 和书上已有划线重叠时，引擎算好的并集；没有重叠为 null。
+  final HighlightMergePlan? merge;
+  const SelectionInfo(this.cfiRange, this.text, this.rect, {this.merge});
+}
+
+/// 引擎给的划线合并方案：并集的位置、原文，以及被并进来的划线（按它们的 cfiRange 认）。
+class HighlightMergePlan {
+  final String cfiRange;
+  final String text;
+  final List<String> absorbed;
+  const HighlightMergePlan(this.cfiRange, this.text, this.absorbed);
+
+  static HighlightMergePlan? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final list = json['absorbed'];
+    if (list is! List || list.isEmpty) return null;
+    return HighlightMergePlan(json['cfiRange'] as String, json['text'] as String, [for (final c in list) c as String]);
+  }
 }
 
 class TocItem {

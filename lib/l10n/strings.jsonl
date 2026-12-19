@@ -438,3 +438,7 @@
 {"k": "visionNoticeTitle", "zh": "扫描和识字会联网发用量统计", "en": "Scanning and text recognition send usage metrics", "ja": "スキャンと文字認識は利用統計を送信します"}
 {"k": "visionNoticeBody", "zh": "这两项用的是 Google ML Kit。图片和认出的文字只在手机上处理，不会发出去；但 ML Kit 会向 Google 发送用量统计：手机型号、系统版本、书笺版本、一个安装标识、耗时、图片尺寸、出错码。Google 没有提供关闭办法。扫描文档还需要手机有 Google Play 服务。\n\n书笺的其他功能不受影响，也不会因此联网。", "en": "These two features use Google ML Kit. Images and recognized text are processed on your phone and never sent, but ML Kit sends usage metrics to Google: device model, OS version, app version, an installation identifier, latency, image size and error codes. Google offers no way to turn this off. Scanning also requires Google Play services.\n\nNothing else in Shujian is affected or goes online because of this.", "ja": "この 2 つは Google ML Kit を使います。画像と認識した文字は端末内で処理され、送信されません。ただし ML Kit は利用統計（機種、OS バージョン、アプリのバージョン、インストール識別子、処理時間、画像サイズ、エラーコード）を Google に送信し、オフにする方法はありません。スキャンには Google Play 開発者サービスも必要です。\n\n書箋のほかの機能には影響せず、これが理由で通信することもありません。"}
 {"k": "visionNoticeContinue", "zh": "知道了，继续", "en": "Got it, continue", "ja": "了解して続ける"}
+{"k": "undoMergedHighlights", "p": "count:int", "zh": "已把 {count} 条划线并成一条", "en": "Merged {count} highlights into one", "ja": "{count} 件のハイライトを 1 つにまとめました"}
+{"k": "readerSelEdgeHint", "zh": "松手翻到下一页，接着选", "en": "Release to continue on the next page", "ja": "指を離すと次のページへ続けて選択"}
+{"k": "saveToAlbum", "zh": "存到相册", "en": "Save to Photos", "ja": "写真に保存"}
+{"k": "savedToAlbum", "p": "where:String", "zh": "已存到相册：{where}", "en": "Saved to Photos: {where}", "ja": "写真に保存しました：{where}"}

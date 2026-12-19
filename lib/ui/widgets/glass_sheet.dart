@@ -5,6 +5,7 @@ import '../theme/tokens.dart';
 
 /// 统一的毛玻璃底部面板（视觉语言 v2）：
 /// 透出底层页面色光，配超椭圆圆角与玻璃边缘反光；内部不再嵌套 [Glass]。
+/// 弹出输入法时整块面板浮到输入法上面（高度不够就让内容在里面滚），内容自己不用再管输入法（作者 12-19：被输入法盖住）。
 Future<T?> showGlassBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -25,9 +26,10 @@ Future<T?> showGlassBottomSheet<T>({
     useSafeArea: true,
     builder: (sheetContext) {
       final t = Tok.of(sheetContext);
-      final bottomPad = MediaQuery.of(sheetContext).padding.bottom;
+      final bottomPad = MediaQuery.paddingOf(sheetContext).bottom;
+      final keyboard = MediaQuery.viewInsetsOf(sheetContext).bottom;
       return Padding(
-        padding: EdgeInsets.fromLTRB(10, 0, 10, bottomPad > 0 ? bottomPad : 10),
+        padding: EdgeInsets.fromLTRB(10, 0, 10, keyboard > 0 ? keyboard + 10 : (bottomPad > 0 ? bottomPad : 10)),
         child: Glass(
           radius: Tok.sheetRadius,
           blur: 34,

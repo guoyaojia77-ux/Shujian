@@ -36,6 +36,9 @@ class NoteMark {
 
   NoteMark _span(int s, int e) => NoteMark(type, s, e, ink: ink, ref: ref);
 
+  /// 整体挪 [by] 个字（把一段正文接到另一段后面时用）。
+  NoteMark shifted(int by) => _span(start + by, end + by);
+
   Map<String, Object> toJson() =>
       {'t': type.name, 's': start, 'e': end, if (ink != null) 'c': ink!.name, if (ref != null) 'r': ref!};
 

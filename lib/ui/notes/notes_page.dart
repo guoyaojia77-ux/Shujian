@@ -14,12 +14,14 @@ import '../widgets/empty_state_view.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/fluid_transition.dart';
 import '../widgets/glass_sheet.dart';
+import '../widgets/glass_menu.dart';
 import '../widgets/shujian_toast.dart';
 import '../widgets/stagger_in.dart';
 import '../widgets/two_step_confirm_button.dart';
 import '../../l10n/l10n.dart';
 import 'notebook_detail_page.dart';
 import 'notebook_widgets.dart';
+import '../widgets/back_dismiss.dart';
 import 'notebooks_grid_page.dart';
 
 /// 便签视图：平铺（卡片网格）/ 列表（一行一条）/ 按笔记库分组（手风琴）。
@@ -481,7 +483,7 @@ class NotesPageState extends State<NotesPage> {
   /// 右上角 ⋮ 毛玻璃菜单：平铺 / 列表 / 按笔记库分组（手风琴）切换、选择、新建笔记库。
   Future<void> _showMoreMenu() async {
     if (_dropdownOpen) setState(() => _dropdownOpen = false);
-    await showGlassBottomSheet<void>(
+    await showGlassMenu<void>(
       context: context,
       builder: (sheetContext) {
         return Padding(
@@ -546,7 +548,7 @@ class NotesPageState extends State<NotesPage> {
 
   Future<void> _showCardMenu(NoteSummary item) async {
     final services = AppScope.of(context);
-    await showGlassBottomSheet<void>(
+    await showGlassMenu<void>(
       context: context,
       builder: (sheetContext) {
         final t = Tok.of(sheetContext);
@@ -664,7 +666,10 @@ class NotesPageState extends State<NotesPage> {
     final bottomPadding = MediaQuery.of(context).padding.bottom +
         (_selectionMode ? 112.0 : (isTablet ? 92.0 : 112.0));
 
-    return ColoredBox(
+    return BackDismissScope(
+      active: _selectionMode,
+      onDismiss: () => _setSelectionMode(false),
+      child: ColoredBox(
       color: tok.bg,
       child: Stack(
         children: [
@@ -894,6 +899,7 @@ class NotesPageState extends State<NotesPage> {
           ),
         ],
       ),
+    ),
     );
   }
 

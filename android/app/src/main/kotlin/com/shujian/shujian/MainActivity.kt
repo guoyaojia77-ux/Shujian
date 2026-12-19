@@ -1,7 +1,12 @@
 package com.shujian.shujian
 
+import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.Environment
+import android.provider.MediaStore
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -182,10 +187,65 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val REQ_SCAN = 4711
+        const val REQ_SAVE_IMAGES = 4712
     }
 
     /** 正在等系统扫描界面返回的那次调用（同一时间只允许一次）。 */
     private var pendingScan: MethodChannel.Result? = null
+    private var pendingSave: ((Boolean) -> Unit)? = null
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_SAVE_IMAGES) return
+        val cb = pendingSave
+        pendingSave = null
+        cb?.invoke(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+    }
+
+    // 便签长图存相册：安卓 10+ 走 MediaStore（不用权限，存到 Pictures/<相册>）；9 及以下写公共图片目录再让媒体库收录。
+    // 在后台线程写，写完回主线程报结果；任何一步失败都把原话报回去。
+    private fun saveImages(files: List<File>, album: String, result: MethodChannel.Result) {
+        Thread {
+            try {
+                val where = "${Environment.DIRECTORY_PICTURES}/$album"
+                for (f in files) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val values = ContentValues().apply {
+                            put(MediaStore.Images.Media.DISPLAY_NAME, f.name)
+                            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                            put(MediaStore.Images.Media.RELATIVE_PATH, where)
+                            put(MediaStore.Images.Media.IS_PENDING, 1)
+                        }
+                        val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                            ?: throw IllegalStateException("相册拒绝新建图片：${f.name}")
+                        try {
+                            val out = contentResolver.openOutputStream(uri)
+                                ?: throw IllegalStateException("打不开相册里的新图片：$uri")
+                            out.use { o -> f.inputStream().use { it.copyTo(o) } }
+                            values.clear()
+                            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                            contentResolver.update(uri, values, null, null)
+                        } catch (e: Exception) {
+                            contentResolver.delete(uri, null, null)
+                            throw e
+                        }
+                    } else {
+                        @Suppress("DEPRECATION")
+                        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), album)
+                        if (!dir.exists() && !dir.mkdirs()) throw IllegalStateException("建不了相册文件夹：${dir.path}")
+                        var target = File(dir, f.name)
+                        var n = 2
+                        while (target.exists()) target = File(dir, "${f.nameWithoutExtension} ($n).${f.extension}").also { n++ }
+                        f.copyTo(target)
+                        MediaScannerConnection.scanFile(this, arrayOf(target.path), arrayOf("image/png"), null)
+                    }
+                }
+                runOnUiThread { result.success(where) }
+            } catch (e: Exception) {
+                runOnUiThread { result.error("save_failed", "${e.javaClass.simpleName}: ${e.message}", null) }
+            }
+        }.start()
+    }
 
     @Deprecated("FlutterActivity 不是 ComponentActivity，只能用旧的 onActivityResult 接扫描结果")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -382,6 +442,30 @@ class MainActivity : FlutterActivity() {
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         })
                         result.success(null)
+                    }
+                    "saveImages" -> {
+                        val files = (call.argument<List<String>>("paths") ?: emptyList()).map { File(it) }
+                        val missing = files.firstOrNull { !it.exists() }
+                        if (files.isEmpty() || missing != null) {
+                            result.error("no_file", "要存的图片不存在：${missing?.path ?: "（空）"}", null)
+                            return@setMethodCallHandler
+                        }
+                        val album = call.argument<String>("album") ?: "Shujian"
+                        val perm = android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                            checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {
+                            if (pendingSave != null) {
+                                result.error("busy", "上一次存相册还在等权限", null)
+                                return@setMethodCallHandler
+                            }
+                            pendingSave = { granted ->
+                                if (granted) saveImages(files, album, result)
+                                else result.error("permission_denied", "没有得到存储权限，图片没有存进相册", null)
+                            }
+                            requestPermissions(arrayOf(perm), REQ_SAVE_IMAGES)
+                            return@setMethodCallHandler
+                        }
+                        saveImages(files, album, result)
                     }
                     "view" -> {
                         val file = File(call.argument<String>("path") ?: "")

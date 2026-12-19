@@ -445,6 +445,10 @@ abstract class L10n {
   String get visionNoticeTitle;
   String get visionNoticeBody;
   String get visionNoticeContinue;
+  String undoMergedHighlights(int count);
+  String get readerSelEdgeHint;
+  String get saveToAlbum;
+  String savedToAlbum(String where);
 }
 
 class L10nZh extends L10n {
@@ -1331,6 +1335,14 @@ class L10nZh extends L10n {
   String get visionNoticeBody => '这两项用的是 Google ML Kit。图片和认出的文字只在手机上处理，不会发出去；但 ML Kit 会向 Google 发送用量统计：手机型号、系统版本、书笺版本、一个安装标识、耗时、图片尺寸、出错码。Google 没有提供关闭办法。扫描文档还需要手机有 Google Play 服务。\n\n书笺的其他功能不受影响，也不会因此联网。';
   @override
   String get visionNoticeContinue => '知道了，继续';
+  @override
+  String undoMergedHighlights(int count) => '已把 ${count} 条划线并成一条';
+  @override
+  String get readerSelEdgeHint => '松手翻到下一页，接着选';
+  @override
+  String get saveToAlbum => '存到相册';
+  @override
+  String savedToAlbum(String where) => '已存到相册：${where}';
 }
 
 class L10nEn extends L10n {
@@ -2217,6 +2229,14 @@ class L10nEn extends L10n {
   String get visionNoticeBody => 'These two features use Google ML Kit. Images and recognized text are processed on your phone and never sent, but ML Kit sends usage metrics to Google: device model, OS version, app version, an installation identifier, latency, image size and error codes. Google offers no way to turn this off. Scanning also requires Google Play services.\n\nNothing else in Shujian is affected or goes online because of this.';
   @override
   String get visionNoticeContinue => 'Got it, continue';
+  @override
+  String undoMergedHighlights(int count) => 'Merged ${count} highlights into one';
+  @override
+  String get readerSelEdgeHint => 'Release to continue on the next page';
+  @override
+  String get saveToAlbum => 'Save to Photos';
+  @override
+  String savedToAlbum(String where) => 'Saved to Photos: ${where}';
 }
 
 class L10nJa extends L10n {
@@ -3103,4 +3123,12 @@ class L10nJa extends L10n {
   String get visionNoticeBody => 'この 2 つは Google ML Kit を使います。画像と認識した文字は端末内で処理され、送信されません。ただし ML Kit は利用統計（機種、OS バージョン、アプリのバージョン、インストール識別子、処理時間、画像サイズ、エラーコード）を Google に送信し、オフにする方法はありません。スキャンには Google Play 開発者サービスも必要です。\n\n書箋のほかの機能には影響せず、これが理由で通信することもありません。';
   @override
   String get visionNoticeContinue => '了解して続ける';
+  @override
+  String undoMergedHighlights(int count) => '${count} 件のハイライトを 1 つにまとめました';
+  @override
+  String get readerSelEdgeHint => '指を離すと次のページへ続けて選択';
+  @override
+  String get saveToAlbum => '写真に保存';
+  @override
+  String savedToAlbum(String where) => '写真に保存しました：${where}';
 }

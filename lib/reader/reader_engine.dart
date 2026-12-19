@@ -19,9 +19,13 @@ class EngineMessage {
 class EngineError implements Exception {
   final String stage;
   final String message;
-  EngineError(this.stage, this.message);
+
+  /// 系统 WebView 内核（如 Chrome/114.0.5735.196）。引擎报错多和它有关，随报错原话一起记下。
+  final String? webview;
+  EngineError(this.stage, this.message, {this.webview});
   @override
-  String toString() => '阅读引擎[$stage]：$message'; // l10n-ok: 报错原话，进日志和错误报告
+  String toString() =>
+      '阅读引擎[$stage]：$message${webview == null ? '' : ' · WebView $webview'}'; // l10n-ok: 报错原话，进日志和错误报告
 }
 
 /// 包一个 WebView + 本地服务 + JS 通道。阅读页和元数据探针共用。
@@ -89,7 +93,11 @@ class ReaderEngine {
         .timeout(timeout, onTimeout: () => throw EngineError(type, '等待 $timeout 仍无响应'))
         .then((m) {
       if (m.type == ReaderEvent.error) {
-        throw EngineError(m.data['stage']?.toString() ?? '?', m.data['message']?.toString() ?? '');
+        throw EngineError(
+          m.data['stage']?.toString() ?? '?',
+          m.data['message']?.toString() ?? '',
+          webview: m.data['webview']?.toString(),
+        );
       }
       return m;
     });

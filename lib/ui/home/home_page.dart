@@ -15,6 +15,7 @@ import '../widgets/empty_state_view.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/formatters.dart';
 import '../widgets/glass_sheet.dart';
+import '../widgets/glass_menu.dart';
 import '../widgets/import_flow.dart';
 import '../widgets/shujian_logo.dart';
 import '../widgets/stagger_in.dart';
@@ -372,7 +373,7 @@ class _HomeHeader extends StatelessWidget {
   }
 
   Future<void> _showHomeMoreMenu(BuildContext context) async {
-    await showGlassBottomSheet<void>(
+    await showGlassMenu<void>(
       context: context,
       builder: (sheetContext) {
         return Padding(
