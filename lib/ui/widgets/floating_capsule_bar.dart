@@ -173,9 +173,12 @@ class _FloatingCapsuleBarState extends State<FloatingCapsuleBar>
           final availWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : 360.0;
           final rowMaxWidth = math.min(availWidth, 420.0);
           final fullCapsuleWidth = math.min(availWidth, 360.0);
+          // 胶囊最窄 160，但绝不宽过可用宽度：小窗/分屏/超大字号下可用宽度可能不足 160，
+          // 之前把 160 当硬下限，clamp(160, totalWidth) 下限大于上限直接抛 ArgumentError（12-19 华为诊断）
+          final minCapsuleWidth = math.min(160.0, availWidth);
           final compactCapsuleWidth = math.min(
-            300.0,
-            math.max(160.0, rowMaxWidth - btnSize - gap),
+            math.min(300.0, availWidth),
+            math.max(minCapsuleWidth, rowMaxWidth - btnSize - gap),
           );
           final compactRowWidth = math.min(availWidth, compactCapsuleWidth + gap + btnSize);
 
@@ -198,7 +201,7 @@ class _FloatingCapsuleBarState extends State<FloatingCapsuleBar>
                 final totalWidth = ui.lerpDouble(fullCapsuleWidth, compactRowWidth, sClamped)!;
                 final capsuleWidth = ui
                     .lerpDouble(fullCapsuleWidth, compactCapsuleWidth, s)!
-                    .clamp(160.0, totalWidth);
+                    .clamp(minCapsuleWidth, totalWidth);
 
                 final showTrailing =
                     activeTrailing != null && (widget.trailingAction != null || raw > 0.0);

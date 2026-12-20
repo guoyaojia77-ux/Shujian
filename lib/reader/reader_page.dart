@@ -35,8 +35,6 @@ class ReaderPage extends StatefulWidget {
   State<ReaderPage> createState() => _ReaderPageState();
 }
 
-/// 引擎要求的最低 Chromium 版本（Object.groupBy 等，见坑清单 P-10）。
-const int kMinChromium = 117;
 const kReaderStyleKey = 'reader.style';
 const kLastColorKey = 'reader.lastColor';
 
@@ -130,8 +128,8 @@ class _ReaderPageState extends State<ReaderPage> {
     final ua = await e.controller.getUserAgent() ?? '';
     final m = RegExp(r'Chrome/(\d+)').firstMatch(ua);
     final v = m == null ? null : int.tryParse(m.group(1)!);
-    if (v != null && v < kMinChromium) {
-      setState(() => error = context.l.webViewTooOld(v, kMinChromium));
+    if (v != null && v < kEngineMinChromium) {
+      setState(() => error = context.l.webViewTooOld(v, kEngineMinChromium));
     }
   }
 

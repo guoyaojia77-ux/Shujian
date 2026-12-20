@@ -184,6 +184,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('可用宽度不足 160 时底栏不崩（华为诊断 Invalid argument(s): 160.0）', (tester) async {
+    const items = [
+      NavTabItem(label: 'A', icon: Icons.circle_outlined, activeIcon: Icons.circle),
+      NavTabItem(label: 'B', icon: Icons.circle_outlined, activeIcon: Icons.circle),
+      NavTabItem(label: 'C', icon: Icons.circle_outlined, activeIcon: Icons.circle),
+    ];
+    for (final width in [80.0, 150.0, 200.0]) {
+      for (final trailing in [false, true]) {
+        await tester.pumpWidget(MaterialApp(
+          theme: ShujianTheme.light,
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                width: width,
+                child: FloatingCapsuleBar(
+                  currentIndex: 0,
+                  items: items,
+                  onTap: (_) {},
+                  trailingAction: trailing ? const SizedBox.square(dimension: 40) : null,
+                ),
+              ),
+            ),
+          ),
+        ));
+        await tester.pumpAndSettle();
+        final err = tester.takeException();
+        // 只看 clamp 崩溃：窄到放不下图标时的 RenderFlex 溢出是另一回事（布局警告，不是崩溃）
+        expect(err is ArgumentError, isFalse, reason: 'width=$width trailing=$trailing: $err');
+      }
+    }
+  });
+
   testWidgets('StaggerIn 错落淡入不残留挂起 Timer，减少动态效果时直接呈现', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

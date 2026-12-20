@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shujian/reader/reader_engine.dart' show kEngineMinChromium;
 
 /// 阅读引擎能跑在多老的系统 WebView 上（12-19：华为手机 WebView 较旧，开书报「Object.groupBy is not a function」）。
 ///
@@ -9,7 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// pdf.js 必须是官方 legacy 构建（自带 core-js，主线程和 worker 都补齐）。
 /// 以后升级 foliate / pdf.js 或新写引擎代码，只要用上了基线之后的新函数又没补，这里就失败——不用等用户在老手机上撞到。
 void main() {
-  const baseline = 89;
+  // 和阅读页「WebView 过旧」提示用同一个数（12-20：提示里写死 117，0.2.1 补齐后没跟着降，Chrome 114 照样弹假警告）
+  const baseline = kEngineMinChromium;
   // (检测用的写法, 规范名, 最低 Chrome 版本)。只列「是内置函数、能按规范补」的；语法层面的新东西补不了，靠基线本身挡。
   final apis = <(RegExp, String, int)>[
     (RegExp(r'Object\.groupBy\('), 'Object.groupBy', 117),

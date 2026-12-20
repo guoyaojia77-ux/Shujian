@@ -16,6 +16,52 @@ const debounce = (f, wait, immediate) => {
 
 const lerp = (min, max, x) => x * (max - min) + min
 const easeOutQuad = x => 1 - (1 - x) * (1 - x)
+// [书笺补丁 P12] 松手吸附用临界阻尼弹簧，起始速度＝手指松开时的速度，页面不会在松手那一刻突然换速。
+// 原版固定 300ms easeOutQuad：起速只取决于剩余距离，手指快时松手猛减速、手指慢时松手猛加速，「不跟手」。
+// x(t) = b + (c1 + c2·t)·e^(−ωt)，c1 = a − b，c2 = v0 + ω·c1。ω = 0.018/ms，约 370ms 内收敛到 1% 以内。
+// 朝目标的初速封顶在 ω·|c1|：再快就会冲过页边再弹回（分页时会露出下一页一条边）。
+const SNAP_OMEGA = 0.018
+// t0：动画的时间原点＝手指松开那一刻（performance.now 时基）。松手后要先等一帧判断缩放、再等一帧起动画，
+// 若从第一帧才开始计时，页面会在松手处原地停两帧再走；从松手时刻算起，第一帧就落在弹簧该到的位置。
+const springTo = (a, b, v0, render, t0) => new Promise(resolve => {
+    const c1 = a - b
+    const toward = -Math.sign(c1)
+    let v = Number.isFinite(v0) ? v0 : 0
+    if (Math.sign(v) === toward && Math.abs(v) > SNAP_OMEGA * Math.abs(c1)) v = toward * SNAP_OMEGA * Math.abs(c1)
+    const c2 = v + SNAP_OMEGA * c1
+    let start
+    const step = now => {
+        if (document.hidden) { render(b); return resolve() }
+        start ??= Math.min(now, t0 ?? now)
+        const t = now - start
+        const e = Math.exp(-SNAP_OMEGA * t)
+        const x = (c1 + c2 * t) * e
+        const vel = (c2 - SNAP_OMEGA * (c1 + c2 * t)) * e
+        if ((Math.abs(x) < 0.5 && Math.abs(vel) < 0.02) || t > 1000) { render(b); return resolve() }
+        render(b + x)
+        requestAnimationFrame(step)
+    }
+    if (document.hidden) { render(b); return resolve() }
+    requestAnimationFrame(step)
+})
+// [书笺补丁 P12] 松手速度：取最近 100ms 内的位移 / 时间（原版只用最后一次 touchmove 的 dx/dt，
+// 一次触点抖动或两次事件挤在同一毫秒都会让速度乱跳，dt=0 时直接是 ±Infinity）。
+// 松手前手指已停住超过 80ms 视为 0：停住再松开不该被甩到下一页。
+const VELOCITY_WINDOW_MS = 100
+const VELOCITY_STALE_MS = 80
+const releaseVelocity = (samples, endTime) => {
+    const last = samples[samples.length - 1]
+    if (!last || endTime - last.t > VELOCITY_STALE_MS) return { vx: 0, vy: 0 }
+    let first = last
+    for (let i = samples.length - 1; i >= 0; i--) {
+        if (last.t - samples[i].t > VELOCITY_WINDOW_MS) break
+        first = samples[i]
+    }
+    const dt = last.t - first.t
+    if (dt <= 0) return { vx: 0, vy: 0 }
+    // 位移按「滚动方向」记：手指左移 → 滚动量增加，与 scrollBy 的 delta 同号
+    return { vx: (first.x - last.x) / dt, vy: (first.y - last.y) / dt }
+}
 const animate = (a, b, duration, ease, render) => new Promise(resolve => {
     let start
     const step = now => {
@@ -528,6 +574,14 @@ export class Paginator extends HTMLElement {
         this.#container[this.scrollProp] = v
     }
     #touchScrolled
+    #snapVelocity = 0 // [书笺补丁 P12] 本次吸附的起始速度（滚动方向 px/ms）
+    #releaseTime = null // [书笺补丁 P12] 手指松开的时刻，吸附弹簧从这一刻起算
+    #takeReleaseTime() { // 只用一次：用完清掉，别的来源的吸附不会拿到旧时刻
+        const t = this.#releaseTime
+        this.#releaseTime = null
+        this.#snapVelocity = 0
+        return t
+    }
     #lastVisibleRange
     constructor() {
         super()
@@ -901,6 +955,7 @@ export class Paginator extends HTMLElement {
             Math.max(min, Math.min(max, (start + end) / 2
                 + (isNaN(d) ? 0 : d))) / size)
 
+        this.#snapVelocity = velocity // [书笺补丁 P12]
         this.#scrollToPage(page, 'snap').then(() => {
             const dir = page <= 0 ? -1 : page >= pages - 1 ? 1 : null
             if (dir) return this.#goTo({
@@ -915,6 +970,7 @@ export class Paginator extends HTMLElement {
             x: touch?.screenX, y: touch?.screenY,
             t: e.timeStamp,
             vx: 0, xy: 0,
+            samples: [{ x: touch?.screenX, y: touch?.screenY, t: e.timeStamp }], // [书笺补丁 P12]
         }
     }
     #onTouchMove(e) {
@@ -942,10 +998,13 @@ export class Paginator extends HTMLElement {
         state.t = e.timeStamp
         state.vx = dx / dt
         state.vy = dy / dt
+        // [书笺补丁 P12] 记样本，松手时按时间窗口算速度；只留最近一段
+        state.samples.push({ x, y, t: e.timeStamp })
+        if (state.samples.length > 32) state.samples.splice(0, state.samples.length - 32)
         this.#touchScrolled = true
         this.scrollBy(dx, dy)
     }
-    #onTouchEnd() {
+    #onTouchEnd(e) {
         this.#touchScrolled = false
         if (this.scrolled) return
         if (this.hasAttribute('nodrag')) return // [书笺补丁 P5]
@@ -954,9 +1013,17 @@ export class Paginator extends HTMLElement {
         // XXX: Firefox seems to report scale as 1... sometimes...?
         // at this point I'm basically throwing `requestAnimationFrame` at
         // anything that doesn't work
+        // [书笺补丁 P12] 速度在松手这一刻按样本窗口算，不用最后一次 touchmove 的瞬时值
+        const state = this.#touchState
+        // 用本窗口的 performance.now()，不用 e.timeStamp：书页 iframe 里的触摸事件，timeStamp 按 iframe 自己的时间原点算，
+        // 和这里 requestAnimationFrame 的时间不是一个时基
+        this.#releaseTime = performance.now()
+        const { vx, vy } = state?.samples
+            ? releaseVelocity(state.samples, e?.timeStamp ?? state.t)
+            : { vx: state?.vx ?? 0, vy: state?.vy ?? 0 }
         requestAnimationFrame(() => {
             if (globalThis.visualViewport.scale === 1)
-                this.snap(this.#touchState.vx, this.#touchState.vy)
+                this.snap(vx, vy)
         })
     }
     // allows one to process rects as if they were LTR and horizontal
@@ -996,6 +1063,14 @@ export class Paginator extends HTMLElement {
         }
         // FIXME: vertical-rl only, not -lr
         if (this.scrolled && this.#vertical) offset = -offset
+        // [书笺补丁 P12] 拖动松手的吸附接着手指速度走弹簧；点按 / 音量键翻页（smooth）仍是原来的定长缓动
+        if (reason === 'snap' && this.hasAttribute('animated')) return springTo(
+            element[scrollProp], offset, this.#snapVelocity,
+            x => element[scrollProp] = x, this.#takeReleaseTime(),
+        ).then(() => {
+            this.#scrollBounds = [offset, this.atStart ? 0 : size, this.atEnd ? 0 : size]
+            this.#afterScroll(reason)
+        })
         if ((reason === 'snap' || smooth) && this.hasAttribute('animated')) return animate(
             element[scrollProp], offset, 300, easeOutQuad,
             x => element[scrollProp] = x,

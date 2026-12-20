@@ -28,6 +28,13 @@ class EngineError implements Exception {
       '阅读引擎[$stage]：$message${webview == null ? '' : ' · WebView $webview'}'; // l10n-ok: 报错原话，进日志和错误报告
 }
 
+/// 引擎能跑的最低系统 WebView（Chromium）大版本——唯一来源。
+///
+/// 卡在 89：引擎模块用了顶层 await，再老连脚本都解析不了。比 89 新的内置函数（Object.groupBy 等）
+/// 由 assets/reader/compat.js 补、pdf.js 用官方 legacy 构建，所以不再要求更高版本。
+/// test/reader/engine_baseline_test.dart 按这个数扫描引擎代码：用了比它新的函数却没补就失败。
+const int kEngineMinChromium = 89;
+
 /// 包一个 WebView + 本地服务 + JS 通道。阅读页和元数据探针共用。
 class ReaderEngine {
   ReaderEngine._(this.controller, this.server);
