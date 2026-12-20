@@ -449,6 +449,8 @@ abstract class L10n {
   String get readerSelEdgeHint;
   String get saveToAlbum;
   String savedToAlbum(String where);
+  String fontSizeIgnoredRule(String rule);
+  String get fontSizeIgnoredUnknown;
 }
 
 class L10nZh extends L10n {
@@ -1343,6 +1345,10 @@ class L10nZh extends L10n {
   String get saveToAlbum => '存到相册';
   @override
   String savedToAlbum(String where) => '已存到相册：${where}';
+  @override
+  String fontSizeIgnoredRule(String rule) => '这本书自己把正文字号写死了，调字号对它不起作用（不是书笺出错，换个版本的书文件即可）。书里的样式：${rule}';
+  @override
+  String get fontSizeIgnoredUnknown => '这本书的正文没有跟着字号设置变大变小，书里没查到具体是哪条样式，详情已记入诊断。';
 }
 
 class L10nEn extends L10n {
@@ -2237,6 +2243,10 @@ class L10nEn extends L10n {
   String get saveToAlbum => 'Save to Photos';
   @override
   String savedToAlbum(String where) => 'Saved to Photos: ${where}';
+  @override
+  String fontSizeIgnoredRule(String rule) => 'This book fixes its own text size, so changing the font size has no effect (this isn\'t a Shujian bug; another copy of the book may work). The book\'s style: ${rule}';
+  @override
+  String get fontSizeIgnoredUnknown => 'This book\'s text doesn\'t follow the font size setting. The exact style in the book couldn\'t be found; details are in Diagnostics.';
 }
 
 class L10nJa extends L10n {
@@ -3131,4 +3141,8 @@ class L10nJa extends L10n {
   String get saveToAlbum => '写真に保存';
   @override
   String savedToAlbum(String where) => '写真に保存しました：${where}';
+  @override
+  String fontSizeIgnoredRule(String rule) => 'この本は本文の文字サイズを固定しているため、文字サイズを変えても反映されません（書笺の不具合ではありません。別の版のファイルなら変えられる場合があります）。本のスタイル：${rule}';
+  @override
+  String get fontSizeIgnoredUnknown => 'この本の本文は文字サイズの設定に追従しません。原因のスタイルは特定できませんでした。詳細は診断に記録しました。';
 }

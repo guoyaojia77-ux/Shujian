@@ -442,3 +442,5 @@
 {"k": "readerSelEdgeHint", "zh": "松手翻到下一页，接着选", "en": "Release to continue on the next page", "ja": "指を離すと次のページへ続けて選択"}
 {"k": "saveToAlbum", "zh": "存到相册", "en": "Save to Photos", "ja": "写真に保存"}
 {"k": "savedToAlbum", "p": "where:String", "zh": "已存到相册：{where}", "en": "Saved to Photos: {where}", "ja": "写真に保存しました：{where}"}
+{"k": "fontSizeIgnoredRule", "p": "rule:String", "zh": "这本书自己把正文字号写死了，调字号对它不起作用（不是书笺出错，换个版本的书文件即可）。书里的样式：{rule}", "en": "This book fixes its own text size, so changing the font size has no effect (this isn't a Shujian bug; another copy of the book may work). The book's style: {rule}", "ja": "この本は本文の文字サイズを固定しているため、文字サイズを変えても反映されません（書笺の不具合ではありません。別の版のファイルなら変えられる場合があります）。本のスタイル：{rule}"}
+{"k": "fontSizeIgnoredUnknown", "zh": "这本书的正文没有跟着字号设置变大变小，书里没查到具体是哪条样式，详情已记入诊断。", "en": "This book's text doesn't follow the font size setting. The exact style in the book couldn't be found; details are in Diagnostics.", "ja": "この本の本文は文字サイズの設定に追従しません。原因のスタイルは特定できませんでした。詳細は診断に記録しました。"}

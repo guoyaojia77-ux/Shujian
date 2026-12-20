@@ -67,6 +67,7 @@ class _ReaderPageState extends State<ReaderPage> {
   SelectionInfo? selection;
   ({Highlight h, Rect rect, bool hasNote, _MenuMode mode})? tapped;
   String? error; // 原样显示引擎/数据层错误
+  bool _fontSizeIgnoredShown = false;
   String? hint;
   double _guideDim = 0; // 导读遮罩此刻在书页上压暗多少（引擎报来）；状态栏那条照同一值压暗
   Timer? _saveTimer;
@@ -248,6 +249,13 @@ class _ReaderPageState extends State<ReaderPage> {
         }
       case ReaderEvent.pageText:
         if (d['hasText'] == false) _showHint(context.l.pageIsImage);
+      case ReaderEvent.fontSizeIgnored:
+        final rules = [for (final r in (d['rules'] as List? ?? const [])) '$r'];
+        s.diagnostics.record(DiagLevel.warning, 'reader', '字号设置未生效：设为 ${d['fontSize']}px，${d['ratio']}% 的正文没变（章节 ${d['section']}）；书里写死字号的样式：${rules.isEmpty ? '没找到' : rules.join('；')}');
+        // 每次开书只报一次：用户关掉后再拖滑杆不反复弹
+        if (_fontSizeIgnoredShown) return;
+        _fontSizeIgnoredShown = true;
+        setState(() => error = rules.isEmpty ? context.l.fontSizeIgnoredUnknown : context.l.fontSizeIgnoredRule(rules.first));
       case ReaderEvent.warn:
         s.diagnostics.record(DiagLevel.warning, 'reader', '[${d['stage']}] ${d['message']}');
       case ReaderEvent.error:

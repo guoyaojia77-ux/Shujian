@@ -45,6 +45,10 @@ abstract final class ReaderEvent {
   /// 不影响读书的问题（照原话进诊断日志，不在读书页上弹）。{stage, message}
   static const warn = 'warn';
 
+  /// 用户改了字号，但书里大部分正文没跟着变（书在自己的 CSS / style 属性里把字号写成了 px、pt 等绝对值）。
+  /// {fontSize, ratio: 没变的正文占比 %, rules: [书里写死字号的规则原文，最多 3 条], section}
+  static const fontSizeIgnored = 'fontSizeIgnored';
+
   /// probe 的结果。{title, author, coverBase64?, coverMime?}
   static const probed = 'probed';
 

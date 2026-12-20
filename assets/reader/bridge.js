@@ -32,6 +32,7 @@ let view = null
 let style = {}
 let stylesInitialized = false
 let lastLayoutKey = ''
+let lastCheckedFontSize = null // 上次做过「字号跟不跟」检查的字号：只在用户改了字号时查一次
 let lastSwipeAt = 0
 const annotations = new Map() // value -> {value, color, style}
 let selectionTimer = null
@@ -87,6 +88,91 @@ const cssFor = s => {
     ::selection { background: rgba(194, 63, 42, .28); }
 `
 }
+// ── 字号设置失效检查（12-20 用户反馈「字体大小改不了」）──
+// 我们的字号只写在 body 上（var(--sj-font-size)），书里正文的字号若在自己的 CSS / style 属性里写成
+// px、pt 这类绝对值，就会压过 body，滑杆怎么拖都不变。这里不改书的样式，只检测并原样报出是哪条规则。
+// 检测法：把 --sj-font-size 临时放大 1.5 倍，看正文文字的计算字号跟没跟着变（同一任务里改完立刻还原，不会画出来）。
+const ABSOLUTE_FONT_SIZE = /^-?[\d.]+(px|pt|pc|cm|mm|q|in)$|^(xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large)$/i
+function textSamples(doc, limit = 240) {
+    const out = []
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n && out.length < limit; n = walker.nextNode()) {
+        const len = n.nodeValue.trim().length
+        if (len >= 2 && n.parentElement) out.push({ el: n.parentElement, len })
+    }
+    return out
+}
+function cssRulesOf(doc) {
+    const rules = []
+    const walk = list => {
+        for (const r of list ?? []) {
+            if (r.cssRules && !r.selectorText) walk(r.cssRules) // @media / @supports / @layer
+            else if (r.selectorText && r.style?.fontSize) rules.push(r)
+        }
+    }
+    for (const sheet of doc.styleSheets) {
+        try { walk(sheet.cssRules) } catch { /* 跨源样式表读不了规则，跳过 */ }
+    }
+    return rules
+}
+// 从这个元素往上找，第一个「自己定了绝对字号」的祖先及那条规则（style 属性优先于样式表；同元素取最后一条）
+function fixedFontRuleFor(el, rules) {
+    for (let e = el; e && e.localName !== 'html'; e = e.parentElement) {
+        const inline = e.style?.fontSize
+        if (inline && ABSOLUTE_FONT_SIZE.test(inline.trim())) return `<${e.localName}${e.className ? ' class="' + e.className + '"' : ''} style="font-size: ${inline}">`
+        let hit = null
+        for (const r of rules) {
+            if (/--sj-font-size|\.sj-/.test(r.cssText)) continue // 我们自己的样式
+            let ok = false
+            try { ok = e.matches(r.selectorText) } catch { /* 书里有当前内核不认识的选择器 */ }
+            if (ok) hit = r
+        }
+        if (hit) {
+            const v = hit.style.fontSize.trim()
+            // 最近的一条是相对单位（em/%）就说明这一层跟着父级走，继续往上找
+            if (ABSOLUTE_FONT_SIZE.test(v)) return `${hit.selectorText} { font-size: ${v}${hit.style.getPropertyPriority('font-size') ? ' !important' : ''} }`
+        }
+        if (e.localName === 'body') break
+    }
+    return null
+}
+function reportFixedFontSize(renderer) {
+    if (view?.isFixedLayout) return // PDF / 固定版式本来就不随字号重排，不算书的问题
+    for (const { doc, index } of renderer.getContents?.() ?? []) {
+        if (!doc?.body) continue
+        const samples = textSamples(doc)
+        if (!samples.length) continue
+        const before = samples.map(s => parseFloat(doc.defaultView.getComputedStyle(s.el).fontSize))
+        const root = doc.documentElement.style
+        const prev = root.getPropertyValue('--sj-font-size')
+        root.setProperty('--sj-font-size', `${style.fontSize * 1.5}px`)
+        const after = samples.map(s => parseFloat(doc.defaultView.getComputedStyle(s.el).fontSize))
+        if (prev) root.setProperty('--sj-font-size', prev); else root.removeProperty('--sj-font-size')
+
+        let total = 0, stuck = 0
+        const stuckEls = []
+        samples.forEach((s, i) => {
+            total += s.len
+            if (!(after[i] > before[i] * 1.2)) { stuck += s.len; stuckEls.push(s.el) }
+        })
+        if (stuck / total < 0.5) continue // 大部分正文跟着变了：个别标题、注释写死字号不算问题
+        const rules = cssRulesOf(doc)
+        const found = []
+        for (const el of stuckEls) {
+            const r = fixedFontRuleFor(el, rules)
+            if (r && !found.includes(r)) found.push(r)
+            if (found.length >= 3) break
+        }
+        post('fontSizeIgnored', {
+            fontSize: style.fontSize,
+            ratio: Math.round(stuck / total * 100),
+            rules: found,
+            section: view?.book?.sections?.[index]?.id ?? String(index ?? ''),
+        })
+        return
+    }
+}
+
 function isDark(hex = '#ffffff') {
     const n = parseInt(hex.slice(1), 16)
     const r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255
@@ -137,6 +223,11 @@ function applyStyle(s) {
         // 若刚结束字号拖动预览，先在 previewing 状态下更新样式表，再 commitPreview() 触发唯一一次 expand + relocate
         r.setStyles?.(cssFor(style))
         if (wasPreviewing) r.commitPreview?.()
+        // 用户改了字号（不是开书时的第一次套样式）：查书里的字跟没跟着变，书自带固定字号就如实报出来
+        if (lastCheckedFontSize !== null && lastCheckedFontSize !== style.fontSize) {
+            try { reportFixedFontSize(r) } catch (e) { shujianWarn('fontSizeCheck', e) }
+        }
+        lastCheckedFontSize = style.fontSize
     }
     // 固定版式（PDF）封面陈列；书名取元数据，没有就只留白不配字（不拿文件名冒充书名）
     if (view.isFixedLayout && view.book) r.plateCaption = {
@@ -777,6 +868,7 @@ async function open({ url, lastCfi, annotations: list = [], style: s, title = ''
         annotations.clear()
         stylesInitialized = false
         lastLayoutKey = ''
+        lastCheckedFontSize = null
         fadeQueue.length = 0
         lineGuide.reset()
         view = document.createElement('foliate-view')
