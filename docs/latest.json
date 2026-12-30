@@ -1,0 +1,31 @@
+{
+  "tag_name": "v0.2.4",
+  "html_url": "https://github.com/guoyaojia77-ux/Shujian/releases/tag/v0.2.4",
+  "body": "· 修复：MOBI、AZW3 书导入时一律被拒，现在可以正常打开；几十 MB 的大书跳转章节也快了很多。带版权加密（DRM）的书仍不支持，会明确提示。\n· 从微信、文件管理器等 App 里「打开方式 / 分享」时，MOBI、AZW3、FB2、CBZ 文件也能选书笺了。\n· 新增：可以导入自己的字体（ttf、otf、woff2）。\n· 阅读页默认全屏，底角显示时间、进度和电量；点屏幕中间呼出菜单，翻页或 10 秒不操作自动收起。\n· 修复：部分精排书的图片页显示异常，报「Invalid URL」。\n· 检查更新、下载安装包和内置字体时，连不上 GitHub 会自动改试镜像地址，下载内容都要核对 sha256。在中国大陆，镜像有时仍会很慢或连不上。\n· 安装包：一般手机下 -arm64-v8a.apk；不确定就下 -all.apk 通用包。从旧版本覆盖安装，书和便签都还在。",
+  "assets": [
+    {
+      "name": "shujian-0.2.4-all.apk",
+      "size": 101331494,
+      "digest": "sha256:d24c43f88ab7f2d12d2ca12de07ecf7ead114f1113f21af73b79912b14c23cd3",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.4/shujian-0.2.4-all.apk"
+    },
+    {
+      "name": "shujian-0.2.4-arm64-v8a.apk",
+      "size": 39018114,
+      "digest": "sha256:a6fd7bed672ee46ca3aa71c8580f6731ddba062f500754ecf50f6a6c3841c673",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.4/shujian-0.2.4-arm64-v8a.apk"
+    },
+    {
+      "name": "shujian-0.2.4-armeabi-v7a.apk",
+      "size": 33025678,
+      "digest": "sha256:bea0b1e3606f5bfa9ef365def167963e3b4c9371f1513a1329e00508d0da129b",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.4/shujian-0.2.4-armeabi-v7a.apk"
+    },
+    {
+      "name": "shujian-0.2.4-x86_64.apk",
+      "size": 40922736,
+      "digest": "sha256:97bb951b79c0dc3d9add5684c020895f1542cbe3b8af8ac17f19b8564bcabbff",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.4/shujian-0.2.4-x86_64.apk"
+    }
+  ]
+}

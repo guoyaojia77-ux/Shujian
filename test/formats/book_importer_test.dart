@@ -210,6 +210,19 @@ void main() {
     if (root.existsSync()) root.deleteSync(recursive: true);
   });
 
+  test('MOBI / AZW3 / 长声明的 FB2 走完整导入流程能入库，加密 MOBI 报 DRM', () async {
+    final fb2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<!-- ${'x' * 200} -->\n<FictionBook/>';
+    final results = await importer.importFiles([
+      writeFile(root, 'a.mobi', mobiBytes()).path,
+      writeFile(root, 'b.azw3', mobiBytes(pdbName: 'Another_Long_Title')).path,
+      writeFile(root, 'c.fb2', utf8.encode(fb2)).path,
+      writeFile(root, 'd.mobi', mobiBytes(encryptionType: 2)).path,
+    ]);
+    expect(results.take(3).map((r) => r.failure?.detail), [null, null, null]);
+    expect(results.take(3).map((r) => r.book!.format), [BookFormat.mobi, BookFormat.azw3, BookFormat.fb2]);
+    expect(results[3].failure!.code, ImportFailureCode.drmProtected);
+  });
+
   test('导入 PDF：复制到 books/<id>/source.pdf，元数据和封面来自探针，进默认书架', () async {
     final file = writeFile(root, '小岛经济学.pdf', utf8.encode('%PDF-1.4\n测试内容'));
     probe.metadata = const ProbedMetadata(

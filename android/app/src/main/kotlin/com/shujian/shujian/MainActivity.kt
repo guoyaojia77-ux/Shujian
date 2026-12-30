@@ -2,9 +2,11 @@ package com.shujian.shujian
 
 import android.content.ContentValues
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Environment
 import android.provider.MediaStore
 import android.os.Build
@@ -285,6 +287,17 @@ class MainActivity : FlutterActivity() {
                 volumeKeysEnabled = call.arguments as? Boolean ?: false
                 result.success(null)
             }
+        }
+        // 全屏阅读页脚电量：读系统粘性广播，不加第三方包、不造假数据
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/device").setMethodCallHandler { call, result ->
+            if (call.method != "battery") return@setMethodCallHandler result.notImplemented()
+            val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+            val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+            val pct = if (level >= 0 && scale > 0) ((level * 100) / scale).coerceIn(0, 100) else null
+            val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+            result.success(mapOf("level" to pct, "charging" to charging))
         }
         selectionChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/selection")
         intakeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shujian/intake").apply {

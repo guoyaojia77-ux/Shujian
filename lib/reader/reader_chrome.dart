@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -128,39 +129,155 @@ class _StaggerIn extends StatelessWidget {
   }
 }
 
-/// 安静状态（Apple Books 06）：顶上一行灰色小字，底下一个百分比。
+/// 极简横向矢量小电池（仿 iOS / 苹果图书比例）：圆角机身 + 右侧正极头 + 按电量比例填充。
+class _HorizontalBattery extends StatelessWidget {
+  final int level;
+  final Color color;
+  const _HorizontalBattery({required this.level, required this.color});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 21,
+        height: 11,
+        child: CustomPaint(painter: _HorizontalBatteryPainter(level: level.clamp(0, 100), color: color)),
+      );
+}
+
+class _HorizontalBatteryPainter extends CustomPainter {
+  final int level;
+  final Color color;
+  const _HorizontalBatteryPainter({required this.level, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 1.1;
+    const capW = 1.8;
+    const capGap = 1.0;
+    final bodyW = size.width - capW - capGap;
+    final bodyRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(stroke / 2, stroke / 2, bodyW - stroke, size.height - stroke),
+      const Radius.circular(2.8),
+    );
+    final border = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    canvas.drawRRect(bodyRect, border);
+
+    // 右侧正极小凸起
+    final capH = size.height * 0.42;
+    final capRect = RRect.fromRectAndCorners(
+      Rect.fromLTWH(bodyW + capGap, (size.height - capH) / 2, capW, capH),
+      topRight: const Radius.circular(1.2),
+      bottomRight: const Radius.circular(1.2),
+    );
+    canvas.drawRRect(capRect, Paint()..color = color);
+
+    // 内部电量填充（与外框留出均匀细缝）
+    const inset = 2.2;
+    final maxFillW = (bodyW - inset * 2).clamp(0.0, bodyW);
+    final fillW = maxFillW * (level / 100.0);
+    if (fillW > 0.6) {
+      final fillRect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(inset, inset, fillW, size.height - inset * 2),
+        const Radius.circular(1.2),
+      );
+      canvas.drawRRect(fillRect, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HorizontalBatteryPainter old) => old.level != level || old.color != color;
+}
+
+/// 安静状态（Apple Books 06）：顶上一行灰色小字，底下一个百分比；
+/// 沉浸全屏时底部为极简三段式「时间｜进度｜横向小电池」，呼出操作层时电池平滑左移避让右下菜单钮。
 class ReaderAmbient extends StatelessWidget {
   final String top;
   final String bottom;
   final Color color;
-  const ReaderAmbient({super.key, required this.top, required this.bottom, required this.color});
+  final bool fullscreen;
+  final bool chromeVisible;
+  final String? timeText;
+  final int? batteryLevel;
+  final bool batteryCharging;
+  const ReaderAmbient({
+    super.key,
+    required this.top,
+    required this.bottom,
+    required this.color,
+    this.fullscreen = false,
+    this.chromeVisible = false,
+    this.timeText,
+    this.batteryLevel,
+    this.batteryCharging = false,
+  }) : assert(batteryLevel == null || (batteryLevel >= 0 && batteryLevel <= 100));
 
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context);
+    final safe = fullscreen ? MediaQuery.viewPaddingOf(context) : pad;
     final style = TextStyle(fontSize: 12, color: color, height: 1.2);
+    final still = Fx.reduceMotion(context);
+    final bottomY = safe.bottom + 14;
     return IgnorePointer(
       child: Stack(children: [
         Positioned(
-          top: pad.top + 14,
+          top: fullscreen ? safe.top + 10 : pad.top + 14,
           left: 72,
           right: 72,
           child: Text(top, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: style),
         ),
-        Positioned(
-          bottom: pad.bottom + 14,
-          left: 72,
-          right: 72,
-          child: Text(bottom, textAlign: TextAlign.center, style: style),
-        ),
+        if (!fullscreen)
+          Positioned(
+            bottom: pad.bottom + 14,
+            left: 72,
+            right: 72,
+            child: Text(bottom, textAlign: TextAlign.center, style: style),
+          )
+        else ...[
+          if (timeText?.trim().isNotEmpty ?? false)
+            Positioned(
+              bottom: bottomY,
+              left: safe.left + 18,
+              child: Text(timeText!, key: const ValueKey('ambient_time'), style: style),
+            ),
+          Positioned(
+            bottom: bottomY,
+            left: 96,
+            right: 96,
+            child: Text(bottom, textAlign: TextAlign.center, style: style),
+          ),
+          if (batteryLevel != null)
+            AnimatedPositioned(
+              duration: still ? Duration.zero : const Duration(milliseconds: 220),
+              curve: Fx.spring,
+              bottom: bottomY,
+              // 呼出右下菜单钮时平滑左移到按钮旁边，绝不重叠遮挡
+              right: chromeVisible ? safe.right + 58 : safe.right + 18,
+              child: Row(
+                key: const ValueKey('ambient_battery'),
+                mainAxisSize: MainAxisSize.min,
+                textDirection: TextDirection.ltr,
+                children: [
+                  if (batteryCharging) ...[
+                    Icon(Icons.bolt_rounded, size: 12, color: color),
+                    const SizedBox(width: 1),
+                  ],
+                  _HorizontalBattery(level: batteryLevel!, color: color),
+                  const SizedBox(width: 4),
+                  Text('$batteryLevel%', style: style),
+                ],
+              ),
+            ),
+        ],
       ]),
     );
   }
 }
 
-/// 呼出状态（Apple Books 07）：右上小圆 ✕、右下圆角小方块菜单钮；文字和安静状态同位，换成「本章还剩 N 页」。
-/// 两个钮都用纸色往字色混一点做底，融进纸面而不是浮一块白片（作者 12-14 对照苹果图书）。
-/// 浮在 WebView 上面，不改 WebView 尺寸（P-12）。
+/// 呼出状态（Apple Books 07）：顶部轻亚克力磨砂衬底 + 右上小圆 ✕ + 右下圆角小方块菜单钮。
+/// 浮在 WebView 上面，不改 WebView 尺寸（P-12）；状态栏出现时顶部亚克力柔和渐显，右下钮在电池旁渐显不遮挡。
 class ReaderChrome extends StatelessWidget {
   final bool visible;
   final Color paper;
@@ -178,42 +295,80 @@ class ReaderChrome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pad = MediaQuery.paddingOf(context);
-    final fill = Color.lerp(paper, ink, .07)!;
-    final glyph = Color.lerp(paper, ink, .58)!;
+    final safe = MediaQuery.viewPaddingOf(context);
+    final fill = Color.lerp(paper, ink, .08)!.withValues(alpha: .78);
+    final glyph = Color.lerp(paper, ink, .62)!;
+    final topStripH = safe.top + 46;
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedOpacity(
         opacity: visible ? 1 : 0,
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
         child: Stack(children: [
+          // 顶部状态栏出现时的轻亚克力磨砂衬底，柔和过渡不割裂
           Positioned(
-            top: pad.top + 4,
-            right: 8,
-            child: _CornerHit(
-              tooltip: context.l.close,
-              onTap: onClose,
-              child: Container(
-                key: const ValueKey('reader_close'),
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
-                child: Icon(Icons.close_rounded, size: 17, color: glyph),
+            top: 0,
+            left: 0,
+            right: 0,
+            height: topStripH,
+            child: IgnorePointer(
+              child: ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          paper.withValues(alpha: .86),
+                          paper.withValues(alpha: .58),
+                          paper.withValues(alpha: 0),
+                        ],
+                        stops: const [0, .68, 1],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
           Positioned(
-            bottom: pad.bottom + 4,
-            right: 8,
+            top: safe.top + 4,
+            right: safe.right + 8,
+            child: _CornerHit(
+              tooltip: context.l.close,
+              onTap: onClose,
+              child: Glass(
+                key: const ValueKey('reader_close'),
+                radius: 15,
+                blur: 14,
+                tint: fill,
+                child: SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: Icon(Icons.close_rounded, size: 17, color: glyph),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: safe.bottom + 4,
+            right: safe.right + 8,
             child: _CornerHit(
               tooltip: context.l.menu,
               onTap: onMenu,
-              child: Container(
+              child: Glass(
                 key: const ValueKey('reader_menu'),
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(9)),
-                child: _LinesGlyph(color: glyph, play: visible),
+                radius: 9,
+                blur: 14,
+                tint: fill,
+                child: SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: _LinesGlyph(color: glyph, play: visible),
+                ),
               ),
             ),
           ),

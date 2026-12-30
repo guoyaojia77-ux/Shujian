@@ -171,6 +171,35 @@ const concatTypedArray = (a, b) => {
     result.set(b, a.length)
     return result
 }
+// [书笺补丁 P14] 按倍数扩容的字节缓冲：逐条追加时总复制量与书长成正比，不再是平方。
+// fromEnd 时内容靠缓冲区尾部放，用于从书末往前解压
+class GrowableBytes {
+    #buffer = new Uint8Array(0x10000)
+    #fromEnd
+    length = 0
+    constructor(fromEnd = false) {
+        this.#fromEnd = fromEnd
+    }
+    #start(capacity) {
+        return this.#fromEnd ? capacity - this.length : 0
+    }
+    add(data) {
+        const needed = this.length + data.length
+        if (needed > this.#buffer.length) {
+            const bigger = new Uint8Array(Math.max(needed, this.#buffer.length * 2))
+            const content = this.slice(0, this.length)
+            bigger.set(content, this.#start(bigger.length))
+            this.#buffer = bigger
+        }
+        const start = this.#start(this.#buffer.length)
+        this.#buffer.set(data, this.#fromEnd ? start - data.length : this.length)
+        this.length = needed
+    }
+    slice(from, to) {
+        const start = this.#start(this.#buffer.length)
+        return this.#buffer.slice(start + from, start + Math.min(to, this.length))
+    }
+}
 const concatTypedArray3 = (a, b, c) => {
     const result = new a.constructor(a.length + b.length + c.length)
     result.set(a)
@@ -483,12 +512,52 @@ export const isMOBI = async file => {
     return magic === 'BOOKMOBI'// || magic === 'TEXtREAd'
 }
 
+// [书笺补丁 P14] 按整块读文件并留最近几块：正文每条记录只有 4 KB，逐条 file.slice().arrayBuffer()
+// 每次都要跨进程取一趟（约 5 ms），几千条就是几十秒
+class BlockReader {
+    static BLOCK = 0x100000
+    static KEEP = 4
+    #blocks = new Map()
+    constructor(file) {
+        this.file = file
+    }
+    #block(index) {
+        let block = this.#blocks.get(index)
+        if (block) this.#blocks.delete(index) // 重新放到最后，最久没用的排在最前
+        else {
+            const start = index * BlockReader.BLOCK
+            block = this.file.slice(start, start + BlockReader.BLOCK).arrayBuffer()
+            block.catch(() => this.#blocks.delete(index)) // 读失败不留着，下次重读；错误照常抛给调用方
+        }
+        this.#blocks.set(index, block)
+        if (this.#blocks.size > BlockReader.KEEP)
+            this.#blocks.delete(this.#blocks.keys().next().value)
+        return block
+    }
+    async read(start, end = this.file.size) {
+        end = Math.min(end, this.file.size)
+        if (start >= end) return new ArrayBuffer(0)
+        const { BLOCK } = BlockReader
+        const first = Math.floor(start / BLOCK), last = Math.floor((end - 1) / BLOCK)
+        if (first === last) return (await this.#block(first)).slice(start - first * BLOCK, end - first * BLOCK)
+        if (last - first >= BlockReader.KEEP) return this.file.slice(start, end).arrayBuffer()
+        const result = new Uint8Array(end - start)
+        for (let i = first; i <= last; i++) {
+            const base = i * BLOCK
+            const part = new Uint8Array(await this.#block(i))
+                .subarray(Math.max(start - base, 0), Math.min(end - base, BLOCK))
+            result.set(part, Math.max(base - start, 0))
+        }
+        return result.buffer
+    }
+}
+
 class PDB {
-    #file
+    #reader
     #offsets
     pdb
     async open(file) {
-        this.#file = file
+        this.#reader = new BlockReader(file)
         const pdb = getStruct(PDB_HEADER, await file.slice(0, 78).arrayBuffer())
         this.pdb = pdb
         const buffer = await file.slice(78, 78 + pdb.numRecords * 8).arrayBuffer()
@@ -500,11 +569,11 @@ class PDB {
     loadRecord(index) {
         const offsets = this.#offsets[index]
         if (!offsets) throw new RangeError('Record index out of bounds')
-        return this.#file.slice(...offsets).arrayBuffer()
+        return this.#reader.read(...offsets)
     }
     async loadMagic(index) {
         const start = this.#offsets[index][0]
-        return getString(await this.#file.slice(start, start + 4).arrayBuffer())
+        return getString(await this.#reader.read(start, start + 4))
     }
 }
 
@@ -948,8 +1017,8 @@ class KF8 {
     #tables = {}
     #sections
     #fullRawLength
-    #rawHead = new Uint8Array()
-    #rawTail = new Uint8Array()
+    #rawHead = new GrowableBytes()
+    #rawTail = new GrowableBytes(true)
     #lastLoadedHead = -1
     #lastLoadedTail = -1
     #type = MIME.XHTML
@@ -1126,7 +1195,7 @@ class KF8 {
             while (this.#rawHead.length < end) {
                 const index = ++this.#lastLoadedHead
                 const data = await this.mobi.loadText(index)
-                this.#rawHead = concatTypedArray(this.#rawHead, data)
+                this.#rawHead.add(data)
             }
             return this.#rawHead.slice(start, end)
         }
@@ -1135,7 +1204,7 @@ class KF8 {
             const index = this.mobi.headers.palmdoc.numTextRecords - 1
                 - (++this.#lastLoadedTail)
             const data = await this.mobi.loadText(index)
-            this.#rawTail = concatTypedArray(data, this.#rawTail)
+            this.#rawTail.add(data)
         }
         const rawTailStart = this.#fullRawLength - this.#rawTail.length
         return this.#rawTail.slice(start - rawTailStart, end - rawTailStart)

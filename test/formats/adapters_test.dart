@@ -89,7 +89,7 @@ void main() {
     expect(detail, contains('非字体混淆'));
   });
 
-  test('MOBI/AZW3 DRM：PalmDOC offset 12 的 encryption type 非 0 即加密', () async {
+  test('MOBI/AZW3 DRM：第 0 条记录里的 encryption type 非 0 即加密，长书名不误判', () async {
     const mobi = MobiAdapter(BookFormat.mobi);
     final clean = writeFile(dir, 'clean.mobi', mobiBytes(encryptionType: 0));
     expect(await mobi.detectDrm(clean), isNull);
@@ -98,6 +98,30 @@ void main() {
     final detail = await mobi.detectDrm(encrypted);
     expect(detail, isNotNull);
     expect(detail, contains('encryption type = 2'));
+
+    final cut = writeFile(dir, 'cut.mobi', mobiBytes().sublist(0, 100));
+    await expectLater(mobi.detectDrm(cut), throwsFormatException);
+  });
+
+  test('安卓「打开方式 / 分享」三个入口都登记了每种书的 MIME', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    for (final action in ['VIEW', 'SEND', 'SEND_MULTIPLE']) {
+      final filter = RegExp(r'<intent-filter>[\s\S]*?</intent-filter>')
+          .allMatches(manifest)
+          .map((m) => m[0]!)
+          .singleWhere((f) => f.contains('"android.intent.action.$action"'));
+      for (final mime in [
+        'application/epub+zip',
+        'application/pdf',
+        'text/plain',
+        'application/x-mobipocket-ebook',
+        'application/vnd.amazon.mobi8-ebook',
+        'application/x-fictionbook+xml',
+        'application/vnd.comicbook+zip',
+      ]) {
+        expect(filter, contains('"$mime"'), reason: '$action 缺 $mime');
+      }
+    }
   });
 
   test('原生格式的 prepare 直接返回源文件绝对路径', () async {

@@ -247,4 +247,154 @@ void main() {
       await expectLater(make().install(f), throwsStateError);
     });
   });
+
+  group('国内镜像回退（查新版与下载双通道）', () {
+    test('查新版候选顺序：GitHub API → jsDelivr CDN → GitHub Pages', () {
+      final urls = releaseMetadataUrls('guoyaojia77-ux/Shujian');
+      expect(urls.map((u) => u.host).toList(), [
+        'api.github.com',
+        'cdn.jsdelivr.net',
+        'guoyaojia77-ux.github.io',
+      ]);
+      expect(urls[1].path, '/gh/guoyaojia77-ux/Shujian@main/docs/latest.json');
+      expect(urls[2].path, '/Shujian/latest.json');
+    });
+
+    test('查新版：GitHub API 超时后自动回退到 jsDelivr CDN 成功', () async {
+      final tried = <String>[];
+      final res = await fetchGitHubLatestRelease(
+        'guoyaojia77-ux/Shujian',
+        fetchUrl: (url) async {
+          tried.add(url.host);
+          if (url.host == 'api.github.com') throw const SocketException('api timeout');
+          return _release('v0.2.4');
+        },
+      );
+      expect(tried, ['api.github.com', 'cdn.jsdelivr.net']);
+      expect(res['tag_name'], 'v0.2.4');
+    });
+
+    test('查新版：全部源失败时保留各源原始报错', () async {
+      await expectLater(
+        fetchGitHubLatestRelease(
+          'guoyaojia77-ux/Shujian',
+          fetchUrl: (url) async => throw HttpException('boom@${url.host}'),
+        ),
+        throwsA(isA<HttpException>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('boom@api.github.com'), contains('boom@cdn.jsdelivr.net'), contains('boom@guoyaojia77-ux.github.io')),
+        )),
+      );
+    });
+
+    test('下载候选：GitHub 链接附加加速镜像，非 GitHub 链接不附加', () {
+      final gh = Uri.parse('https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.4/shujian-0.2.4-arm64-v8a.apk');
+      final cands = apkDownloadCandidates(gh);
+      expect(cands.length, 1 + kUpdateMirrorPrefixes.length);
+      expect(cands.first, gh);
+      expect(cands[1].toString(), startsWith(kUpdateMirrorPrefixes.first));
+
+      final other = Uri.parse('https://example.invalid/a.apk');
+      expect(apkDownloadCandidates(other), [other]);
+    });
+
+    test('下载回退：官方超时 → 镜像 1 被篡改被 sha256 拒绝 → 镜像 2 校验通过', () async {
+      final realBytes = utf8.encode('real-0.2.4-apk-payload');
+      final badBytes = utf8.encode('FAKE-0.2.4-apk-payload'); // 同长度，靠 sha256 拦下
+      final r = AppRelease(
+        version: '0.2.4',
+        notes: '',
+        apkUrl: Uri.parse('https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.4/shujian-0.2.4-arm64-v8a.apk'),
+        apkSize: realBytes.length,
+        sha256: sha256.convert(realBytes).toString(),
+        pageUrl: Uri.parse('https://github.com/guoyaojia77-ux/Shujian/releases/tag/v0.2.4'),
+      );
+      final tried = <String>[];
+      final u = GitHubUpdater(
+        repo: kReleaseRepo,
+        settings: settings,
+        diagnostics: diag,
+        platform: platform,
+        downloader: (url, dest, {required onProgress, required cancel}) async {
+          tried.add(url.host);
+          if (url.host == 'github.com') throw const SocketException('github timeout');
+          if (url.host == 'gh-proxy.com') {
+            await dest.writeAsBytes(badBytes);
+            return;
+          }
+          await dest.writeAsBytes(realBytes);
+        },
+      );
+      final file = await u.download(r, onProgress: (_, _) {}, cancel: u.newCancelToken());
+      expect(tried, ['github.com', 'gh-proxy.com', 'ghfast.top']);
+      expect(await file.readAsBytes(), realBytes);
+    });
+
+    test('下载回退：全部失败删干净临时文件并保留各源原话', () async {
+      final r = AppRelease(
+        version: '0.2.4',
+        notes: '',
+        apkUrl: Uri.parse('https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.4/a.apk'),
+        apkSize: 4,
+        sha256: null,
+        pageUrl: Uri.parse('https://github.com/guoyaojia77-ux/Shujian/releases/tag/v0.2.4'),
+      );
+      final u = GitHubUpdater(
+        repo: kReleaseRepo,
+        settings: settings,
+        diagnostics: diag,
+        platform: platform,
+        downloader: (url, dest, {required onProgress, required cancel}) async {
+          throw SocketException('err@${url.host}');
+        },
+      );
+      await expectLater(
+        u.download(r, onProgress: (_, _) {}, cancel: u.newCancelToken()),
+        throwsA(isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('err@github.com'), contains('err@gh-proxy.com'), contains('err@ghfast.top')),
+        )),
+      );
+      expect(tmp.listSync(), isEmpty);
+    });
+
+    test('下载回退：用户取消后立刻中止，不尝试后续镜像', () async {
+      final r = AppRelease(
+        version: '0.2.4',
+        notes: '',
+        apkUrl: Uri.parse('https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.4/a.apk'),
+        apkSize: 4,
+        sha256: null,
+        pageUrl: Uri.parse('https://github.com/guoyaojia77-ux/Shujian/releases/tag/v0.2.4'),
+      );
+      final tried = <String>[];
+      final u = GitHubUpdater(
+        repo: kReleaseRepo,
+        settings: settings,
+        diagnostics: diag,
+        platform: platform,
+        downloader: (url, dest, {required onProgress, required cancel}) async {
+          tried.add(url.host);
+          throw cancel.cancelledError();
+        },
+      );
+      final token = u.newCancelToken();
+      // 模拟在第一个源下载中取消
+      final u2 = GitHubUpdater(
+        repo: kReleaseRepo,
+        settings: settings,
+        diagnostics: diag,
+        platform: platform,
+        downloader: (url, dest, {required onProgress, required cancel}) async {
+          tried.add(url.host);
+          token.cancel();
+          throw const SocketException('aborted');
+        },
+      );
+      await expectLater(u2.download(r, onProgress: (_, _) {}, cancel: token), throwsA(isA<UpdateCancelledException>()));
+      expect(tried, ['github.com']);
+    });
+  });
 }

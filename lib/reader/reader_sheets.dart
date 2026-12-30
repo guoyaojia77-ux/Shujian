@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../contracts/models.dart';
 import '../contracts/reader_bridge.dart';
@@ -39,7 +42,7 @@ Future<T?> _panel<T>(
               radius: 28,
               blur: 36,
               tint: isDark ? const Color(0xD91A1B1E) : const Color(0xD9F4F4F6),
-              child: child,
+              child: Material(type: MaterialType.transparency, child: child),
             ),
           ),
         );
@@ -719,16 +722,25 @@ class _FontSizeSliderState extends State<FontSizeSlider> {
   }
 }
 
-/// 字体选择与按需下载区：已装直接选并呈现真实字形，未装标「未下载」与大小、可下载/取消，失败照原话报错。
+/// 字体选择与按需下载区：支持手风琴收束（[collapsible]），已装直接选并呈现真实字形，
+/// 未装标「未下载」与大小、可下载/取消，顶部胶囊入口导入本地字体，失败照原话报错。
 class FontPickerSection extends StatefulWidget {
   final String selectedId;
   final ValueChanged<String> onSelected;
   final FontManager? manager;
+  final Future<File?> Function()? onPickFontFile;
+  final ValueChanged<String>? onDeleted;
+  final bool collapsible;
+  final bool initiallyExpanded;
   const FontPickerSection({
     super.key,
     required this.selectedId,
     required this.onSelected,
     this.manager,
+    this.onPickFontFile,
+    this.onDeleted,
+    this.collapsible = false,
+    this.initiallyExpanded = true,
   });
 
   @override
@@ -741,6 +753,14 @@ class _FontPickerSectionState extends State<FontPickerSection> {
   final Map<String, double?> _progress = {};
   final Map<String, FontCancelToken> _tokens = {};
   String? _error;
+  bool _downloadError = false;
+  List<ReaderFontSpec> _fonts = kReaderFonts;
+  bool _busy = false;
+  String? _confirmId;
+  Timer? _timer;
+  Completer<bool>? _undo;
+  int _revision = 0;
+  late bool _expanded = !widget.collapsible || widget.initiallyExpanded;
 
   @override
   void initState() {
@@ -750,6 +770,8 @@ class _FontPickerSectionState extends State<FontPickerSection> {
 
   @override
   void dispose() {
+    _timer?.cancel();
+    _dismissUndo();
     for (final t in _tokens.values) {
       t.cancel();
     }
@@ -757,15 +779,192 @@ class _FontPickerSectionState extends State<FontPickerSection> {
   }
 
   Future<void> _refreshInstalled() async {
-    final ids = await _mgr.installedIds();
-    for (final spec in kReaderFonts) {
-      if (!spec.builtin && ids.contains(spec.id)) {
+    final revision = ++_revision;
+    final manager = _mgr;
+    try {
+      final fonts = await manager.allFonts();
+      final ids = await manager.installedIds();
+      if (!mounted || revision != _revision) return;
+      setState(() {
+        _fonts = fonts;
+        _installed = ids;
+      });
+      for (final spec in fonts) {
+        if (!mounted || revision != _revision) return;
+        if (spec.builtin || !ids.contains(spec.id)) continue;
         try {
-          await _mgr.ensureFlutterLoaded(spec);
-        } catch (_) {}
+          await manager.ensureFlutterLoaded(spec);
+        } catch (e) {
+          if (mounted && revision == _revision) _showError('${spec.name} · $e');
+        }
       }
+      if (mounted && revision == _revision) setState(() {});
+    } catch (e) {
+      if (mounted && revision == _revision) _showError('${context.l.font} · $e');
     }
-    if (mounted) setState(() => _installed = ids);
+  }
+
+  void _showError(String message) => setState(() {
+    _downloadError = false;
+    _error = message;
+  });
+
+  void _dismissUndo() {
+    _undo?.complete(false);
+    _undo = null;
+  }
+
+  Future<void> _cleanStaging(Directory? staging) async {
+    if (staging == null) return;
+    try {
+      await staging.delete(recursive: true);
+    } catch (e) {
+      if (!mounted) rethrow;
+      _showError([?_error, e.toString()].join('\n'));
+    }
+  }
+
+  Future<void> _import() async {
+    if (_busy) return;
+    _dismissUndo();
+    setState(() => _busy = true);
+    Directory? staging;
+    try {
+      final pick = widget.onPickFontFile;
+      final File file;
+      if (pick != null) {
+        final picked = await pick();
+        if (picked == null) return;
+        file = picked;
+      } else {
+        final files = await FilePicker.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: const ['ttf', 'otf', 'woff2'],
+        );
+        if (files.isEmpty || !mounted) return;
+        final picked = files.single;
+        final path = picked.path;
+        if (path != null) {
+          file = File(path);
+        } else {
+          // Android 文档提供方可能只给 content URI。流式复制，避免整份字体驻留内存。
+          staging = await Directory.systemTemp.createTemp('shujian_font_');
+          file = File(p.join(staging.path, p.basename(picked.name)));
+          final sink = file.openWrite();
+          try {
+            await sink.addStream(picked.readAsByteStream());
+            await sink.flush();
+          } finally {
+            await sink.close();
+          }
+        }
+      }
+      if (!mounted) return;
+      setState(() => _error = null);
+      final spec = await _mgr.importCustomFont(file);
+      if (!mounted) return;
+      widget.onSelected(spec.id);
+      if (mounted) await _refreshInstalled();
+    } catch (e) {
+      if (mounted) _showError(context.l.fontImportFailed(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      await _cleanStaging(staging);
+    }
+  }
+
+  Future<void> _offerUndo(ReaderFontSpec spec, File copy, bool wasSelected) async {
+    final choice = Completer<bool>();
+    _undo = choice;
+    final l = context.l;
+    void finish(bool restore) {
+      if (choice.isCompleted) return;
+      _undo = null;
+      choice.complete(restore);
+    }
+
+    final entry = OverlayEntry(builder: (_) => Positioned(
+      left: 18,
+      right: 18,
+      bottom: 18,
+      child: SafeArea(
+        child: Material(
+          color: const Color(0xFF252525),
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(children: [
+              Expanded(child: Text('${l.deleted} · ${spec.name}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white))),
+              TextButton(onPressed: () => finish(true), child: Text(l.undo, style: const TextStyle(color: Colors.white))),
+            ]),
+          ),
+        ),
+      ),
+    ));
+    Overlay.of(context).insert(entry);
+    final timeout = Timer(const Duration(seconds: 5), () => finish(false));
+    final restore = await choice.future;
+    timeout.cancel();
+    entry.remove();
+    entry.dispose();
+    if (!mounted || !restore) return;
+    setState(() => _busy = true);
+    try {
+      final restored = await _mgr.importCustomFont(copy, displayName: spec.name);
+      if (!mounted) return;
+      if (wasSelected && widget.selectedId == 'serif') widget.onSelected(restored.id);
+      if (mounted) await _refreshInstalled();
+    } catch (e) {
+      if (mounted) _showError(l.undoFailedWith(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _delete(ReaderFontSpec spec) async {
+    final id = spec.id;
+    if (_busy) return;
+    _timer?.cancel();
+    if (_confirmId != id) {
+      setState(() => _confirmId = id);
+      _timer = Timer(const Duration(seconds: 4), () => setState(() => _confirmId = null));
+      return;
+    }
+    setState(() {
+      _confirmId = null;
+      _busy = true;
+      _error = null;
+    });
+    _dismissUndo();
+    Directory? staging;
+    var released = false;
+    try {
+      final manager = _mgr;
+      final original = await manager.installedFile(id);
+      File? copy;
+      if (original != null) {
+        staging = await Directory.systemTemp.createTemp('shujian_undo_');
+        copy = await original.copy(p.join(staging.path, p.basename(original.path)));
+      }
+      if (!mounted) return;
+      await manager.deleteCustomFont(id);
+      if (!mounted) return;
+      final wasSelected = widget.selectedId == id;
+      widget.onDeleted?.call(id);
+      if (wasSelected) widget.onSelected('serif');
+      if (mounted) await _refreshInstalled();
+      if (mounted && copy != null) {
+        released = true;
+        setState(() => _busy = false);
+        await _offerUndo(spec, copy, wasSelected);
+      }
+    } catch (e) {
+      if (mounted) _showError(context.l.deleteFailed(e));
+    } finally {
+      if (mounted && !released) setState(() => _busy = false);
+      await _cleanStaging(staging);
+    }
   }
 
   Future<void> _startDownload(ReaderFontSpec spec) async {
@@ -804,12 +1003,28 @@ class _FontPickerSectionState extends State<FontPickerSection> {
         _progress.remove(spec.id);
         // 照原话报错（D-026），不改写、不吞
         _error = context.l.fontDownloadFailed(context.l.fontName(spec), e);
+        _downloadError = true;
       });
     }
   }
 
   void _cancelDownload(String id) {
     _tokens[id]?.cancel();
+  }
+
+  ReaderFontSpec? get _selectedSpec {
+    for (final f in _fonts) {
+      if (f.id == widget.selectedId) return f;
+    }
+    return kReaderFonts.first;
+  }
+
+  String? _previewFamilyFor(ReaderFontSpec spec) {
+    final installed = spec.builtin || spec.custom || _installed.contains(spec.id);
+    if (!installed) return null;
+    if (spec.id == 'sans') return null;
+    if (spec.id == 'serif') return 'serif';
+    return spec.cssFamily;
   }
 
   @override
@@ -819,49 +1034,149 @@ class _FontPickerSectionState extends State<FontPickerSection> {
     final label2 = dark ? RC.label2Dark : RC.label2;
     final card = dark ? RC.cardDark : RC.card;
     final sep = dark ? RC.sepDark : RC.sep;
+    final innerCard = widget.collapsible ? Color.lerp(card, label, dark ? .05 : .025)! : card;
+    final still = Fx.reduceMotion(context);
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      LayoutBuilder(builder: (_, box) {
-        final cols = box.maxWidth >= 520 ? 3 : 2;
-        final w = (box.maxWidth - (cols - 1) * 10) / cols;
-        return Wrap(spacing: 10, runSpacing: 10, children: [
-          for (final spec in kReaderFonts)
-            _buildCard(spec, w, dark: dark, label: label, label2: label2, card: card, sep: sep),
-        ]);
-      }),
-      if (_error != null) ...[
-        const SizedBox(height: 10),
-        Container(
-          key: const ValueKey('font_download_error'),
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-          decoration: ShapeDecoration(
-            color: RC.danger.withValues(alpha: dark ? .20 : .10),
-            shape: Fx.squircle(12),
-          ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(
-              padding: EdgeInsets.only(top: 1),
-              child: Icon(Icons.error_outline_rounded, size: 17, color: RC.danger),
-            ),
-            const SizedBox(width: 8),
+    Widget pickerContent() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // 顶部紧凑操作条：与网格完全对齐，不再用单独突出的奇数大卡片破坏平衡
+          Row(children: [
             Expanded(
-              child: SelectableText(
-                _error!,
-                style: TextStyle(fontSize: 12.5, height: 1.4, color: dark ? const Color(0xFFFFB4B4) : RC.danger),
+              child: Text(
+                context.l.importLocalFontHint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: label2),
               ),
             ),
-            GestureDetector(
-              onTap: () => setState(() => _error = null),
-              child: const Padding(
-                padding: EdgeInsets.all(4),
-                child: Icon(Icons.close_rounded, size: 16, color: RC.danger),
+            const SizedBox(width: 8),
+            Pressable(
+              key: const ValueKey('font_import_custom'),
+              onTap: _busy ? null : _import,
+              pressedScale: .94,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                decoration: BoxDecoration(
+                  color: (dark ? Colors.white : RC.label).withValues(alpha: dark ? .11 : .07),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.add_rounded, size: 15, color: label),
+                  const SizedBox(width: 4),
+                  Text(context.l.importLocalFont, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: label)),
+                ]),
               ),
             ),
           ]),
+          const SizedBox(height: 10),
+          LayoutBuilder(builder: (_, box) {
+            final cols = box.maxWidth >= 520 ? 3 : 2;
+            final w = (box.maxWidth - (cols - 1) * 10) / cols;
+            return Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final spec in _fonts)
+                _buildCard(spec, w, dark: dark, label: label, label2: label2, card: innerCard, sep: sep),
+            ]);
+          }),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              key: const ValueKey('font_download_error'),
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              decoration: ShapeDecoration(
+                color: RC.danger.withValues(alpha: dark ? .20 : .10),
+                shape: Fx.squircle(12),
+              ),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 1),
+                  child: Icon(Icons.error_outline_rounded, size: 17, color: RC.danger),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SelectableText(
+                      _error!,
+                      style: TextStyle(fontSize: 12.5, height: 1.4, color: dark ? const Color(0xFFFFB4B4) : RC.danger),
+                    ),
+                    if (_downloadError)
+                      TextButton(
+                        key: const ValueKey('font_error_import_local'),
+                        onPressed: _busy ? null : _import,
+                        child: Text(context.l.useLocalFontInstead),
+                      ),
+                  ]),
+                ),
+                GestureDetector(
+                  onTap: () => setState(() => _error = null),
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(Icons.close_rounded, size: 16, color: RC.danger),
+                  ),
+                ),
+              ]),
+            ),
+          ],
+        ]);
+
+    if (!widget.collapsible) return pickerContent();
+
+    final cur = _selectedSpec;
+    final curName = cur == null ? '' : context.l.fontName(cur);
+    return Container(
+      decoration: ShapeDecoration(
+        color: card,
+        shape: Fx.squircle(14, side: BorderSide(color: sep)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Pressable(
+          key: const ValueKey('font_accordion_header'),
+          onTap: () => setState(() => _expanded = !_expanded),
+          pressedScale: .99,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            child: Row(children: [
+              Text(context.l.font, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  curName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontFamily: cur == null ? null : _previewFamilyFor(cur),
+                    color: label2,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              AnimatedRotation(
+                turns: _expanded ? .5 : 0,
+                duration: still ? Duration.zero : const Duration(milliseconds: 220),
+                curve: Fx.spring,
+                child: Icon(Icons.expand_more_rounded, size: 20, color: label2),
+              ),
+            ]),
+          ),
         ),
-      ],
-    ]);
+        AnimatedSize(
+          duration: still ? Duration.zero : const Duration(milliseconds: 260),
+          curve: Fx.spring,
+          alignment: Alignment.topCenter,
+          child: _expanded
+              ? Column(mainAxisSize: MainAxisSize.min, children: [
+                  Divider(height: 1, color: sep),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                    child: pickerContent(),
+                  ),
+                ])
+              : const SizedBox(width: double.infinity),
+        ),
+      ]),
+    );
   }
 
   Widget _buildCard(
@@ -873,7 +1188,7 @@ class _FontPickerSectionState extends State<FontPickerSection> {
     required Color card,
     required Color sep,
   }) {
-    final installed = spec.builtin || _installed.contains(spec.id);
+    final installed = spec.builtin || spec.custom || _installed.contains(spec.id);
     final downloading = _tokens.containsKey(spec.id);
     final selected = installed && widget.selectedId == spec.id;
     final previewFamily = !installed
@@ -944,7 +1259,7 @@ class _FontPickerSectionState extends State<FontPickerSection> {
         ),
         const SizedBox(height: 2),
         Text(
-          context.l.fontSubtitle(spec),
+          spec.custom ? context.l.localFontTag : context.l.fontSubtitle(spec),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 11.5, color: label2),
@@ -968,7 +1283,30 @@ class _FontPickerSectionState extends State<FontPickerSection> {
               child: Text(context.l.cancel, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: RC.danger)),
             ),
           ]),
-        ] else if (!installed)
+        ] else if (spec.custom)
+          Row(children: [
+            Flexible(child: Text(context.l.fontSize(spec), style: TextStyle(fontSize: 11.5, color: label2))),
+            const Spacer(),
+            Flexible(
+              flex: 2,
+              child: Pressable(
+                key: ValueKey('font_delete_${spec.id}'),
+                onTap: () => _delete(spec),
+                child: _confirmId == spec.id
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                        decoration: BoxDecoration(color: RC.danger, borderRadius: BorderRadius.circular(20)),
+                        child: Text(context.l.confirmDeleteFont, textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12, color: Colors.white)),
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.all(9),
+                        child: Icon(Icons.delete_outline_rounded, size: 18, color: label2, semanticLabel: context.l.delete),
+                      ),
+              ),
+            ),
+          ])
+        else if (!installed)
           Row(children: [
             Text(context.l.fontSize(spec), style: TextStyle(fontSize: 11.5, color: label2)),
             const Spacer(),
@@ -1065,7 +1403,7 @@ class _StyleEditorState extends State<_StyleEditor> {
   String? _flutterFontFamily(String id) {
     if (id == 'sans') return null;
     if (id == 'serif') return 'serif';
-    return readerFontById(id)?.cssFamily ?? 'serif';
+    return (widget.fontManager ?? FontManager.instance).cachedCssFamily(id) ?? readerFontById(id)?.cssFamily ?? 'serif';
   }
 
   @override
@@ -1165,14 +1503,12 @@ class _StyleEditorState extends State<_StyleEditor> {
             ),
         ]);
       }),
-      const SizedBox(height: 18),
-      Padding(
-        padding: const EdgeInsets.only(left: 2, bottom: 8),
-        child: Text(context.l.font, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label)),
-      ),
+      const SizedBox(height: 16),
       FontPickerSection(
         selectedId: s.fontFamily,
         manager: widget.fontManager,
+        collapsible: true,
+        initiallyExpanded: false,
         onSelected: (id) => _set(s.copyWith(fontFamily: id)),
       ),
       const SizedBox(height: 16),
@@ -1278,6 +1614,9 @@ class _StyleEditorState extends State<_StyleEditor> {
               child: FontPickerSection(
                 selectedId: s.fontFamily,
                 manager: widget.fontManager,
+                onDeleted: (id) {
+                  if (_beforeCustom?.fontFamily == id) _beforeCustom = _beforeCustom!.copyWith(fontFamily: 'serif');
+                },
                 onSelected: (id) => _set(s.copyWith(fontFamily: id)),
               ),
             ),

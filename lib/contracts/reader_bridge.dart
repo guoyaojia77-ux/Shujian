@@ -132,6 +132,7 @@ class ReaderStyle {
   final bool justify; // 两端对齐，默认 true（中文排版习惯）
   final bool volumeKeys; // 音量键翻页（下 = 下一页，上 = 上一页），默认开；只在阅读页生效
   final bool quickHighlight; // 选中即高亮：松手、选区停稳就直接划线（同时生成书摘），默认关
+  final bool fullscreen; // 全屏沉浸阅读：隐藏顶部状态栏，并在底角显示时间与电量，默认关
   final LineGuide lineGuide; // 逐行导读（off | high | mid | low | none）
   const ReaderStyle({
     this.fontSize = 19,
@@ -146,6 +147,7 @@ class ReaderStyle {
     this.justify = true,
     this.volumeKeys = true,
     this.quickHighlight = false,
+    this.fullscreen = false,
     this.lineGuide = LineGuide.off,
   });
 
@@ -162,6 +164,7 @@ class ReaderStyle {
     bool? justify,
     bool? volumeKeys,
     bool? quickHighlight,
+    bool? fullscreen,
     LineGuide? lineGuide,
   }) =>
       ReaderStyle(
@@ -177,6 +180,7 @@ class ReaderStyle {
         justify: justify ?? this.justify,
         volumeKeys: volumeKeys ?? this.volumeKeys,
         quickHighlight: quickHighlight ?? this.quickHighlight,
+        fullscreen: fullscreen ?? this.fullscreen,
         lineGuide: lineGuide ?? this.lineGuide,
       );
 
@@ -194,6 +198,7 @@ class ReaderStyle {
         'justify': justify,
         'volumeKeys': volumeKeys,
         'quickHighlight': quickHighlight,
+        'fullscreen': fullscreen,
         'lineGuide': lineGuide.name,
         'lineGuideDim': lineGuide.dimOpacity, // 压暗值唯一来源，引擎照用
       };
@@ -219,6 +224,7 @@ class ReaderStyle {
       justify: m['justify'] as bool? ?? d.justify,
       volumeKeys: m['volumeKeys'] as bool? ?? d.volumeKeys,
       quickHighlight: m['quickHighlight'] as bool? ?? d.quickHighlight,
+      fullscreen: m['fullscreen'] as bool? ?? d.fullscreen,
       lineGuide: LineGuide.byName(m['lineGuide'] as String?),
     );
   }

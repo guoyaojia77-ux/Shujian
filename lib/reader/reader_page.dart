@@ -72,8 +72,18 @@ class _ReaderPageState extends State<ReaderPage> {
   double _guideDim = 0; // 导读遮罩此刻在书页上压暗多少（引擎报来）；状态栏那条照同一值压暗
   Timer? _saveTimer;
   Timer? _hintTimer;
+  Timer? _statusTimer;
+  Timer? _chromeIdleTimer;
+  String? _timeText;
+  int? _batteryLevel;
+  bool _batteryCharging = false;
+  bool _immersiveActive = false;
+  bool _sheetOpen = false;
   StreamSubscription<EngineMessage>? _sub;
   bool _started = false;
+
+  static const _deviceChannel = MethodChannel('shujian/device');
+  static const _chromeIdleDuration = Duration(seconds: 10);
 
   @override
   void didChangeDependencies() {
@@ -119,6 +129,7 @@ class _ReaderPageState extends State<ReaderPage> {
         'author': b.author,
       });
       await _syncVolumeKeys();
+      await _startAmbientAndImmersive();
       SelectionSettle.attach(onSettled: _onSelectionSettled, onDragging: _onHandleDragging);
     } catch (e) {
       if (mounted) setState(() => error = '$e');
@@ -157,6 +168,7 @@ class _ReaderPageState extends State<ReaderPage> {
         }
       case ReaderEvent.relocate:
         final next = d['cfi'] as String? ?? '';
+        final pageChanged = cfi.isNotEmpty && next != cfi;
         setState(() {
           // 引擎在原地也会发 relocate（点按、重排后）；只有位置真的变了才算翻页、收起划线菜单
           if (next != cfi) tapped = null;
@@ -165,6 +177,8 @@ class _ReaderPageState extends State<ReaderPage> {
           tocLabel = d['tocLabel'] as String? ?? '';
           chapterPagesLeft = (d['chapterPagesLeft'] as num?)?.toInt();
         });
+        // 翻页（含横滑、仿真翻页）后立刻收起操作层并重新隐藏顶部状态栏
+        if (pageChanged && chrome) _setChrome(false);
         _saveTimer?.cancel();
         _saveTimer = Timer(const Duration(milliseconds: 800), _saveProgress);
       case ReaderEvent.selection:
@@ -180,6 +194,7 @@ class _ReaderPageState extends State<ReaderPage> {
             merge: HighlightMergePlan.fromJson(d['merge']),
           );
         });
+        _syncImmersiveForChrome();
         _armQuickHighlight();
       case ReaderEvent.selectionEdgeHold:
         HapticFeedback.selectionClick();
@@ -208,8 +223,9 @@ class _ReaderPageState extends State<ReaderPage> {
         if (style.lineGuide.enabled) {
           final y = (d['y'] as num?)?.toDouble() ?? .5;
           if (d['zone'] == 'center' && y >= .43 && y <= .57) {
-            setState(() => chrome = !chrome);
+            _setChrome(!chrome);
           } else {
+            if (chrome) _setChrome(false);
             engine?.send(ReaderCommand.lineGuideStep, {'delta': y > .5 ? 1 : -1});
           }
           return;
@@ -218,11 +234,13 @@ class _ReaderPageState extends State<ReaderPage> {
         if (style.pageTurn == PageTurn.tapScroll) {
           final y = (d['y'] as num?)?.toDouble() ?? .5;
           if (y < .38) {
+            if (chrome) _setChrome(false);
             engine?.send(ReaderCommand.prev);
           } else if (y > .62) {
+            if (chrome) _setChrome(false);
             engine?.send(ReaderCommand.next);
           } else {
-            setState(() => chrome = !chrome);
+            _setChrome(!chrome);
           }
           return;
         }
@@ -232,7 +250,7 @@ class _ReaderPageState extends State<ReaderPage> {
           case 'right':
             _turnPage(1);
           default:
-            setState(() => chrome = !chrome);
+            _setChrome(!chrome);
         }
       case ReaderEvent.curl:
         final c = _curl.currentState;
@@ -278,7 +296,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   Rect _rect(Map? r) {
     if (r == null) return Rect.zero;
-    final top = MediaQuery.paddingOf(context).top;
+    final top = MediaQuery.viewPaddingOf(context).top;
     double n(String k) => (r[k] as num?)?.toDouble() ?? 0;
     return Rect.fromLTWH(n('x'), n('y') + top, n('w'), n('h'));
   }
@@ -340,8 +358,9 @@ class _ReaderPageState extends State<ReaderPage> {
     }
   }
 
-  /// 翻一页：点两侧和音量键共用。仿真模式走卷页动画，其余交给引擎（上下滚动 / 点击上下是滚一屏）。
+  /// 翻一页：点两侧和音量键共用。翻页立刻收起操作层并重新隐藏顶部状态栏。
   void _turnPage(int dir) {
+    if (chrome) _setChrome(false);
     if (style.pageTurn == PageTurn.curl) {
       _curl.currentState?.auto(dir);
     } else {
@@ -383,6 +402,7 @@ class _ReaderPageState extends State<ReaderPage> {
       menuOpen = false;
       lineGuideMenuOpen = false;
     });
+    _scheduleChromeIdle();
     engine?.send(ReaderCommand.clearSelection);
   }
 
@@ -395,7 +415,7 @@ class _ReaderPageState extends State<ReaderPage> {
     json['fontUrl'] = null;
     json['fontCssFamily'] = null;
     json['fontFallback'] = null;
-    final spec = readerFontById(ns.fontFamily);
+    final spec = await FontManager.instance.fontById(ns.fontFamily);
     final eng = engineOverride ?? engine;
     if (spec != null && !spec.builtin && eng != null) {
       final file = await FontManager.instance.installedFile(spec.id);
@@ -422,6 +442,7 @@ class _ReaderPageState extends State<ReaderPage> {
       menuOpen = false;
       tapped = (h: h, rect: rect, hasNote: hasNote, mode: mode);
     });
+    _syncImmersiveForChrome();
   }
 
   // ---------- 划线 ----------
@@ -585,7 +606,7 @@ class _ReaderPageState extends State<ReaderPage> {
   // ---------- 面板 ----------
   Future<void> _go(String? target) async {
     if (target == null) return;
-    setState(() => chrome = false);
+    _setChrome(false);
     await engine?.send(ReaderCommand.goTo, {'target': target});
   }
 
@@ -593,13 +614,20 @@ class _ReaderPageState extends State<ReaderPage> {
     final b = book;
     if (b == null) return;
     setState(() => menuOpen = false);
-    await _go(await showTocSheet(context, book: b, toc: toc, current: tocLabel, dark: _isDark));
+    _sheetOpen = true;
+    _chromeIdleTimer?.cancel();
+    final target = await showTocSheet(context, book: b, toc: toc, current: tocLabel, dark: _isDark);
+    _sheetOpen = false;
+    await _go(target);
+    _scheduleChromeIdle();
   }
 
   Future<void> _openAnnotations() async {
     final b = book;
     if (b == null) return;
     setState(() => menuOpen = false);
+    _sheetOpen = true;
+    _chromeIdleTimer?.cancel();
     final target = await showAnnotationsSheet(
       context,
       s,
@@ -608,15 +636,81 @@ class _ReaderPageState extends State<ReaderPage> {
       highlights: highlights.values.toList(),
       dark: _isDark,
     );
+    _sheetOpen = false;
     final list = await s.annotations.bookmarks(b.id);
     if (mounted) setState(() => bookmarks = list);
     await _go(target);
+    _scheduleChromeIdle();
   }
 
   void _previewFontSize(double size) {
     _fontPreviewDirty = true;
     setState(() => style = style.copyWith(fontSize: size));
     engine?.send(ReaderCommand.previewFontSize, {'fontSize': size});
+  }
+
+  /// 默认沉浸全屏：进入阅读页隐藏顶部状态栏并启动页脚时间/电量刷新；
+  /// 呼出操作层（chrome=true）时恢复顶部状态栏，10 秒无交互或翻页即自动渐隐。
+  Future<void> _startAmbientAndImmersive() async {
+    await _syncImmersiveForChrome();
+    _statusTimer?.cancel();
+    unawaited(_refreshAmbientStatus());
+    _statusTimer = Timer.periodic(const Duration(seconds: 30), (_) => _refreshAmbientStatus());
+  }
+
+  void _setChrome(bool next) {
+    if (chrome == next) {
+      if (next) _scheduleChromeIdle();
+      return;
+    }
+    setState(() => chrome = next);
+    unawaited(_syncImmersiveForChrome());
+  }
+
+  Future<void> _syncImmersiveForChrome() async {
+    final wantImmersive = !chrome;
+    if (wantImmersive != _immersiveActive) {
+      _immersiveActive = wantImmersive;
+      try {
+        await SystemChrome.setEnabledSystemUIMode(
+          wantImmersive ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+        );
+      } catch (_) {}
+    }
+    _scheduleChromeIdle();
+  }
+
+  void _scheduleChromeIdle() {
+    _chromeIdleTimer?.cancel();
+    _chromeIdleTimer = null;
+    if (!chrome || menuOpen || lineGuideMenuOpen || _sheetOpen || selection != null || tapped != null) return;
+    _chromeIdleTimer = Timer(_chromeIdleDuration, () {
+      if (mounted && chrome && !menuOpen && !lineGuideMenuOpen && !_sheetOpen) {
+        _setChrome(false);
+      }
+    });
+  }
+
+  Future<void> _refreshAmbientStatus() async {
+    final now = DateTime.now();
+    final hh = now.hour.toString().padLeft(2, '0');
+    final mm = now.minute.toString().padLeft(2, '0');
+    int? level;
+    bool charging = false;
+    try {
+      final map = await _deviceChannel.invokeMapMethod<String, dynamic>('battery');
+      final raw = map?['level'];
+      if (raw is int && raw >= 0 && raw <= 100) level = raw;
+      charging = map?['charging'] == true;
+    } catch (_) {
+      level = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _timeText = '$hh:$mm';
+      _batteryLevel = level;
+      _batteryCharging = charging;
+    });
   }
 
   Future<void> _setStyle(ReaderStyle ns) async {
@@ -640,20 +734,26 @@ class _ReaderPageState extends State<ReaderPage> {
       lineGuideMenuOpen = false;
       if (next.enabled) chrome = false;
     });
+    unawaited(_syncImmersiveForChrome());
     _setStyle(style.copyWith(lineGuide: next));
   }
 
   void _selectLineGuide(LineGuide next) {
     setState(() => lineGuideMenuOpen = false);
+    _scheduleChromeIdle();
     _setStyle(style.copyWith(lineGuide: next));
   }
 
   Future<void> _openStyle() async {
     setState(() => menuOpen = false);
+    _sheetOpen = true;
+    _chromeIdleTimer?.cancel();
     await showStyleSheet(context, style, _setStyle, onPreviewFontSize: _previewFontSize);
+    _sheetOpen = false;
     if (_fontPreviewDirty && mounted) {
       await _setStyle(style);
     }
+    _scheduleChromeIdle();
   }
 
   Future<void> _openSearch([String? initial]) async {
@@ -665,17 +765,26 @@ class _ReaderPageState extends State<ReaderPage> {
       return;
     }
     _dismissMenus();
+    _sheetOpen = true;
+    _chromeIdleTimer?.cancel();
     final target = await showSearchSheet(context, e, initial: initial, dark: _isDark);
+    _sheetOpen = false;
     if (target != null) {
       await _go(target);
     } else {
       await e.send(ReaderCommand.clearSearch);
+      _scheduleChromeIdle();
     }
   }
 
   @override
   void dispose() {
     _quickTimer?.cancel();
+    _statusTimer?.cancel();
+    _chromeIdleTimer?.cancel();
+    if (_immersiveActive) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge).catchError((_) {});
+    }
     SelectionSettle.detach();
     if (_volumeAttached) {
       VolumeKeys.detach().catchError((Object err, StackTrace st) {
@@ -696,7 +805,8 @@ class _ReaderPageState extends State<ReaderPage> {
     final bg = parseHex(style.background);
     final fg = parseHex(style.foreground);
     final dark = _isDark;
-    final top = MediaQuery.paddingOf(context).top;
+    // 用 viewPadding 固定顶部安全距：顶部状态栏显隐时不改变 WebView 高度，书页零跳动、零重排
+    final top = MediaQuery.viewPaddingOf(context).top;
     final pct = '${(fraction * 100).floor()}%';
     final quietTop = book?.title ?? '';
     final left = chapterPagesLeft;
@@ -769,16 +879,29 @@ class _ReaderPageState extends State<ReaderPage> {
                 ),
               ),
             if (!opened && error == null) const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            if (opened) ReaderAmbient(top: chrome ? chromeTop : quietTop, bottom: pct, color: fg.withValues(alpha: .45)),
+            if (opened)
+              ReaderAmbient(
+                top: chrome ? chromeTop : quietTop,
+                bottom: pct,
+                color: fg.withValues(alpha: .45),
+                fullscreen: true,
+                chromeVisible: chrome,
+                timeText: _timeText,
+                batteryLevel: _batteryLevel,
+                batteryCharging: _batteryCharging,
+              ),
             ReaderChrome(
               visible: chrome,
               paper: bg,
               ink: fg,
               onClose: () => Navigator.of(context).maybePop(),
-              onMenu: () => setState(() {
-                lineGuideMenuOpen = false;
-                menuOpen = true;
-              }),
+              onMenu: () {
+                _chromeIdleTimer?.cancel();
+                setState(() {
+                  lineGuideMenuOpen = false;
+                  menuOpen = true;
+                });
+              },
             ),
             if (opened && style.lineGuide.enabled)
               LineGuideCornerButton(
@@ -815,7 +938,10 @@ class _ReaderPageState extends State<ReaderPage> {
                 },
                 onLineGuide: _toggleLineGuide,
                 onBookmark: _toggleBookmark,
-                onDismiss: () => setState(() => menuOpen = false),
+                onDismiss: () {
+                  setState(() => menuOpen = false);
+                  _scheduleChromeIdle();
+                },
               ),
             // 选中即高亮时不弹选区菜单：松手就划线，随后弹的是划线菜单
             if (selection != null && !style.quickHighlight)

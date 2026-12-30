@@ -15,6 +15,9 @@ GitHub 接口按文件名排序列出附件（不是上传顺序），「-all」
 
 用法：python tools/build-release.py      （先 source tools/env.sh，让 flutter 和 ANDROID_HOME 可用）
 """
+import argparse
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -25,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "build" / "dist"
 BUILT = ROOT / "build" / "app" / "outputs" / "flutter-apk" / "app-release.apk"
+DEFAULT_REPO = "guoyaojia77-ux/Shujian"
 
 # (flutter --target-platform, 安卓 ABI 名)；None = 通用包
 TARGETS = [
@@ -60,7 +64,42 @@ def badging(apk: Path) -> str:
                           encoding="utf-8", errors="replace").stdout
 
 
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest().lower()
+
+
+def write_latest_json(version: str, outputs: list[Path], repo: str, notes: str) -> Path:
+    tag = f"v{version}"
+    assets = []
+    for apk in sorted(outputs, key=lambda p: p.name):
+        assets.append({
+            "name": apk.name,
+            "size": apk.stat().st_size,
+            "digest": f"sha256:{sha256_file(apk)}",
+            "browser_download_url": f"https://github.com/{repo}/releases/download/{tag}/{apk.name}",
+        })
+    payload = {
+        "tag_name": tag,
+        "html_url": f"https://github.com/{repo}/releases/tag/{tag}",
+        "body": notes.strip(),
+        "assets": assets,
+    }
+    dest = ROOT / "site" / "latest.json"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return dest
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="构建并签发全架构安装包，同时生成国内更新清单 site/latest.json")
+    parser.add_argument("--repo", default=DEFAULT_REPO, help="GitHub 仓库 slug（默认 guoyaojia77-ux/Shujian）")
+    parser.add_argument("--notes-file", default="", help="可选：更新说明文件路径，会写入 site/latest.json")
+    args = parser.parse_args()
+    notes = Path(args.notes_file).read_text(encoding="utf-8") if args.notes_file else ""
     m = re.search(r"^version:\s*([0-9.]+)\+(\d+)", (ROOT / "pubspec.yaml").read_text(encoding="utf-8"), re.M)
     if not m:
         die("pubspec.yaml 里读不到 version")
@@ -97,6 +136,9 @@ def main() -> None:
         out = DIST / name
         run([sys.executable, str(ROOT / "tools" / "sign-release.py"), str(BUILT), str(out)])
         outputs.append(out)
+
+    latest_json = write_latest_json(version, outputs, args.repo, notes)
+    print(f"\n已生成国内更新回退清单：{latest_json.relative_to(ROOT)}（导出公开仓后自动发布到 docs/latest.json）")
 
     print("\n== 完成 ==")
     for f in outputs:

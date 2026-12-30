@@ -2,7 +2,7 @@
 //
 // 一个文件一条结果，失败不影响其他文件；所有失败都带上原始 detail（不改写）。
 // 流程（任务书 01 第 56 行）：
-//   读前 64 字节嗅探格式 → sha256 → 查重（在库 → duplicate；软删除 → 恢复）
+//   读文件头（kSniffHeadBytes）嗅探格式 → sha256 → 查重（在库 → duplicate；软删除 → 恢复）
 //   → 复制到 books/<id>/source.<ext> → DRM 检测 → 适配器 prepare
 //   → 探针读元数据（失败用文件名兜底，探针错误原文写日志）
 //   → 封面写 books/<id>/cover.<ext> → insertBook（默认书架）。
@@ -90,7 +90,7 @@ class DefaultBookImporter implements BookImporter {
 
       final List<int> head;
       try {
-        head = await _readHead(file, 64);
+        head = await _readHead(file, kSniffHeadBytes);
       } catch (e) {
         return _failure(fileName, ImportFailureCode.unreadable, '读取文件头失败：$e');
       }

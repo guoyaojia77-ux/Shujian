@@ -1,7 +1,8 @@
 // 书笺 · 软件内更新：从 GitHub Releases 查新版、下载、校验，再交给安卓系统安装器。
 //
-// 只连两处：api.github.com（查最新发布）和发布附件的下载地址；不带任何用户数据。
-// 失败一律按原话抛出（HTTP 状态码 + GitHub 返回的 message），不猜成别的说法（D-026）。
+// 查新版优先连 api.github.com，国内超时/失败时回退到 jsDelivr CDN 与 GitHub Pages 的 latest.json；
+// 下载安装包优先连 GitHub Releases，失败时回退到公益镜像，每次下载均严格核对大小与 SHA-256。
+// 全程不带任何用户数据；失败一律按原话抛出，不猜成别的说法（D-026）。
 
 import 'dart:convert';
 import 'dart:io';
@@ -18,6 +19,34 @@ import '../net/http_download.dart';
 
 /// 发布仓库（GitHub 用户名/仓库名）。
 const String kReleaseRepo = 'guoyaojia77-ux/Shujian';
+
+/// GitHub Releases 下载加速镜像前缀（仅在官方地址失败时按顺序回退，且每源必过大小 + SHA-256 校验）。
+const List<String> kUpdateMirrorPrefixes = [
+  'https://gh-proxy.com/',
+  'https://ghfast.top/',
+];
+
+/// 查新版的候选地址：官方 API 优先，其次 jsDelivr CDN（国内直连稳定），最后 GitHub Pages。
+List<Uri> releaseMetadataUrls(String repo) {
+  final parts = repo.split('/');
+  final owner = parts.isNotEmpty ? parts.first.toLowerCase() : '';
+  final name = parts.length > 1 ? parts[1] : '';
+  return [
+    Uri.parse('https://api.github.com/repos/$repo/releases/latest'),
+    Uri.parse('https://cdn.jsdelivr.net/gh/$repo@main/docs/latest.json'),
+    if (owner.isNotEmpty && name.isNotEmpty) Uri.parse('https://$owner.github.io/$name/latest.json'),
+  ];
+}
+
+/// 安装包下载候选地址：GitHub 官方链接在失败时依次尝试镜像前缀；其他域名保持单一地址。
+List<Uri> apkDownloadCandidates(Uri primary) {
+  final host = primary.host.toLowerCase();
+  if (host != 'github.com' && host != 'objects.githubusercontent.com') return [primary];
+  return [
+    primary,
+    for (final prefix in kUpdateMirrorPrefixes) Uri.parse('$prefix$primary'),
+  ];
+}
 
 const String kUpdateAutoCheckKey = 'update.auto_check';
 const String kUpdateLastCheckKey = 'update.last_check_ms';
@@ -112,25 +141,49 @@ class GitHubUpdater implements AppUpdater {
     final dir = await platform.downloadDir();
     await dir.create(recursive: true);
     final dest = File(p.join(dir.path, 'shujian-${release.version}.apk'));
-    if (await dest.exists()) await dest.delete();
-    try {
-      await downloader(release.apkUrl, dest, onProgress: onProgress, cancel: token);
-      final size = await dest.length();
-      if (release.apkSize != null && size != release.apkSize) {
-        throw StateError('安装包大小不对：应为 ${release.apkSize} 字节，实际 $size 字节');
+    final candidates = apkDownloadCandidates(release.apkUrl);
+    final failures = <String>[];
+
+    Future<void> clean() async {
+      if (await dest.exists()) {
+        try {
+          await dest.delete();
+        } catch (_) {}
       }
-      if (release.sha256 != null) {
-        final digest = (await sha256.bind(dest.openRead()).first).toString();
-        if (digest != release.sha256) {
-          throw StateError('安装包校验不通过：sha256 应为 ${release.sha256}，实际 $digest');
-        }
-      }
-      return dest;
-    } catch (_) {
-      // 半截或校验不过的包绝不留给安装器
-      if (await dest.exists()) await dest.delete();
-      rethrow;
     }
+
+    await clean();
+    for (final url in candidates) {
+      if (token.isCancelled) {
+        await clean();
+        throw UpdateCancelledException();
+      }
+      try {
+        await downloader(url, dest, onProgress: onProgress, cancel: token);
+        if (token.isCancelled) throw UpdateCancelledException();
+        final size = await dest.length();
+        if (release.apkSize != null && size != release.apkSize) {
+          throw StateError('安装包大小不对：应为 ${release.apkSize} 字节，实际 $size 字节');
+        }
+        if (release.sha256 != null) {
+          final digest = (await sha256.bind(dest.openRead()).first).toString();
+          if (digest != release.sha256) {
+            throw StateError('安装包校验不通过：sha256 应为 ${release.sha256}，实际 $digest');
+          }
+        }
+        if (token.isCancelled) throw UpdateCancelledException();
+        return dest;
+      } on UpdateCancelledException {
+        await clean();
+        rethrow;
+      } catch (e) {
+        await clean();
+        if (token.isCancelled) throw UpdateCancelledException();
+        if (candidates.length == 1) rethrow;
+        failures.add('$url => $e');
+      }
+    }
+    throw StateError('所有更新下载源均失败：${failures.join('；')}');
   }
 
   @override
@@ -229,12 +282,13 @@ int compareVersions(String a, String b) {
   return 0;
 }
 
-/// 调 GitHub API 取最新发布。非 200 时带上 GitHub 返回的 message 原话。
-Future<Map<String, dynamic>> fetchGitHubLatestRelease(String repo) async {
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+/// 拉取单个 JSON 地址。非 200 时带上服务端返回的 message 原话。
+Future<Map<String, dynamic>> fetchJsonFromUrl(Uri url) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
   try {
-    final req = await client.getUrl(Uri.parse('https://api.github.com/repos/$repo/releases/latest'));
-    req.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+    final req = await client.getUrl(url);
+    req.followRedirects = true;
+    req.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json, application/json');
     req.headers.set(HttpHeaders.userAgentHeader, 'ShujianReader/1.0');
     final res = await req.close();
     final body = await res.transform(utf8.decoder).join();
@@ -245,12 +299,35 @@ Future<Map<String, dynamic>> fetchGitHubLatestRelease(String repo) async {
       } catch (_) {
         // 不是 JSON 就用原文
       }
-      throw HttpException('HTTP ${res.statusCode} ${res.reasonPhrase}：$detail');
+      throw HttpException('HTTP ${res.statusCode} ${res.reasonPhrase}：$detail', uri: url);
     }
-    return jsonDecode(body) as Map<String, dynamic>;
+    final decoded = jsonDecode(body);
+    if (decoded is! Map<String, dynamic>) {
+      throw FormatException('发布信息不是 JSON 对象：$url');
+    }
+    return decoded;
   } finally {
     client.close(force: true);
   }
+}
+
+/// 查最新发布：优先 GitHub API，国内超时/失败自动回退到 jsDelivr CDN 与 GitHub Pages 的 latest.json。
+/// 全部失败时保留每个源的原始报错，不吞不改写。
+Future<Map<String, dynamic>> fetchGitHubLatestRelease(
+  String repo, {
+  Future<Map<String, dynamic>> Function(Uri url)? fetchUrl,
+}) async {
+  final fetcher = fetchUrl ?? fetchJsonFromUrl;
+  final urls = releaseMetadataUrls(repo);
+  final failures = <String>[];
+  for (final url in urls) {
+    try {
+      return await fetcher(url);
+    } catch (e) {
+      failures.add('$url => $e');
+    }
+  }
+  throw HttpException('所有更新检查源均失败：${failures.join('；')}');
 }
 
 /// 安卓实现：版本号和安装都走原生通道 `shujian/update`，下载放在缓存目录的 updates/ 下。

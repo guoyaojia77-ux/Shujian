@@ -58,8 +58,10 @@ Uint8List minimalEpubBytes({String? encryptionXml}) {
   return buildZip(entries, stored: {'mimetype'});
 }
 
-/// PalmDOC/MOBI 文件头：偏移 60 放 `BOOKMOBI`，偏移 12 放 encryption type。
-Uint8List mobiBytes({int encryptionType = 0, bool withBookMobi = true}) {
+/// 按真书的结构造 MOBI：0–31 PDB 书名，60 `BOOKMOBI`，76 记录数，78 第 0 条记录的偏移（大端）；
+/// PalmDOC 头在第 0 条记录里，其 offset 12 是 encryption type（大端）。
+Uint8List mobiBytes({int encryptionType = 0, bool withBookMobi = true, String pdbName = 'A_Long_Book_Title'}) {
+  const record0 = 120;
   final bytes = Uint8List(256);
   if (withBookMobi) {
     const marker = 'BOOKMOBI';
@@ -67,8 +69,11 @@ Uint8List mobiBytes({int encryptionType = 0, bool withBookMobi = true}) {
       bytes[60 + i] = marker.codeUnitAt(i);
     }
   }
-  bytes[12] = encryptionType & 0xff;
-  bytes[13] = (encryptionType >> 8) & 0xff;
+  bytes.setAll(0, pdbName.codeUnits);
+  ByteData.sublistView(bytes)
+    ..setUint16(76, 1)
+    ..setUint32(78, record0)
+    ..setUint16(record0 + 12, encryptionType);
   return bytes;
 }
 

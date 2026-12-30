@@ -784,7 +784,7 @@ class Loader {
         return this.createURL(href, tryLoadBlob, mediaType, parent)
     }
     async loadHref(href, base, parents = []) {
-        if (isExternal(href)) return href
+        if (!href || href.startsWith('#') || isExternal(href)) return href
         const path = resolveURL(href, base)
         const item = this.manifest.find(item => item.href === path)
         if (!item) return href
@@ -843,9 +843,12 @@ class Loader {
             for (const el of doc.querySelectorAll('[src]')) await replace(el, 'src')
             for (const el of doc.querySelectorAll('[poster]')) await replace(el, 'poster')
             for (const el of doc.querySelectorAll('object[data]')) await replace(el, 'data')
-            for (const el of doc.querySelectorAll('[*|href]:not([href])'))
-                el.setAttributeNS(NS.XLINK, 'href', await this.loadHref(
-                    el.getAttributeNS(NS.XLINK, 'href'), href, parents))
+            // [书笺补丁 P13] SVG 2 的 <image href> / <feImage href> 及同时写 href + xlink:href 的兼容写法
+            for (const el of doc.querySelectorAll('image[href], feImage[href]')) await replace(el, 'href')
+            for (const el of doc.querySelectorAll('[*|href]')) {
+                const v = el.getAttributeNS(NS.XLINK, 'href')
+                if (v) el.setAttributeNS(NS.XLINK, 'href', await this.loadHref(v, href, parents))
+            }
             for (const el of doc.querySelectorAll('[srcset]'))
                 el.setAttribute('srcset', await replaceSeries(el.getAttribute('srcset'),
                     /(\s*)(.+?)\s*((?:\s[\d.]+[wx])+\s*(?:,|$)|,\s+|$)/g,

@@ -20,6 +20,12 @@ import '../contracts/models.dart';
 import 'text_decoder_port.dart';
 import 'txt_adapter.dart';
 
+/// 嗅探要读的文件头字节数。导入器只认这一个数，适配器的 sniff 不许看得比它更远。
+///
+/// 之前导入器自己写死 64，而 MOBI 的标记在 60–67，真书一律被判成「文件头不匹配」。
+/// 取 4096：FB2 的根元素前面可能有很长的 XML 声明和注释。
+const int kSniffHeadBytes = 4096;
+
 /// zip 文件头（普通条目 / 空档案）。
 bool _looksLikeZip(List<int> head) {
   if (head.length < 4) return false;
@@ -145,12 +151,21 @@ class MobiAdapter extends _NativeFormatAdapter {
 
   @override
   Future<String?> detectDrm(File source) async {
+    // 文件开头是 PDB 头（前 32 字节是书名），PalmDOC 头在第 0 条记录里：
+    // 78 处是第 0 条记录的文件偏移（uint32 大端），该记录 offset 12 是 encryption type（uint16 大端）。
     final raf = await source.open();
     try {
-      final head = await raf.read(16);
-      if (head.length < 14) return null;
-      // PalmDOC 头：offset 12 是 encryption type（uint16，小端）。非 0 即加密。
-      final encryptionType = head[12] | (head[13] << 8);
+      Future<int> readUint(int offset, int count, String what) async {
+        await raf.setPosition(offset);
+        final bytes = await raf.read(count);
+        if (bytes.length < count) {
+          throw FormatException('MOBI 文件不完整：在偏移 $offset 处读不到$what');
+        }
+        return bytes.fold<int>(0, (value, byte) => (value << 8) | byte);
+      }
+
+      final record0 = await readUint(78, 4, '第 0 条记录的位置');
+      final encryptionType = await readUint(record0 + 12, 2, ' encryption type');
       if (encryptionType == 0) return null;
       return 'PalmDOC 头 encryption type = $encryptionType（非 0，文件已加密）';
     } finally {
@@ -242,14 +257,14 @@ class FormatResolver {
       }
       return FormatResolution.fail(
         '扩展名 .${p.extension(path).toLowerCase().replaceFirst('.', '')} 与文件头不匹配'
-        '（前 ${head.length} 字节：${headHex(head)}），也不是其他已支持格式',
+        '（文件开头：${headHex(head)}），也不是其他已支持格式',
       );
     }
     if (sniffed != null) return FormatResolution.ok(sniffed);
     final ext = p.extension(path).toLowerCase();
     return FormatResolution.fail(
       '不认识的格式：扩展名${ext.isEmpty ? '缺失' : ' $ext'}，文件头也不是 EPUB/PDF/MOBI/AZW3/FB2/FBZ/CBZ'
-      '（前 ${head.length} 字节：${headHex(head)}）',
+      '（文件开头：${headHex(head)}）',
     );
   }
 }

@@ -47,9 +47,16 @@ const setAttrIfChanged = (el, name, val) => {
     if (el.getAttribute(name) !== val) el.setAttribute(name, val)
 }
 
+const fontFormatOf = url => {
+    const u = String(url).toLowerCase()
+    if (u.endsWith('.otf')) return 'opentype'
+    if (u.endsWith('.woff2')) return 'woff2'
+    return 'truetype'
+}
+
 const cssFor = s => {
     const customFace = s.fontUrl && s.fontCssFamily
-        ? `@font-face { font-family: "${String(s.fontCssFamily).replace(/"/g, '')}"; src: url("${String(s.fontUrl).replace(/"/g, '')}") format("truetype"); font-display: swap; }\n`
+        ? `@font-face { font-family: "${String(s.fontCssFamily).replace(/"/g, '')}"; src: url("${String(s.fontUrl).replace(/"/g, '')}") format("${fontFormatOf(s.fontUrl)}"); font-display: swap; }\n`
         : ''
     const fontStack = s.fontUrl && s.fontCssFamily
         ? `"${String(s.fontCssFamily).replace(/"/g, '')}", ${s.fontFallback === 'sans-serif'
@@ -318,12 +325,30 @@ function rangeText(range) {
 
 // 封面 / 整页插图：只有一张图、几乎没有字的页。照实体书的陈列方式：四周留白、圆角投影、居中；
 // 书开头的那张封面下面再用正式排版写书名与作者（视觉 v2「内容要有呼吸感」）。
+const SVG_COMPLEX = 'path, rect, circle, ellipse, line, polyline, polygon, text, tspan, foreignObject, use'
 function presentImagePage(doc, index) {
     const body = doc.body
     if (!body || doc.documentElement.classList.contains('sj-plate')) return
-    const img = body.querySelector('img') ?? body.querySelector('svg')
-    if (!img || (body.textContent ?? '').trim().length > 30) return
-    if (body.querySelectorAll('img').length > 1) return
+    const media = body.querySelectorAll('img, svg')
+    if (media.length !== 1 || (body.textContent ?? '').trim().length > 30) return
+    const img = media[0]
+    // SVG 封面（<svg><image/></svg>）换成普通 <img>：SVG 自带 100% 宽高，框会比图片高，上下露出底色。
+    // 只处理「纯单图包装」的 SVG；多图 / 带矢量或文字的精排 SVG 原样保留，不加 sj-plate 也不替换。
+    let resolvedSvgHref = null
+    if (img.localName === 'svg') {
+        const pics = img.querySelectorAll('image')
+        if (pics.length !== 1 || img.querySelector(SVG_COMPLEX)) return
+        const pic = pics[0]
+        const raw = (pic.getAttribute('href') ?? pic.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ?? '').trim()
+        if (!raw || raw.startsWith('#')) return
+        try {
+            resolvedSvgHref = new URL(raw, doc.baseURI).href
+        } catch {
+            // 书内资源未在 manifest 登记或地址无效时，blob 文档无法解析相对路径：记诊断并保留原页，不半途破坏 DOM
+            shujianWarn('presentImagePage', `跳过无法解析的 SVG 图片地址: ${raw}`)
+            return
+        }
+    }
     doc.documentElement.classList.add('sj-plate')
     const css = doc.createElement('style')
     css.textContent = `
@@ -349,17 +374,12 @@ function presentImagePage(doc, index) {
             margin: 14px auto 0 !important; background: currentColor !important; opacity: .3 !important; }
     `
     doc.head?.append(css)
-    // SVG 封面（<svg><image/></svg>）换成普通 <img>：SVG 自带 100% 宽高，框会比图片高，上下露出底色
     let frame = img
-    if (img.localName === 'svg') {
-        const pic = img.querySelector('image')
-        const href = pic?.getAttribute('href') ?? pic?.getAttributeNS('http://www.w3.org/1999/xlink', 'href')
-        if (href) {
-            frame = doc.createElement('img')
-            frame.src = new URL(href, doc.baseURI).href
-            frame.alt = ''
-            img.replaceWith(frame)
-        }
+    if (resolvedSvgHref) {
+        frame = doc.createElement('img')
+        frame.src = resolvedSvgHref
+        frame.alt = ''
+        img.replaceWith(frame)
     }
     frame.classList.add('sj-frame')
     // 只给书开头的封面配题名（插图页只留白不配字）

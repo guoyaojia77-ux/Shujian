@@ -451,6 +451,15 @@ abstract class L10n {
   String savedToAlbum(String where);
   String fontSizeIgnoredRule(String rule);
   String get fontSizeIgnoredUnknown;
+  String get fullscreenReading;
+  String get fullscreenReadingHint;
+  String get importLocalFont;
+  String get importLocalFontHint;
+  String get localFontTag;
+  String fontImportFailed(Object err);
+  String fontImported(String name);
+  String get confirmDeleteFont;
+  String get useLocalFontInstead;
 }
 
 class L10nZh extends L10n {
@@ -1349,6 +1358,24 @@ class L10nZh extends L10n {
   String fontSizeIgnoredRule(String rule) => '这本书自己把正文字号写死了，调字号对它不起作用（不是书笺出错，换个版本的书文件即可）。书里的样式：${rule}';
   @override
   String get fontSizeIgnoredUnknown => '这本书的正文没有跟着字号设置变大变小，书里没查到具体是哪条样式，详情已记入诊断。';
+  @override
+  String get fullscreenReading => '全屏阅读';
+  @override
+  String get fullscreenReadingHint => '隐藏顶部状态栏，在页脚显示时间与电量';
+  @override
+  String get importLocalFont => '导入本地字体';
+  @override
+  String get importLocalFontHint => '支持 .ttf、.otf、.woff2';
+  @override
+  String get localFontTag => '本地字体';
+  @override
+  String fontImportFailed(Object err) => '导入字体失败：${err}';
+  @override
+  String fontImported(String name) => '已导入字体「${name}」';
+  @override
+  String get confirmDeleteFont => '确认删除';
+  @override
+  String get useLocalFontInstead => '改用本地字体';
 }
 
 class L10nEn extends L10n {
@@ -2247,6 +2274,24 @@ class L10nEn extends L10n {
   String fontSizeIgnoredRule(String rule) => 'This book fixes its own text size, so changing the font size has no effect (this isn\'t a Shujian bug; another copy of the book may work). The book\'s style: ${rule}';
   @override
   String get fontSizeIgnoredUnknown => 'This book\'s text doesn\'t follow the font size setting. The exact style in the book couldn\'t be found; details are in Diagnostics.';
+  @override
+  String get fullscreenReading => 'Fullscreen reading';
+  @override
+  String get fullscreenReadingHint => 'Hide the status bar and show time and battery at the bottom';
+  @override
+  String get importLocalFont => 'Import local font';
+  @override
+  String get importLocalFontHint => 'Supports .ttf, .otf, .woff2';
+  @override
+  String get localFontTag => 'Local font';
+  @override
+  String fontImportFailed(Object err) => 'Failed to import font: ${err}';
+  @override
+  String fontImported(String name) => 'Imported font "${name}"';
+  @override
+  String get confirmDeleteFont => 'Confirm delete';
+  @override
+  String get useLocalFontInstead => 'Import local font instead';
 }
 
 class L10nJa extends L10n {
@@ -3145,4 +3190,22 @@ class L10nJa extends L10n {
   String fontSizeIgnoredRule(String rule) => 'この本は本文の文字サイズを固定しているため、文字サイズを変えても反映されません（書笺の不具合ではありません。別の版のファイルなら変えられる場合があります）。本のスタイル：${rule}';
   @override
   String get fontSizeIgnoredUnknown => 'この本の本文は文字サイズの設定に追従しません。原因のスタイルは特定できませんでした。詳細は診断に記録しました。';
+  @override
+  String get fullscreenReading => 'フルスクリーン読書';
+  @override
+  String get fullscreenReadingHint => 'ステータスバーを隠し、下部に時刻とバッテリーを表示';
+  @override
+  String get importLocalFont => 'ローカルフォントを読み込む';
+  @override
+  String get importLocalFontHint => '.ttf・.otf・.woff2 に対応';
+  @override
+  String get localFontTag => 'ローカル';
+  @override
+  String fontImportFailed(Object err) => 'フォントの読み込みに失敗しました：${err}';
+  @override
+  String fontImported(String name) => 'フォント「${name}」を読み込みました';
+  @override
+  String get confirmDeleteFont => '削除を確認';
+  @override
+  String get useLocalFontInstead => 'ローカルフォントを使う';
 }
