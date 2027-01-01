@@ -1201,7 +1201,7 @@ class L10nZh extends L10n {
   @override
   String get autoCheckUpdates => '自动检查更新';
   @override
-  String get autoCheckHint => '打开书笺时，一天最多查一次 GitHub';
+  String get autoCheckHint => '打开书笺时，一天最多查一次 GitHub；连不上时改试第三方镜像';
   @override
   String get errDownloadUpdate => '下载新版本';
   @override
@@ -2117,7 +2117,7 @@ class L10nEn extends L10n {
   @override
   String get autoCheckUpdates => 'Check for updates automatically';
   @override
-  String get autoCheckHint => 'When Shujian opens, checks GitHub at most once a day';
+  String get autoCheckHint => 'When Shujian opens, checks GitHub at most once a day; tries third-party mirrors if GitHub is unreachable';
   @override
   String get errDownloadUpdate => 'Download new version';
   @override
@@ -3033,7 +3033,7 @@ class L10nJa extends L10n {
   @override
   String get autoCheckUpdates => 'アップデートを自動確認';
   @override
-  String get autoCheckHint => '書箋を開いたとき、1 日 1 回まで GitHub を確認します';
+  String get autoCheckHint => '書箋を開いたとき、1 日 1 回まで GitHub を確認します。接続できないときは第三者のミラーを試します';
   @override
   String get errDownloadUpdate => '新しいバージョンのダウンロード';
   @override

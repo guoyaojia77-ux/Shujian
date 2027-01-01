@@ -1,3 +1,5 @@
+import { parseXML as parseXMLString } from './xml.js' // [书笺补丁 P15]
+
 const normalizeWhitespace = str => str ? str
     .replace(/[\t\n\f\r ]+/g, ' ')
     .replace(/^[\t\n\f\r ]+/, '')
@@ -157,15 +159,14 @@ class FB2Converter {
 const parseXML = async blob => {
     const buffer = await blob.arrayBuffer()
     const str = new TextDecoder('utf-8').decode(buffer)
-    const parser = new DOMParser()
-    const doc = parser.parseFromString(str, MIME.XML)
+    const doc = parseXMLString(str) // [书笺补丁 P15]
     const encoding = doc.xmlEncoding
         // `Document.xmlEncoding` is deprecated, and already removed in Firefox
         // so parse the XML declaration manually
         || str.match(/^<\?xml\s+version\s*=\s*["']1.\d+"\s+encoding\s*=\s*["']([A-Za-z0-9._-]*)["']/)?.[1]
     if (encoding && encoding.toLowerCase() !== 'utf-8') {
         const str = new TextDecoder(encoding).decode(buffer)
-        return parser.parseFromString(str, MIME.XML)
+        return parseXMLString(str) // [书笺补丁 P15]
     }
     return doc
 }

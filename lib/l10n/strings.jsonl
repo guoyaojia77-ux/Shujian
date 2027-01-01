@@ -365,7 +365,7 @@
 {"k": "readingVersion", "zh": "读取当前版本…", "en": "Reading current version…", "ja": "現在のバージョンを確認中…"}
 {"k": "currentVersion", "p": "version:String", "zh": "当前版本 {version}", "en": "Current version {version}", "ja": "現在のバージョン {version}"}
 {"k": "autoCheckUpdates", "zh": "自动检查更新", "en": "Check for updates automatically", "ja": "アップデートを自動確認"}
-{"k": "autoCheckHint", "zh": "打开书笺时，一天最多查一次 GitHub", "en": "When Shujian opens, checks GitHub at most once a day", "ja": "書箋を開いたとき、1 日 1 回まで GitHub を確認します"}
+{"k": "autoCheckHint", "zh": "打开书笺时，一天最多查一次 GitHub；连不上时改试第三方镜像", "en": "When Shujian opens, checks GitHub at most once a day; tries third-party mirrors if GitHub is unreachable", "ja": "書箋を開いたとき、1 日 1 回まで GitHub を確認します。接続できないときは第三者のミラーを試します"}
 {"k": "errDownloadUpdate", "zh": "下载新版本", "en": "Download new version", "ja": "新しいバージョンのダウンロード"}
 {"k": "errInstallUpdate", "zh": "安装新版本", "en": "Install new version", "ja": "新しいバージョンのインストール"}
 {"k": "updateNoDigest", "zh": "这次发布没有提供校验摘要，下载后只核对文件大小。", "en": "This release has no checksum, so only the file size will be verified.", "ja": "このリリースにはチェックサムがないため、ファイルサイズだけを確認します。"}

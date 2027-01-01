@@ -75,6 +75,21 @@ void main() {
     expect(c, lessThan(b));
   });
 
+  // P15（2027-01-01）：XML 注释里有 `--` 时 DOMParser 判整份文件无效，《聊斋志异》因此打不开、FB2 会悄悄丢掉后半本。
+  // 按 XML 解析的入口必须都走 foliate/xml.js；升级 foliate 时漏重放补丁，这里就失败。真引擎行为由 tools/engine-xml-check.mjs 检查。
+  test('按 XML 解析的入口都走 xml.js（注释不合规不影响开书）', () {
+    final direct = <String>[];
+    for (final f in Directory('assets/reader/foliate').listSync().whereType<File>()) {
+      final name = f.uri.pathSegments.last;
+      if (!name.endsWith('.js') || name == 'xml.js') continue;
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (RegExp(r'parseFromString\([^)]*(MIME\.XML|application/xml)').hasMatch(lines[i])) direct.add('$name:${i + 1} ${lines[i].trim()}');
+      }
+    }
+    expect(direct, isEmpty, reason: direct.join('\n'));
+  });
+
   test('pdf.js 用的是 legacy 构建（自带 core-js 补齐主线程和 worker）', () {
     for (final name in ['pdf.mjs', 'pdf.worker.mjs']) {
       final text = File('assets/reader/foliate/vendor/pdfjs/$name').readAsStringSync();

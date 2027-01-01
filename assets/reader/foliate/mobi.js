@@ -1,3 +1,5 @@
+import { fixComments, parseXML } from './xml.js' // [书笺补丁 P15]
+
 const unescapeHTML = str => {
     if (!str) return ''
     const textarea = document.createElement('textarea')
@@ -1079,7 +1081,7 @@ class KF8 {
             // but seem to be otherwise valid XML
             const index = str.search(/\?>/)
             const xmlStr = `<package>${str.slice(index)}</package>`
-            const opf = this.parser.parseFromString(xmlStr, MIME.XML)
+            const opf = parseXML(xmlStr) // [书笺补丁 P15]
             for (const $itemref of opf.querySelectorAll('spine > itemref')) {
                 const i = parseInt($itemref.getAttribute('skelid'))
                 pageSpreads.set(i, getPageSpread(
@@ -1155,8 +1157,9 @@ class KF8 {
         const { resourceType, id, type } = parseResourceURI(str)
         const raw = resourceType === 'flow' ? await this.loadFlow(id)
             : await this.mobi.loadResource(id - 1)
-        const result = [MIME.XHTML, MIME.HTML, MIME.CSS, MIME.SVG].includes(type)
+        let result = [MIME.XHTML, MIME.HTML, MIME.CSS, MIME.SVG].includes(type)
             ? await this.replaceResources(this.mobi.decode(raw)) : raw
+        if (type === MIME.SVG) result = fixComments(result) // [书笺补丁 P15]
         const detail = { data: result, type }
         const event = new CustomEvent('data', { detail })
         this.transformTarget.dispatchEvent(event)

@@ -1,4 +1,5 @@
 import * as CFI from './epubcfi.js'
+import { fixComments, parseXML } from './xml.js' // [书笺补丁 P15]
 
 const NS = {
     CONTAINER: 'urn:oasis:names:tc:opendocument:xmlns:container',
@@ -703,6 +704,20 @@ class Resources {
     }
 }
 
+// [书笺补丁 P15] 章节解析只有这一份：显示（loadReplaced）和搜索 / 脚注（loadDocument）用同一套规则。
+// 上游只有显示那边会在 XHTML 无效时退回 HTML，另一边拿到的是断在出错处的半截文档，搜索会漏掉后文。
+const parseContent = (str, item) => {
+    const doc = new DOMParser().parseFromString(str, item.mediaType)
+    // change to HTML if it's not valid XHTML
+    if (item.mediaType === MIME.XHTML && (doc.querySelector('parsererror')
+    || !doc.documentElement?.namespaceURI)) {
+        console.warn(doc.querySelector('parsererror')?.innerText ?? 'Invalid XHTML')
+        item.mediaType = MIME.HTML
+        return new DOMParser().parseFromString(str, item.mediaType)
+    }
+    return doc
+}
+
 class Loader {
     #cache = new Map()
     #children = new Map()
@@ -800,6 +815,8 @@ class Loader {
             return this.createURL(href, Promise.reject(e), mediaType, parent)
         }
         if (!str) return null
+        // [书笺补丁 P15] SVG 没有「退回 HTML」这条路，注释不合规整张图就废了
+        if (mediaType === MIME.SVG) str = fixComments(str)
 
         // note that one can also just use `replaceString` for everything:
         // ```
@@ -812,14 +829,7 @@ class Loader {
 
         // parse and replace in HTML
         if ([MIME.XHTML, MIME.HTML, MIME.SVG].includes(mediaType)) {
-            let doc = new DOMParser().parseFromString(str, mediaType)
-            // change to HTML if it's not valid XHTML
-            if (mediaType === MIME.XHTML && (doc.querySelector('parsererror')
-            || !doc.documentElement?.namespaceURI)) {
-                console.warn(doc.querySelector('parsererror')?.innerText ?? 'Invalid XHTML')
-                item.mediaType = MIME.HTML
-                doc = new DOMParser().parseFromString(str, item.mediaType)
-            }
+            const doc = parseContent(str, item) // [书笺补丁 P15]
             // replace hrefs in XML processing instructions
             // this is mainly for SVGs that use xml-stylesheet
             if ([MIME.XHTML, MIME.SVG].includes(item.mediaType)) {
@@ -945,7 +955,7 @@ export class EPUB {
     async #loadXML(uri) {
         const str = await this.loadText(uri)
         if (!str) return null
-        const doc = this.parser.parseFromString(str, MIME.XML)
+        const doc = parseXML(str) // [书笺补丁 P15]
         if (doc.querySelector('parsererror'))
             throw new Error(`XML parsing error: ${uri}
 ${doc.querySelector('parsererror').innerText}`)
@@ -1040,7 +1050,7 @@ ${doc.querySelector('parsererror').innerText}`)
     }
     async loadDocument(item) {
         const str = await this.loadText(item.href)
-        return this.parser.parseFromString(str, item.mediaType)
+        return parseContent(item.mediaType === MIME.SVG ? fixComments(str) : str, item) // [书笺补丁 P15]
     }
     getMediaOverlay() {
         return new MediaOverlay(this, this.#loadXML.bind(this))
