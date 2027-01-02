@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shujian/contracts/services.dart';
+import 'package:shujian/design/appearance.dart';
+import 'package:shujian/l10n/l10n.dart';
 import 'package:shujian/ui/app_shell.dart';
 import 'package:shujian/ui/dev/fake_services.dart';
 import 'package:shujian/ui/home/settings_sheet.dart';
@@ -37,7 +39,7 @@ class _FakeUpdater implements AppUpdater {
   Future<void> setAutoCheckEnabled(bool enabled) async => auto = enabled;
   @override
   final ValueNotifier<UpdateTask?> task = ValueNotifier(null);
-  bool autoDownload = true;
+  AutoDownloadMode autoDownload = AutoDownloadMode.wifi;
   bool silentAllowed = true;
   bool noticeDue = true;
   int resumes = 0, cancels = 0;
@@ -47,9 +49,9 @@ class _FakeUpdater implements AppUpdater {
       apk: phase == UpdatePhase.ready ? File('${dir.path}/x.apk') : null);
 
   @override
-  Future<bool> autoDownloadEnabled() async => autoDownload;
+  Future<AutoDownloadMode> autoDownloadMode() async => autoDownload;
   @override
-  Future<void> setAutoDownloadEnabled(bool enabled) async => autoDownload = enabled;
+  Future<void> setAutoDownloadMode(AutoDownloadMode mode) async => autoDownload = mode;
   @override
   Future<void> startDownload(AppRelease release) async => emit(UpdatePhase.downloading);
   @override
@@ -225,15 +227,81 @@ void main() {
     expect(find.text('下载并安装'), findsOneWidget);
   });
 
-  testWidgets('「Wi-Fi 下自动下载」开关会存下来', (tester) async {
+  testWidgets('「自动下载新版本」三选一：会存下来，说明跟着变', (tester) async {
     final env = FakeAppEnv.empty();
     addTearDown(env.store.dispose);
     final u = _FakeUpdater(tmp);
     await _openSettings(tester, _withUpdater(env, u));
-    await tester.tap(find.byKey(const ValueKey('settings_auto_download')));
+    expect(find.textContaining('用流量时只提醒'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('settings_auto_download_always')));
+    await tester.tap(find.byKey(const ValueKey('settings_auto_download_always')));
     await tester.pumpAndSettle();
-    expect(u.autoDownload, isFalse);
+    expect(u.autoDownload, AutoDownloadMode.always);
+    expect(find.textContaining('会消耗流量'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('settings_auto_download_off')));
+    await tester.pumpAndSettle();
+    expect(u.autoDownload, AutoDownloadMode.off);
+    expect(find.textContaining('由你自己点下载'), findsOneWidget);
   });
+
+  for (final lang in [AppLanguage.zh, AppLanguage.en, AppLanguage.ja]) {
+    for (final size in const [Size(360, 640), Size(780, 360)]) {
+      testWidgets('小屏放得下：${lang.name} ${size.width.toInt()}×${size.height.toInt()}，设置能滚到底，更新面板按钮点得到', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        final env = FakeAppEnv.empty();
+        addTearDown(env.store.dispose);
+        final u = _FakeUpdater(tmp);
+        final release = AppRelease(
+            version: '0.1.1', notes: '更新说明\n' * 30, apkUrl: _release.apkUrl, apkSize: 10, sha256: 'x', pageUrl: _release.pageUrl);
+        final language = LanguageController(env.services.settings)..value = lang;
+        addTearDown(language.dispose);
+        final appearance = AppearanceController(env.services.settings);
+        addTearDown(appearance.dispose);
+        late BuildContext page;
+        await tester.pumpWidget(AppScope(
+          services: _withUpdater(env, u),
+          child: Language(
+            controller: language,
+            child: Appearance(
+              controller: appearance,
+              child: MaterialApp(
+                locale: localeFor(lang),
+                supportedLocales: kSupportedLocales,
+                localizationsDelegates: kLocalizationsDelegates,
+                theme: ShujianTheme.light,
+                home: Scaffold(body: Builder(builder: (c) {
+                  page = c;
+                  return const SizedBox();
+                })),
+              ),
+            ),
+          ),
+        ));
+        showSettingsSheet(page);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(find.byKey(const ValueKey('settings_auto_download_always')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('settings_auto_download_always')));
+        await tester.pumpAndSettle();
+        expect(u.autoDownload, AutoDownloadMode.always);
+        await tester.ensureVisible(find.byKey(const ValueKey('settings_copyright')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('settings_copyright')).hitTestable(), findsOneWidget);
+        Navigator.of(page).pop();
+        await tester.pumpAndSettle();
+
+        showUpdateSheet(page, updater: u, release: release, currentVersion: '0.1.0');
+        await tester.pumpAndSettle();
+        u.emit(UpdatePhase.paused, error: const HttpException('Connection closed while receiving data'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('update_primary')).hitTestable(), findsOneWidget);
+      });
+    }
+  }
 
   group('主界面的更新提示', () {
     // 主页有常驻的环境动画，永远等不到「静止」，只能按固定时长推进

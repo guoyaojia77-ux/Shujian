@@ -374,7 +374,12 @@ abstract class L10n {
   String get autoCheckUpdates;
   String get autoCheckHint;
   String get autoDownloadUpdates;
-  String get autoDownloadHint;
+  String get autoDownloadOff;
+  String get autoDownloadWifi;
+  String get autoDownloadAlways;
+  String get autoDownloadOffHint;
+  String get autoDownloadWifiHint;
+  String get autoDownloadAlwaysHint;
   String get errSaveAutoDownload;
   String updateReadyToast(String version);
   String updateRowDownloading(String version, int percent);
@@ -1216,9 +1221,19 @@ class L10nZh extends L10n {
   @override
   String get autoCheckHint => '打开书笺时，一天最多查一次 GitHub；连不上时改试第三方镜像';
   @override
-  String get autoDownloadUpdates => 'Wi-Fi 下自动下载新版本';
+  String get autoDownloadUpdates => '自动下载新版本';
   @override
-  String get autoDownloadHint => '在后台下好再提醒你安装；用流量时只提醒，不下载';
+  String get autoDownloadOff => '关闭';
+  @override
+  String get autoDownloadWifi => '仅 Wi-Fi';
+  @override
+  String get autoDownloadAlways => '任何网络';
+  @override
+  String get autoDownloadOffHint => '发现新版只提醒，由你自己点下载';
+  @override
+  String get autoDownloadWifiHint => '连着 Wi-Fi 时在后台下好再提醒你安装；用流量时只提醒，不下载';
+  @override
+  String get autoDownloadAlwaysHint => 'Wi-Fi 和移动网络都会自动下载；用移动网络会消耗流量，一个安装包约 40 MB';
   @override
   String get errSaveAutoDownload => '保存自动下载新版本';
   @override
@@ -2158,9 +2173,19 @@ class L10nEn extends L10n {
   @override
   String get autoCheckHint => 'When Shujian opens, checks GitHub at most once a day; tries third-party mirrors if GitHub is unreachable';
   @override
-  String get autoDownloadUpdates => 'Download new versions on Wi-Fi';
+  String get autoDownloadUpdates => 'Auto-download new versions';
   @override
-  String get autoDownloadHint => 'Downloads in the background, then reminds you to install; on mobile data it only notifies you';
+  String get autoDownloadOff => 'Off';
+  @override
+  String get autoDownloadWifi => 'Wi-Fi only';
+  @override
+  String get autoDownloadAlways => 'Any network';
+  @override
+  String get autoDownloadOffHint => 'Only notifies you about new versions; you start the download yourself';
+  @override
+  String get autoDownloadWifiHint => 'On Wi-Fi, downloads in the background, then reminds you to install; on mobile data it only notifies you';
+  @override
+  String get autoDownloadAlwaysHint => 'Downloads on both Wi-Fi and mobile data; on mobile data each package uses about 40 MB';
   @override
   String get errSaveAutoDownload => 'Save auto-download setting';
   @override
@@ -3100,9 +3125,19 @@ class L10nJa extends L10n {
   @override
   String get autoCheckHint => '書箋を開いたとき、1 日 1 回まで GitHub を確認します。接続できないときは第三者のミラーを試します';
   @override
-  String get autoDownloadUpdates => 'Wi-Fi で新しいバージョンを自動ダウンロード';
+  String get autoDownloadUpdates => '新しいバージョンの自動ダウンロード';
   @override
-  String get autoDownloadHint => 'バックグラウンドでダウンロードしてからお知らせします。モバイル通信では通知のみです';
+  String get autoDownloadOff => 'オフ';
+  @override
+  String get autoDownloadWifi => 'Wi-Fi のみ';
+  @override
+  String get autoDownloadAlways => 'すべての回線';
+  @override
+  String get autoDownloadOffHint => '新しいバージョンはお知らせのみ。ダウンロードは自分で開始します';
+  @override
+  String get autoDownloadWifiHint => 'Wi-Fi 接続時はバックグラウンドでダウンロードしてからお知らせします。モバイル通信では通知のみです';
+  @override
+  String get autoDownloadAlwaysHint => 'Wi-Fi とモバイル通信の両方で自動ダウンロードします。モバイル通信では 1 回約 40 MB を消費します';
   @override
   String get errSaveAutoDownload => '自動ダウンロードの設定の保存';
   @override

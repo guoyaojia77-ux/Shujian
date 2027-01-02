@@ -2,7 +2,7 @@
 //
 // 任务由更新模块持有，不属于任何界面：关掉面板、去看书都不影响它，界面只看 [task]。
 // - 断了留着半截文件，接着下；重开书笺也能接上（待下载的版本记在设置里）。
-// - 静默下载只在不计流量的网络下进行，每换一个下载源前都重新看一次网络；用户自己点的下载不受这个限制。
+// - 静默下载按设置来（关闭 / 仅 Wi-Fi / 任何网络），每换一个下载源前都重新看一次；用户自己点的下载不受这个限制。
 // - 校验不通过不自动重试：坏的是下载源，反复整包重下只会白费流量。下次查到新版再说。
 
 import 'dart:async';
@@ -15,7 +15,11 @@ import '../contracts/diagnostics.dart';
 import '../contracts/repositories.dart';
 import '../contracts/update.dart';
 
+/// '0' 关闭、'1' 仅 Wi-Fi、'2' 任何网络；没存过按仅 Wi-Fi。（0.2.6 是开关，存的也是 '0' / '1'，含义不变）
 const String kUpdateAutoDownloadKey = 'update.auto_download';
+
+/// 当前网络。计流量：移动网络、手机热点等。
+enum NetworkKind { none, metered, unmetered }
 
 /// 还没装上的那个版本（JSON），重开书笺后据此接着下或提示安装。
 const String kUpdatePendingKey = 'update.pending';
@@ -31,8 +35,8 @@ class UpdateVerifyError extends StateError {
   UpdateVerifyError(super.message);
 }
 
-/// 静默下载途中变成计流量的网络：停下，等回到 Wi-Fi。
-class _MeteredPause implements Exception {}
+/// 静默下载途中网络不再允许（比如离开了 Wi-Fi）：停下，留着已下的部分。
+class _NetworkPause implements Exception {}
 
 /// 真正干活的下载函数（GitHubUpdater 提供）：换源、续传、校验都在里面，交出的一定是校验过的文件。
 typedef ReleaseDownload = Future<File> Function(
@@ -48,7 +52,10 @@ class BackgroundUpdateDownload {
   final DateTime Function() now;
   final ReleaseDownload download;
   final UpdateDownloadCancel Function() newCancelToken;
-  final Future<bool> Function() isMetered;
+
+  /// 停下但留着半截文件（令牌由 [newCancelToken] 创建）。
+  final void Function(UpdateDownloadCancel token) pauseToken;
+  final Future<NetworkKind> Function() network;
 
   /// 这个版本是否仍比当前安装的新。
   final Future<bool> Function(AppRelease release) isNewer;
@@ -74,15 +81,37 @@ class BackgroundUpdateDownload {
     required this.now,
     required this.download,
     required this.newCancelToken,
-    required this.isMetered,
+    required this.pauseToken,
+    required this.network,
     required this.isNewer,
     required this.findDownloaded,
     required this.partialSize,
     required this.clearFiles,
   });
 
-  Future<bool> autoEnabled() async => (await settings.get(kUpdateAutoDownloadKey)) != '0';
-  Future<void> setAutoEnabled(bool enabled) => settings.set(kUpdateAutoDownloadKey, enabled ? '1' : '0');
+  Future<AutoDownloadMode> mode() async => switch (await settings.get(kUpdateAutoDownloadKey)) {
+        '0' => AutoDownloadMode.off,
+        '2' => AutoDownloadMode.always,
+        _ => AutoDownloadMode.wifi,
+      };
+
+  Future<void> setMode(AutoDownloadMode mode) async {
+    await settings.set(
+        kUpdateAutoDownloadKey,
+        switch (mode) {
+          AutoDownloadMode.off => '0',
+          AutoDownloadMode.wifi => '1',
+          AutoDownloadMode.always => '2',
+        });
+    final phase = task.value?.phase;
+    if (phase == UpdatePhase.paused) {
+      if (mode != AutoDownloadMode.off) await resume();
+    } else if (phase == UpdatePhase.downloading && _silent && !await _networkAllowed()) {
+      final token = _token;
+      // 等待期间用户可能刚好自己点了下载，或者已经下完
+      if (_silent && token != null && task.value?.phase == UpdatePhase.downloading) pauseToken(token);
+    }
+  }
 
   /// 开始（或接着）下载。返回的 Future 在这次下载停下时完成，不抛错：结果看 [task]。
   Future<void> start(AppRelease release, {required bool silent}) {
@@ -90,7 +119,7 @@ class BackgroundUpdateDownload {
     final same = current?.release.version == release.version;
     if (same && current!.phase == UpdatePhase.ready) return Future.value();
     if (same && current!.phase == UpdatePhase.downloading) {
-      if (!silent) _silent = false; // 用户亲自点了，就不再受「只在 Wi-Fi」限制
+      if (!silent) _silent = false; // 用户亲自点了，就不再受自动下载设置的限制
       return _running!;
     }
     _token?.cancel();
@@ -130,7 +159,7 @@ class BackgroundUpdateDownload {
         release,
         cancel: token,
         beforeSource: () async {
-          if (_silent && await _metered()) throw _MeteredPause();
+          if (_silent && !await _networkAllowed()) throw _NetworkPause();
         },
         onProgress: (received, total) {
           if (!mine()) return;
@@ -147,8 +176,9 @@ class BackgroundUpdateDownload {
       );
       update(UpdatePhase.ready, apk: apk);
     } on UpdateCancelledException {
-      // 取消由 cancel() 收尾；被新版本顶替则由新任务接管状态
-    } on _MeteredPause {
+      // 取消由 cancel() 收尾、被新版本顶替由新任务接管，这两种都不再是 mine()；剩下的是改设置后的暂停
+      update(UpdatePhase.paused);
+    } on _NetworkPause {
       update(UpdatePhase.paused);
     } catch (e, st) {
       if (mine()) diagnostics.record(DiagLevel.warning, 'update', '下载更新 ${release.version} 中断', error: e, stack: st);
@@ -157,7 +187,7 @@ class BackgroundUpdateDownload {
     }
   }
 
-  /// 发现新版后静默下载。没开自动下载、在用流量、或这个版本被用户取消过，返回 false（由界面改为提示）。
+  /// 发现新版后静默下载。自动下载关着、当前网络不允许、或这个版本被用户取消过，返回 false（由界面改为提示）。
   Future<bool> startSilent(AppRelease release) async {
     if (!await _silentAllowed(release)) return false;
     unawaited(start(release, silent: true));
@@ -165,15 +195,22 @@ class BackgroundUpdateDownload {
   }
 
   Future<bool> _silentAllowed(AppRelease release) async =>
-      await autoEnabled() && await settings.get(kUpdateSkippedKey) != release.version && !await _metered();
+      await settings.get(kUpdateSkippedKey) != release.version && await _networkAllowed();
 
-  Future<bool> _metered() async {
+  /// 按当前设置和网络，允不允许静默下载。
+  Future<bool> _networkAllowed() async {
+    final m = await mode();
+    if (m == AutoDownloadMode.off) return false;
     try {
-      return await isMetered();
+      return switch (await network()) {
+        NetworkKind.none => false,
+        NetworkKind.metered => m == AutoDownloadMode.always,
+        NetworkKind.unmetered => true,
+      };
     } catch (e, st) {
-      // 判断不了就按「计流量」处理，宁可少下，不偷跑流量
-      diagnostics.record(DiagLevel.warning, 'update', '读取网络是否计流量失败', error: e, stack: st);
-      return true;
+      // 判断不了就不自动下，宁可少下，不偷跑流量
+      diagnostics.record(DiagLevel.warning, 'update', '读取当前网络失败', error: e, stack: st);
+      return false;
     }
   }
 

@@ -15,7 +15,8 @@ import 'package:shujian/update/github_updater.dart';
 class _Platform implements UpdatePlatform {
   final Directory dir;
   String version = '0.1.0';
-  bool metered = false;
+  NetworkKind kind = NetworkKind.unmetered;
+  Object? networkError;
   _Platform(this.dir);
   @override
   Future<String> currentVersion() async => version;
@@ -26,7 +27,7 @@ class _Platform implements UpdatePlatform {
   @override
   Future<List<String>> supportedAbis() async => const ['arm64-v8a'];
   @override
-  Future<bool> isMetered() async => metered;
+  Future<NetworkKind> network() async => networkError == null ? kind : throw networkError!;
 }
 
 class _Cancel implements DownloadCancel {
@@ -316,21 +317,91 @@ void main() {
   group('静默下载的条件', () {
     test('Wi-Fi 下静默开始；用流量时不下，一个字节也不请求', () async {
       final u = make();
-      platform.metered = true;
+      platform.kind = NetworkKind.metered;
       expect(await u.startSilentDownload(_release('0.2.0', url)), isFalse);
       expect(u.task.value, isNull);
       expect(ranges, isEmpty);
-      platform.metered = false;
+      platform.kind = NetworkKind.unmetered;
       expect(await u.startSilentDownload(_release('0.2.0', url)), isTrue);
       await until(() => u.task.value?.phase == UpdatePhase.ready);
     });
 
-    test('开关默认开；关掉后不自动下', () async {
+    test('默认仅 Wi-Fi；0.2.6 存的开关值含义不变；存下的选择读得回来', () async {
       final u = make();
-      expect(await u.autoDownloadEnabled(), isTrue);
-      await u.setAutoDownloadEnabled(false);
+      expect(await u.autoDownloadMode(), AutoDownloadMode.wifi);
+      await settings.set(kUpdateAutoDownloadKey, '0');
+      expect(await u.autoDownloadMode(), AutoDownloadMode.off);
+      await settings.set(kUpdateAutoDownloadKey, '1');
+      expect(await u.autoDownloadMode(), AutoDownloadMode.wifi);
+      for (final m in AutoDownloadMode.values) {
+        await u.setAutoDownloadMode(m);
+        expect(await make().autoDownloadMode(), m);
+      }
+    });
+
+    for (final (mode, kind, allowed) in [
+      (AutoDownloadMode.off, NetworkKind.unmetered, false),
+      (AutoDownloadMode.off, NetworkKind.metered, false),
+      (AutoDownloadMode.wifi, NetworkKind.unmetered, true),
+      (AutoDownloadMode.wifi, NetworkKind.metered, false),
+      (AutoDownloadMode.wifi, NetworkKind.none, false),
+      (AutoDownloadMode.always, NetworkKind.unmetered, true),
+      (AutoDownloadMode.always, NetworkKind.metered, true),
+      (AutoDownloadMode.always, NetworkKind.none, false),
+    ]) {
+      test('${mode.name} + ${kind.name}：${allowed ? '自动下' : '不下，一个字节也不请求'}', () async {
+        platform.kind = kind;
+        final u = make();
+        await u.setAutoDownloadMode(mode);
+        expect(await u.startSilentDownload(_release('0.2.0', url)), allowed);
+        if (allowed) {
+          await until(() => u.task.value?.phase == UpdatePhase.ready);
+        } else {
+          expect(u.task.value, isNull);
+          expect(ranges, isEmpty);
+        }
+      });
+    }
+
+    test('读不到网络状态：选了任何网络也不自动下，原因进诊断', () async {
+      platform.networkError = StateError('network_failed');
+      final u = make();
+      await u.setAutoDownloadMode(AutoDownloadMode.always);
       expect(await u.startSilentDownload(_release('0.2.0', url)), isFalse);
-      expect(ranges, isEmpty);
+      expect(diag.entries.single.message, contains('网络'));
+    });
+
+    test('用流量静默下到一半改回仅 Wi-Fi：马上停、留着半截；再改成任何网络就从断点接着下完', () async {
+      platform.kind = NetworkKind.metered;
+      gate = Completer<void>();
+      final u = make();
+      await u.setAutoDownloadMode(AutoDownloadMode.always);
+      expect(await u.startSilentDownload(_release('0.2.0', url)), isTrue);
+      await until(() => (u.task.value?.received ?? 0) > 0);
+      await u.setAutoDownloadMode(AutoDownloadMode.wifi);
+      await until(() => u.task.value!.phase == UpdatePhase.paused);
+      expect(u.task.value!.error, isNull);
+      expect(files(), ['shujian-0.2.0.apk.part']);
+      gate!.complete();
+      gate = null;
+      ranges.clear();
+      await u.setAutoDownloadMode(AutoDownloadMode.always);
+      await until(() => u.task.value!.phase == UpdatePhase.ready);
+      expect(ranges.single, startsWith('bytes='));
+      expect(await u.task.value!.apk!.readAsBytes(), _bytes);
+    });
+
+    test('用户亲自点的下载，改设置不会打断', () async {
+      platform.kind = NetworkKind.metered;
+      gate = Completer<void>();
+      final u = make();
+      final done = u.startDownload(_release('0.2.0', url));
+      await until(() => (u.task.value?.received ?? 0) > 0);
+      await u.setAutoDownloadMode(AutoDownloadMode.off);
+      expect(u.task.value!.phase, UpdatePhase.downloading);
+      gate!.complete();
+      await done;
+      expect(u.task.value!.phase, UpdatePhase.ready);
     });
 
     test('没下完就换成流量：重开后停着等，回到 Wi-Fi 再接着下', () async {
@@ -338,13 +409,13 @@ void main() {
       await make().startDownload(_release('0.2.0', url));
       dropAfter = null;
       ranges.clear();
-      platform.metered = true;
+      platform.kind = NetworkKind.metered;
       final u = make();
       await u.resumeDownload();
       expect(u.task.value!.phase, UpdatePhase.paused);
       expect(u.task.value!.received, greaterThan(0));
       expect(ranges, isEmpty);
-      platform.metered = false;
+      platform.kind = NetworkKind.unmetered;
       await u.resumeDownload();
       await until(() => u.task.value!.phase == UpdatePhase.ready);
     });
@@ -361,7 +432,7 @@ void main() {
             tried.add(url.host);
             if (tried.length == 1) {
               await dest.writeAsBytes(_bytes.sublist(0, 1000));
-              platform.metered = true;
+              platform.kind = NetworkKind.metered;
               throw const SocketException('Software caused connection abort');
             }
             await dest.writeAsBytes(_bytes);
@@ -383,7 +454,7 @@ void main() {
     }
 
     test('用户亲自点的下载不受流量限制', () async {
-      platform.metered = true;
+      platform.kind = NetworkKind.metered;
       final u = make();
       await u.startDownload(_release('0.2.0', url));
       expect(u.task.value!.phase, UpdatePhase.ready);

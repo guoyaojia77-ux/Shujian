@@ -44,6 +44,18 @@ enum InstallOutcome {
   needsPermission,
 }
 
+/// 发现新版后要不要自动在后台下载。
+enum AutoDownloadMode {
+  /// 只提醒，由用户自己点下载。
+  off,
+
+  /// 只在不计流量的网络下自动下（默认）。
+  wifi,
+
+  /// 移动网络也自动下，会消耗流量。
+  always,
+}
+
 /// 更新包下载任务的阶段。没有任务时 [AppUpdater.task] 为 null。
 enum UpdatePhase {
   downloading,
@@ -98,9 +110,11 @@ abstract interface class AppUpdater {
   Future<bool> autoCheckEnabled();
   Future<void> setAutoCheckEnabled(bool enabled);
 
-  /// 「Wi-Fi 下自动下载新版本」开关（默认开）。
-  Future<bool> autoDownloadEnabled();
-  Future<void> setAutoDownloadEnabled(bool enabled);
+  /// 自动下载新版本的方式（默认 [AutoDownloadMode.wifi]）。
+  Future<AutoDownloadMode> autoDownloadMode();
+
+  /// 改了马上生效：不再允许的静默下载就地暂停（留着已下的部分），重新允许的接着下。
+  Future<void> setAutoDownloadMode(AutoDownloadMode mode);
 
   /// 当前的下载任务，没有则为 null。
   ValueListenable<UpdateTask?> get task;
@@ -109,7 +123,7 @@ abstract interface class AppUpdater {
   /// 校验不过的文件会删掉，绝不会变成 [UpdatePhase.ready]。
   Future<void> startDownload(AppRelease release);
 
-  /// 静默下载：只在不计流量的网络下进行。开始了返回 true；不该自动下载时返回 false，由界面改为提示用户。
+  /// 静默下载：按 [autoDownloadMode] 决定当前网络下不下。开始了返回 true；不该自动下载时返回 false，由界面改为提示用户。
   Future<bool> startSilentDownload(AppRelease release);
 
   /// 接上没下完的任务（启动时、回到书笺时调用）。出错只记诊断。

@@ -25,6 +25,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from app_version import app_version
+
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "build" / "dist"
 BUILT = ROOT / "build" / "app" / "outputs" / "flutter-apk" / "app-release.apk"
@@ -100,10 +102,10 @@ def main() -> None:
     parser.add_argument("--notes-file", default="", help="可选：更新说明文件路径，会写入 site/latest.json")
     args = parser.parse_args()
     notes = Path(args.notes_file).read_text(encoding="utf-8") if args.notes_file else ""
-    m = re.search(r"^version:\s*([0-9.]+)\+(\d+)", (ROOT / "pubspec.yaml").read_text(encoding="utf-8"), re.M)
-    if not m:
-        die("pubspec.yaml 里读不到 version")
-    version, code = m.group(1), m.group(2)
+    try:
+        version, code = app_version()
+    except ValueError as e:
+        die(str(e))
     if DIST.exists():
         shutil.rmtree(DIST)
     DIST.mkdir(parents=True)

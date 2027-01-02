@@ -15,6 +15,11 @@ val keyProps = Properties().apply {
     if (f.exists()) f.reader(Charsets.UTF_8).use { load(it) }
 }
 
+// 版本号第四位：pub 只认三段，单独写在 pubspec.yaml 的 shujian_patch（打包脚本读同一处，见 tools/app_version.py）。
+val shujianPatch = Regex("(?m)^shujian_patch:\\s*(\\d+)\\s*$")
+    .find(rootProject.file("../pubspec.yaml").readText())?.groupValues?.get(1)?.toInt()
+    ?: throw GradleException("pubspec.yaml 里读不到 shujian_patch")
+
 android {
     namespace = "com.shujian.shujian"
     compileSdk = flutter.compileSdkVersion
@@ -49,7 +54,7 @@ android {
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
         // flag during build.
         versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        versionName = flutter.versionName + if (shujianPatch > 0) ".$shujianPatch" else ""
 
     }
 

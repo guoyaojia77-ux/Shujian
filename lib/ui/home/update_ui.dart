@@ -11,6 +11,7 @@ import '../theme/tokens.dart';
 import '../widgets/error_dialog.dart';
 import '../widgets/glass_sheet.dart';
 import '../widgets/shujian_toast.dart';
+import '../widgets/segmented_section.dart';
 import '../../l10n/l10n.dart';
 
 int _percent(UpdateTask t) {
@@ -18,7 +19,7 @@ int _percent(UpdateTask t) {
   return total > 0 ? (t.received * 100 ~/ total).clamp(0, 100) : 0;
 }
 
-/// 设置面板里的「软件更新」：一行「检查更新 · 当前版本 / 下载进度」，「自动检查」和「自动下载」两个开关。
+/// 设置面板里的「软件更新」：一行「检查更新 · 当前版本 / 下载进度」，一个「自动检查」开关；下面是「自动下载新版本」三选一。
 class UpdateSettingsSection extends StatefulWidget {
   final AppUpdater updater;
   const UpdateSettingsSection({super.key, required this.updater});
@@ -30,7 +31,7 @@ class UpdateSettingsSection extends StatefulWidget {
 class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
   String? _version;
   bool? _auto;
-  bool? _autoDownload;
+  AutoDownloadMode? _autoDownload;
   bool _checking = false;
 
   @override
@@ -43,7 +44,7 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
     try {
       final v = await widget.updater.currentVersion();
       final a = await widget.updater.autoCheckEnabled();
-      final d = await widget.updater.autoDownloadEnabled();
+      final d = await widget.updater.autoDownloadMode();
       if (mounted) {
         setState(() {
           _version = v;
@@ -97,13 +98,15 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
     }
   }
 
-  Future<void> _setAutoDownload(bool v) async {
+  Future<void> _setAutoDownload(AutoDownloadMode v) async {
+    final before = _autoDownload;
+    if (before == null || before == v) return;
     setState(() => _autoDownload = v);
     try {
-      await widget.updater.setAutoDownloadEnabled(v);
+      await widget.updater.setAutoDownloadMode(v);
     } catch (e, st) {
       if (!mounted) return;
-      setState(() => _autoDownload = !v);
+      setState(() => _autoDownload = before);
       await showErrorSheet(context, source: context.l.errSaveAutoDownload, error: e, stackTrace: st);
     }
   }
@@ -118,8 +121,9 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
   @override
   Widget build(BuildContext context) {
     final tok = Tok.of(context);
+    final mode = _autoDownload;
     // 用 Material 当底色：开关行的水波纹画在它上面，不会被底色盖住
-    return Material(
+    final checkCard = Material(
       color: tok.fill2.withValues(alpha: tok.dark ? 0.65 : 0.78),
       shape: Fx.squircle(16),
       clipBehavior: Clip.antiAlias,
@@ -177,17 +181,41 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
             value: _auto ?? true,
             onChanged: _auto == null ? null : _setAuto,
           ),
-          SwitchListTile(
-            key: const ValueKey('settings_auto_download'),
-            contentPadding: const EdgeInsets.fromLTRB(14, 0, 8, 4),
-            dense: true,
-            title: Text(context.l.autoDownloadUpdates, style: TextStyle(color: tok.label, fontSize: 14.5)),
-            subtitle: Text(context.l.autoDownloadHint, style: tok.microStyle.copyWith(color: tok.label3)),
-            value: _autoDownload ?? true,
-            onChanged: _autoDownload == null ? null : _setAutoDownload,
-          ),
         ],
       ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        checkCard,
+        if (mode != null) ...[
+          const SizedBox(height: 16),
+          SegmentedSection<AutoDownloadMode>(
+            icon: Icons.download_rounded,
+            title: context.l.autoDownloadUpdates,
+            keyPrefix: 'settings_auto_download',
+            options: AutoDownloadMode.values,
+            value: mode,
+            labelOf: (m) => switch (m) {
+              AutoDownloadMode.off => context.l.autoDownloadOff,
+              AutoDownloadMode.wifi => context.l.autoDownloadWifi,
+              AutoDownloadMode.always => context.l.autoDownloadAlways,
+            },
+            nameOf: (m) => m.name,
+            onSelect: _setAutoDownload,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            switch (mode) {
+              AutoDownloadMode.off => context.l.autoDownloadOffHint,
+              AutoDownloadMode.wifi => context.l.autoDownloadWifiHint,
+              AutoDownloadMode.always => context.l.autoDownloadAlwaysHint,
+            },
+            style: tok.microStyle.copyWith(color: tok.label3),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -360,11 +388,14 @@ class _UpdateSheetState extends State<_UpdateSheet> {
                 style: tok.microStyle.copyWith(color: tok.label3)),
           ],
           const SizedBox(height: 14),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 220),
-            child: SingleChildScrollView(
-              child: Text(r.notes.isEmpty ? context.l.noReleaseNotes : r.notes,
-                  style: TextStyle(fontSize: 14, height: 1.6, color: tok.label2)),
+          // 屏幕矮时让更新说明缩短（里面能滚），按钮始终在屏幕里
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 220),
+              child: SingleChildScrollView(
+                child: Text(r.notes.isEmpty ? context.l.noReleaseNotes : r.notes,
+                    style: TextStyle(fontSize: 14, height: 1.6, color: tok.label2)),
+              ),
             ),
           ),
           const SizedBox(height: 16),

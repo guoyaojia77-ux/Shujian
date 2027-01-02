@@ -9,6 +9,7 @@ import 'package:shujian/contracts/update.dart';
 import 'package:shujian/diagnostics/file_diagnostics.dart';
 import 'package:shujian/net/http_download.dart';
 import 'package:shujian/ui/dev/fake_services.dart';
+import 'package:shujian/update/background_download.dart';
 import 'package:shujian/update/github_updater.dart';
 
 class _FakePlatform implements UpdatePlatform {
@@ -27,9 +28,8 @@ class _FakePlatform implements UpdatePlatform {
     return installResult;
   }
 
-  bool metered = false;
   @override
-  Future<bool> isMetered() async => metered;
+  Future<NetworkKind> network() async => NetworkKind.unmetered;
 
   List<String> abis = const ['arm64-v8a', 'armeabi-v7a', 'armeabi'];
   @override
@@ -103,6 +103,14 @@ void main() {
       expect(compareVersions('0.2.0', '0.10.0'), lessThan(0));
       expect(compareVersions('1.0', '1.0.0'), 0);
       expect(compareVersions('0.1.1+5', '0.1.1+1'), 0); // 构建号不参与
+    });
+    test('第四位是小号更新：0.2.6 → 0.2.6.1 → 0.2.7', () {
+      expect(compareVersions('0.2.6.1', '0.2.6'), greaterThan(0));
+      expect(compareVersions('0.2.6.1', '0.2.5'), greaterThan(0));
+      expect(compareVersions('0.2.6.10', '0.2.6.9'), greaterThan(0));
+      expect(compareVersions('0.2.7', '0.2.6.9'), greaterThan(0));
+      expect(compareVersions('0.2.6.1', '0.2.6.1'), 0);
+      expect(parseRelease(_release('v0.2.6.1')).version, '0.2.6.1');
     });
     test('看不懂的版本号直接报错，不当成 0', () {
       expect(() => parseVersion('v-beta'), throwsFormatException);

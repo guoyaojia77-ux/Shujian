@@ -64,8 +64,8 @@ abstract interface class UpdatePlatform {
   /// 这台手机能跑的处理器架构，最合适的在前（安卓 Build.SUPPORTED_ABIS，如 arm64-v8a）。
   Future<List<String>> supportedAbis();
 
-  /// 当前网络是否计流量（移动网络、手机热点等）。没联网也算，反正下不了。
-  Future<bool> isMetered();
+  /// 当前网络：没联网、计流量（移动网络、手机热点等）、不计流量。
+  Future<NetworkKind> network();
 }
 
 /// 取「最新发布」的原始 JSON，测试里可以换成假的。
@@ -150,7 +150,8 @@ class GitHubUpdater implements AppUpdater {
     now: now,
     download: download,
     newCancelToken: newCancelToken,
-    isMetered: platform.isMetered,
+    pauseToken: (t) => (t as _CancelToken).cancel(keepPartial: true),
+    network: platform.network,
     isNewer: (r) async => compareVersions(r.version, await platform.currentVersion()) > 0,
     findDownloaded: findDownloaded,
     partialSize: (r) async {
@@ -163,9 +164,9 @@ class GitHubUpdater implements AppUpdater {
   @override
   ValueListenable<UpdateTask?> get task => _background.task;
   @override
-  Future<bool> autoDownloadEnabled() => _background.autoEnabled();
+  Future<AutoDownloadMode> autoDownloadMode() => _background.mode();
   @override
-  Future<void> setAutoDownloadEnabled(bool enabled) => _background.setAutoEnabled(enabled);
+  Future<void> setAutoDownloadMode(AutoDownloadMode mode) => _background.setMode(mode);
   @override
   Future<void> startDownload(AppRelease release) => _background.start(release, silent: false);
   @override
@@ -249,7 +250,7 @@ class GitHubUpdater implements AppUpdater {
 
     for (final url in candidates) {
       if (token.isCancelled) {
-        await dropPart();
+        if (!token.keepPartial) await dropPart();
         throw UpdateCancelledException();
       }
       await beforeSource?.call();
@@ -268,7 +269,7 @@ class GitHubUpdater implements AppUpdater {
           return await part.rename(dest.path);
         } catch (e) {
           if (token.isCancelled || e is UpdateCancelledException) {
-            await dropPart();
+            if (!token.keepPartial) await dropPart();
             throw UpdateCancelledException();
           }
           if (e is UpdateVerifyError) {
@@ -312,10 +313,18 @@ class _CancelToken implements UpdateDownloadCancel, DownloadCancel {
   @override
   bool get isCancelled => _cancelled;
 
+  /// 取消后半截文件留不留。
+  bool keepPartial = false;
+
   @override
-  void cancel() {
-    if (_cancelled) return;
+  void cancel({bool keepPartial = false}) {
+    if (_cancelled) {
+      // 先暂停、后取消：以取消为准
+      if (!keepPartial) this.keepPartial = false;
+      return;
+    }
     _cancelled = true;
+    this.keepPartial = keepPartial;
     for (final a in List.of(_actions)) {
       a();
     }
@@ -460,9 +469,8 @@ class AndroidUpdatePlatform implements UpdatePlatform {
   Future<List<String>> supportedAbis() async => await _channel.invokeListMethod<String>('abis') ?? const [];
 
   @override
-  Future<bool> isMetered() async {
-    final r = await _channel.invokeMethod<bool>('isMetered');
-    if (r == null) throw StateError('系统没有返回网络是否计流量');
-    return r;
+  Future<NetworkKind> network() async {
+    final r = await _channel.invokeMethod<String>('network');
+    return NetworkKind.values.asNameMap()[r] ?? (throw StateError('系统返回了没见过的网络状态：$r'));
   }
 }

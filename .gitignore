@@ -54,3 +54,6 @@ android/.gradle/
 android/local.properties
 android/key.properties
 *.jks
+
+# Python 脚本的编译缓存
+__pycache__/

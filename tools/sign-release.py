@@ -17,6 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from app_version import app_version
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -66,9 +68,10 @@ def cert_digest(store: str, pw_env: str, alias: str | None, env: dict) -> str:
 
 def check_version(src: str) -> None:
     """包的版本必须等于 pubspec.yaml 的版本：防止把上一次构建剩下的旧包签了发出去。"""
-    m = re.search(r"^version:\s*([0-9.]+)\+(\d+)", (ROOT / "pubspec.yaml").read_text(encoding="utf-8"), re.M)
-    if not m:
-        die("pubspec.yaml 里读不到 version")
+    try:
+        version, code = app_version()
+    except ValueError as e:
+        die(str(e))
     sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or ""
     aapts = sorted((Path(sdk) / "build-tools").glob("*/aapt*"))
     aapts = [a for a in aapts if a.name in ("aapt", "aapt.exe")]
@@ -79,8 +82,8 @@ def check_version(src: str) -> None:
     b = re.search(r"versionCode='(\d+)' versionName='([^']+)'", out)
     if not b:
         die(f"读不到 {src} 的版本：{out[:300]}")
-    if (b.group(2), b.group(1)) != (m.group(1), m.group(2)):
-        die(f"包的版本是 {b.group(2)}+{b.group(1)}，pubspec.yaml 是 {m.group(1)}+{m.group(2)}：这多半是上次构建剩下的旧包，先重新 flutter build apk --release")
+    if (b.group(2), b.group(1)) != (version, code):
+        die(f"包的版本是 {b.group(2)}+{b.group(1)}，pubspec.yaml 是 {version}+{code}：这多半是上次构建剩下的旧包，先重新 flutter build apk --release")
 
 
 def main() -> None:

@@ -366,8 +366,13 @@
 {"k": "currentVersion", "p": "version:String", "zh": "当前版本 {version}", "en": "Current version {version}", "ja": "現在のバージョン {version}"}
 {"k": "autoCheckUpdates", "zh": "自动检查更新", "en": "Check for updates automatically", "ja": "アップデートを自動確認"}
 {"k": "autoCheckHint", "zh": "打开书笺时，一天最多查一次 GitHub；连不上时改试第三方镜像", "en": "When Shujian opens, checks GitHub at most once a day; tries third-party mirrors if GitHub is unreachable", "ja": "書箋を開いたとき、1 日 1 回まで GitHub を確認します。接続できないときは第三者のミラーを試します"}
-{"k": "autoDownloadUpdates", "zh": "Wi-Fi 下自动下载新版本", "en": "Download new versions on Wi-Fi", "ja": "Wi-Fi で新しいバージョンを自動ダウンロード"}
-{"k": "autoDownloadHint", "zh": "在后台下好再提醒你安装；用流量时只提醒，不下载", "en": "Downloads in the background, then reminds you to install; on mobile data it only notifies you", "ja": "バックグラウンドでダウンロードしてからお知らせします。モバイル通信では通知のみです"}
+{"k": "autoDownloadUpdates", "zh": "自动下载新版本", "en": "Auto-download new versions", "ja": "新しいバージョンの自動ダウンロード"}
+{"k": "autoDownloadOff", "zh": "关闭", "en": "Off", "ja": "オフ"}
+{"k": "autoDownloadWifi", "zh": "仅 Wi-Fi", "en": "Wi-Fi only", "ja": "Wi-Fi のみ"}
+{"k": "autoDownloadAlways", "zh": "任何网络", "en": "Any network", "ja": "すべての回線"}
+{"k": "autoDownloadOffHint", "zh": "发现新版只提醒，由你自己点下载", "en": "Only notifies you about new versions; you start the download yourself", "ja": "新しいバージョンはお知らせのみ。ダウンロードは自分で開始します"}
+{"k": "autoDownloadWifiHint", "zh": "连着 Wi-Fi 时在后台下好再提醒你安装；用流量时只提醒，不下载", "en": "On Wi-Fi, downloads in the background, then reminds you to install; on mobile data it only notifies you", "ja": "Wi-Fi 接続時はバックグラウンドでダウンロードしてからお知らせします。モバイル通信では通知のみです"}
+{"k": "autoDownloadAlwaysHint", "zh": "Wi-Fi 和移动网络都会自动下载；用移动网络会消耗流量，一个安装包约 40 MB", "en": "Downloads on both Wi-Fi and mobile data; on mobile data each package uses about 40 MB", "ja": "Wi-Fi とモバイル通信の両方で自動ダウンロードします。モバイル通信では 1 回約 40 MB を消費します"}
 {"k": "errSaveAutoDownload", "zh": "保存自动下载新版本", "en": "Save auto-download setting", "ja": "自動ダウンロードの設定の保存"}
 {"k": "updateReadyToast", "p": "version:String", "zh": "新版本 {version} 已下载好", "en": "Version {version} is ready to install", "ja": "バージョン {version} の準備ができました"}
 {"k": "updateRowDownloading", "p": "version:String,percent:int", "zh": "正在后台下载 {version} · {percent}%", "en": "Downloading {version} in background · {percent}%", "ja": "{version} をダウンロード中 · {percent}%"}

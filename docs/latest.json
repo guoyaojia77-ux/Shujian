@@ -1,31 +1,31 @@
 {
-  "tag_name": "v0.2.6",
-  "html_url": "https://github.com/guoyaojia77-ux/Shujian/releases/tag/v0.2.6",
-  "body": "· 新增：连着 Wi-Fi 时，新版本会在后台自动下好，校验通过后再提醒你安装，看书时不打扰。用流量时只提醒、不下载。不想自动下，可以在设置里关掉「Wi-Fi 下自动下载新版本」。\n· 改进：下载更新时关掉面板也会继续；断线或重开书笺后从断点接着下，不用从头来。离开书笺太久，系统可能会暂停下载，回来会接着下。\n· 这次从旧版本升级，仍是原来的下载方式：请开着更新面板等它下完，装好之后的更新才会在后台下载。\n· 安装包：一般手机下 -arm64-v8a.apk；不确定就下 -all.apk 通用包。从旧版本覆盖安装，书和便签都还在。",
+  "tag_name": "v0.2.6.1",
+  "html_url": "https://github.com/guoyaojia77-ux/Shujian/releases/tag/v0.2.6.1",
+  "body": "· 改进：「自动下载新版本」改成三选一：关闭、仅 Wi-Fi（默认）、任何网络。选「任何网络」时移动网络也会自动下载，一个安装包约 40 MB。0.2.6 里设过的开关会保留。改了马上生效：正在用流量自动下载时改回「仅 Wi-Fi」，会停下并留着已下的部分，以后接着下。\n· 修复：屏幕小、横屏时，设置面板下面的内容显示不全，现在可以上下滚动。\n· 从 0.2.5 或更早的版本升级：还是旧的下载方式，请开着更新面板等它下完；装好之后的更新才会在后台下载。\n· 安装包：一般手机下 -arm64-v8a.apk；不确定就下 -all.apk 通用包。从旧版本覆盖安装，书和便签都还在。",
   "assets": [
     {
-      "name": "shujian-0.2.6-all.apk",
+      "name": "shujian-0.2.6.1-all.apk",
       "size": 101528198,
-      "digest": "sha256:9c0bd93c99bc830ddf376265c7d23dd4f7b8174eccdfa8660d13ac5b5a785792",
-      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6/shujian-0.2.6-all.apk"
+      "digest": "sha256:ad747318dbd2bb728f74d55d21676391e66aea7ccbca2cf7050fbcac2696c6f8",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6.1/shujian-0.2.6.1-all.apk"
     },
     {
-      "name": "shujian-0.2.6-arm64-v8a.apk",
+      "name": "shujian-0.2.6.1-arm64-v8a.apk",
       "size": 39083746,
-      "digest": "sha256:4b78ca5a9a763c1d8aded2bc62a4ccbc7744c8b64e48755298608ae499da5530",
-      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6/shujian-0.2.6-arm64-v8a.apk"
+      "digest": "sha256:9a7a1d5a4169ebdbfe2371e633fb01e730f85daa7bee50c5c16d5884beb19052",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6.1/shujian-0.2.6.1-arm64-v8a.apk"
     },
     {
-      "name": "shujian-0.2.6-armeabi-v7a.apk",
+      "name": "shujian-0.2.6.1-armeabi-v7a.apk",
       "size": 33095406,
-      "digest": "sha256:59d93a84416f696f3aaf2816392bef45900d7ab71757c739e9e9334461714447",
-      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6/shujian-0.2.6-armeabi-v7a.apk"
+      "digest": "sha256:8082a158515c368eeefca516359873925139fedd7efb150c4fb9212e089f0bff",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6.1/shujian-0.2.6.1-armeabi-v7a.apk"
     },
     {
-      "name": "shujian-0.2.6-x86_64.apk",
+      "name": "shujian-0.2.6.1-x86_64.apk",
       "size": 40988368,
-      "digest": "sha256:0dff72ef1c61763a29b9da874202b8130101990fa090dfb8c319ca9dfd9364a3",
-      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6/shujian-0.2.6-x86_64.apk"
+      "digest": "sha256:20f467d1b77f21bd0b990a1b707fa9539898ade80e49654fa5ff098445a6d958",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6.1/shujian-0.2.6.1-x86_64.apk"
     }
   ]
 }
