@@ -3,6 +3,8 @@
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 /// 一个可下载的新版本。
 class AppRelease {
   /// 版本号，如 `0.1.1`（已去掉 tag 前面的 v）。
@@ -42,7 +44,41 @@ enum InstallOutcome {
   needsPermission,
 }
 
-/// 下载取消令牌（界面持有，点「取消」时调 [cancel]）。
+/// 更新包下载任务的阶段。没有任务时 [AppUpdater.task] 为 null。
+enum UpdatePhase {
+  downloading,
+
+  /// 停在半路，已下的部分留着，可以接着下。[UpdateTask.error] 有值说明是出错停的，没有则是在等 Wi-Fi 或等用户继续。
+  paused,
+
+  /// 已下载好并通过校验，可以安装。
+  ready,
+}
+
+/// 更新包下载任务的一份快照。任务在后台跑，和界面开没开着无关。
+class UpdateTask {
+  final AppRelease release;
+  final UpdatePhase phase;
+  final int received;
+  final int? total;
+
+  /// 只有 [UpdatePhase.ready] 时有值。
+  final File? apk;
+  final Object? error;
+  final StackTrace? stack;
+
+  const UpdateTask({
+    required this.release,
+    required this.phase,
+    this.received = 0,
+    this.total,
+    this.apk,
+    this.error,
+    this.stack,
+  });
+}
+
+/// 下载取消令牌（下载实现内部用）。
 abstract interface class UpdateDownloadCancel {
   void cancel();
 }
@@ -62,15 +98,28 @@ abstract interface class AppUpdater {
   Future<bool> autoCheckEnabled();
   Future<void> setAutoCheckEnabled(bool enabled);
 
-  /// 新建一个下载取消令牌。
-  UpdateDownloadCancel newCancelToken();
+  /// 「Wi-Fi 下自动下载新版本」开关（默认开）。
+  Future<bool> autoDownloadEnabled();
+  Future<void> setAutoDownloadEnabled(bool enabled);
 
-  /// 下载安装包并校验（大小、sha256）。校验不过就删掉文件并抛错，绝不交给安装器。
-  Future<File> download(
-    AppRelease release, {
-    required void Function(int received, int? total) onProgress,
-    required UpdateDownloadCancel cancel,
-  });
+  /// 当前的下载任务，没有则为 null。
+  ValueListenable<UpdateTask?> get task;
+
+  /// 用户点了下载：在后台下载并校验（大小、sha256），什么网络都下。停下时完成，不抛错，结果看 [task]。
+  /// 校验不过的文件会删掉，绝不会变成 [UpdatePhase.ready]。
+  Future<void> startDownload(AppRelease release);
+
+  /// 静默下载：只在不计流量的网络下进行。开始了返回 true；不该自动下载时返回 false，由界面改为提示用户。
+  Future<bool> startSilentDownload(AppRelease release);
+
+  /// 接上没下完的任务（启动时、回到书笺时调用）。出错只记诊断。
+  Future<void> resumeDownload();
+
+  /// 取消下载并删掉已下的部分；这个版本以后不再自动下载。
+  Future<void> cancelDownload();
+
+  /// 现在该不该提示「新版已下载好」：同一版本一天最多一次，返回 true 就算提示过了。
+  Future<bool> takeReadyNotice();
 
   /// 交给系统安装器。
   Future<InstallOutcome> install(File apk);

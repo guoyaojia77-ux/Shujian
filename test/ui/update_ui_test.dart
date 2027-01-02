@@ -4,10 +4,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shujian/contracts/services.dart';
+import 'package:shujian/ui/app_shell.dart';
 import 'package:shujian/ui/dev/fake_services.dart';
 import 'package:shujian/ui/home/settings_sheet.dart';
 import 'package:shujian/ui/home/update_ui.dart';
 import 'package:shujian/ui/theme/tokens.dart';
+import 'package:shujian/ui/widgets/shujian_toast.dart';
 
 class _FakeUpdater implements AppUpdater {
   AppRelease? latest;
@@ -28,19 +30,47 @@ class _FakeUpdater implements AppUpdater {
   }
 
   @override
-  Future<AppRelease?> autoCheck() async => null;
+  Future<AppRelease?> autoCheck() async => autoFound;
   @override
   Future<bool> autoCheckEnabled() async => auto;
   @override
   Future<void> setAutoCheckEnabled(bool enabled) async => auto = enabled;
   @override
-  UpdateDownloadCancel newCancelToken() => _Token();
+  final ValueNotifier<UpdateTask?> task = ValueNotifier(null);
+  bool autoDownload = true;
+  bool silentAllowed = true;
+  bool noticeDue = true;
+  int resumes = 0, cancels = 0;
+  AppRelease? autoFound;
+  void emit(UpdatePhase phase, {int received = 5, Object? error}) => task.value = UpdateTask(
+      release: _release, phase: phase, received: received, total: 10, error: error,
+      apk: phase == UpdatePhase.ready ? File('${dir.path}/x.apk') : null);
+
   @override
-  Future<File> download(AppRelease release,
-      {required void Function(int, int?) onProgress, required UpdateDownloadCancel cancel}) async {
-    onProgress(5, 10);
-    onProgress(10, 10);
-    return File('${dir.path}/x.apk')..writeAsBytesSync([1]);
+  Future<bool> autoDownloadEnabled() async => autoDownload;
+  @override
+  Future<void> setAutoDownloadEnabled(bool enabled) async => autoDownload = enabled;
+  @override
+  Future<void> startDownload(AppRelease release) async => emit(UpdatePhase.downloading);
+  @override
+  Future<bool> startSilentDownload(AppRelease release) async {
+    if (silentAllowed) emit(UpdatePhase.downloading);
+    return silentAllowed;
+  }
+
+  @override
+  Future<void> resumeDownload() async => resumes++;
+  @override
+  Future<void> cancelDownload() async {
+    cancels++;
+    task.value = null;
+  }
+
+  @override
+  Future<bool> takeReadyNotice() async {
+    final due = noticeDue && task.value?.phase == UpdatePhase.ready;
+    if (due) noticeDue = false;
+    return due;
   }
 
   @override
@@ -48,11 +78,6 @@ class _FakeUpdater implements AppUpdater {
     installed.add(apk.path);
     return InstallOutcome.started;
   }
-}
-
-class _Token implements UpdateDownloadCancel {
-  @override
-  void cancel() {}
 }
 
 final _release = AppRelease(
@@ -144,8 +169,144 @@ void main() {
     expect(find.text('修了这个，加了那个'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('update_primary')));
     await tester.pumpAndSettle();
+    expect(u.installed, isEmpty);
+    u.emit(UpdatePhase.ready, received: 10);
+    await tester.pumpAndSettle();
     expect(u.installed, hasLength(1));
     expect(find.textContaining('已交给系统安装器'), findsOneWidget);
+  });
+
+  testWidgets('下载中关掉面板：任务照旧，设置里看得到进度；再点开接着看，下好后不会自己弹安装器', (tester) async {
+    final env = FakeAppEnv.empty();
+    addTearDown(env.store.dispose);
+    final u = _FakeUpdater(tmp)..latest = _release;
+    await _openSettings(tester, _withUpdater(env, u));
+    await tester.tap(find.byKey(const ValueKey('settings_check_update')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('update_primary')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('后台下载'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('update_sheet')), findsNothing);
+    expect(u.cancels, 0);
+    expect(find.text('正在后台下载 0.1.1 · 50%'), findsOneWidget);
+    u.emit(UpdatePhase.ready, received: 10);
+    await tester.pumpAndSettle();
+    expect(find.text('0.1.1 已下载好，点这里安装'), findsOneWidget);
+    expect(u.installed, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('settings_check_update')));
+    await tester.pumpAndSettle();
+    expect(u.checks, 1, reason: '已经下好，不用再联网查');
+    await tester.tap(find.byKey(const ValueKey('update_primary')));
+    await tester.pumpAndSettle();
+    expect(u.installed, hasLength(1));
+  });
+
+  testWidgets('面板开着时下载出错：弹原话，并能从断点继续；取消会真的取消', (tester) async {
+    final env = FakeAppEnv.empty();
+    addTearDown(env.store.dispose);
+    final u = _FakeUpdater(tmp)..latest = _release;
+    await _openSettings(tester, _withUpdater(env, u));
+    await tester.tap(find.byKey(const ValueKey('settings_check_update')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('update_primary')));
+    await tester.pumpAndSettle();
+    u.emit(UpdatePhase.paused, error: const HttpException('Connection closed while receiving data'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Connection closed while receiving data'), findsWidgets);
+    Navigator.of(tester.element(find.byKey(const ValueKey('update_sheet'))), rootNavigator: true).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('继续下载'), findsOneWidget);
+    await tester.tap(find.text('继续下载'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('update_secondary')));
+    await tester.pumpAndSettle();
+    expect(u.cancels, 1);
+    expect(find.text('下载并安装'), findsOneWidget);
+  });
+
+  testWidgets('「Wi-Fi 下自动下载」开关会存下来', (tester) async {
+    final env = FakeAppEnv.empty();
+    addTearDown(env.store.dispose);
+    final u = _FakeUpdater(tmp);
+    await _openSettings(tester, _withUpdater(env, u));
+    await tester.tap(find.byKey(const ValueKey('settings_auto_download')));
+    await tester.pumpAndSettle();
+    expect(u.autoDownload, isFalse);
+  });
+
+  group('主界面的更新提示', () {
+    // 主页有常驻的环境动画，永远等不到「静止」，只能按固定时长推进
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> openShell(WidgetTester tester, _FakeUpdater u) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      addTearDown(ShujianToast.dismiss);
+      final env = FakeAppEnv.empty();
+      addTearDown(env.store.dispose);
+      await tester.pumpWidget(AppScope(
+        services: _withUpdater(env, u),
+        child: MaterialApp(theme: ShujianTheme.light, home: const AppShell()),
+      ));
+      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
+    }
+
+    testWidgets('能静默下载就不出声，下好才提示', (tester) async {
+      final u = _FakeUpdater(tmp)..autoFound = _release;
+      await openShell(tester, u);
+      expect(u.resumes, 1);
+      expect(find.textContaining('0.1.1'), findsNothing);
+      u.emit(UpdatePhase.ready, received: 10);
+      await settle(tester);
+      expect(find.text('新版本 0.1.1 已下载好'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      await settle(tester);
+    });
+
+    testWidgets('不该自动下载时，照旧提示有新版', (tester) async {
+      final u = _FakeUpdater(tmp)
+        ..autoFound = _release
+        ..silentAllowed = false;
+      await openShell(tester, u);
+      expect(find.text('书笺有新版本 0.1.1'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      await settle(tester);
+    });
+
+    testWidgets('看书时下好了不打扰，回到主界面再提示', (tester) async {
+      final u = _FakeUpdater(tmp)..autoFound = _release;
+      await openShell(tester, u);
+      final nav = Navigator.of(tester.element(find.byType(AppShell)));
+      nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('正在看书'))));
+      await settle(tester);
+      u.emit(UpdatePhase.ready, received: 10);
+      await settle(tester);
+      expect(find.text('新版本 0.1.1 已下载好'), findsNothing);
+      nav.pop();
+      await settle(tester);
+      expect(find.text('新版本 0.1.1 已下载好'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      await settle(tester);
+    });
+
+    testWidgets('从后台回到书笺时接着下', (tester) async {
+      final u = _FakeUpdater(tmp);
+      await openShell(tester, u);
+      final before = u.resumes;
+      for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused,
+          AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await settle(tester);
+      expect(u.resumes, before + 1);
+    });
   });
 
   testWidgets('检查失败：弹错误面板，带上原话', (tester) async {

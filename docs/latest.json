@@ -1,31 +1,31 @@
 {
-  "tag_name": "v0.2.5",
-  "html_url": "https://github.com/guoyaojia77-ux/Shujian/releases/tag/v0.2.5",
-  "body": "· 修复：有的 EPUB 打不开，报「XML parsing error … Comment must not contain '--'」（例如中华书局版《聊斋志异》）。同样的原因还会让个别 FB2 书少掉后半本、个别插图不显示，也一并修好。\n· 已经导入、只显示灰色封面的这类书：更新后可以直接打开。想补上封面和作者，把书删掉再导入一次即可。\n· 修复：个别排版不规范的章节，没翻到过时搜索会漏掉后面的内容。\n· 在浏览器里下载 MOBI 后找不到书笺的，请更新到这一版：早先的 0.2.4 测试包没有这个入口，又和正式版版本号相同，所以一直收不到更新提示。\n· 安装包：一般手机下 -arm64-v8a.apk；不确定就下 -all.apk 通用包。从旧版本覆盖安装，书和便签都还在。",
+  "tag_name": "v0.2.6",
+  "html_url": "https://github.com/guoyaojia77-ux/Shujian/releases/tag/v0.2.6",
+  "body": "· 新增：连着 Wi-Fi 时，新版本会在后台自动下好，校验通过后再提醒你安装，看书时不打扰。用流量时只提醒、不下载。不想自动下，可以在设置里关掉「Wi-Fi 下自动下载新版本」。\n· 改进：下载更新时关掉面板也会继续；断线或重开书笺后从断点接着下，不用从头来。离开书笺太久，系统可能会暂停下载，回来会接着下。\n· 这次从旧版本升级，仍是原来的下载方式：请开着更新面板等它下完，装好之后的更新才会在后台下载。\n· 安装包：一般手机下 -arm64-v8a.apk；不确定就下 -all.apk 通用包。从旧版本覆盖安装，书和便签都还在。",
   "assets": [
     {
-      "name": "shujian-0.2.5-all.apk",
-      "size": 101331590,
-      "digest": "sha256:1d547f7cc10c841b58f4a02f9b1b5ec757731d6208a65e088f08ceab53de99bc",
-      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.5/shujian-0.2.5-all.apk"
+      "name": "shujian-0.2.6-all.apk",
+      "size": 101528198,
+      "digest": "sha256:9c0bd93c99bc830ddf376265c7d23dd4f7b8174eccdfa8660d13ac5b5a785792",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6/shujian-0.2.6-all.apk"
     },
     {
-      "name": "shujian-0.2.5-arm64-v8a.apk",
-      "size": 39018210,
-      "digest": "sha256:612218bd4dc05b64af577abab797123e346e9d047a6f5419c52f5dfbac7ae169",
-      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.5/shujian-0.2.5-arm64-v8a.apk"
+      "name": "shujian-0.2.6-arm64-v8a.apk",
+      "size": 39083746,
+      "digest": "sha256:4b78ca5a9a763c1d8aded2bc62a4ccbc7744c8b64e48755298608ae499da5530",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6/shujian-0.2.6-arm64-v8a.apk"
     },
     {
-      "name": "shujian-0.2.5-armeabi-v7a.apk",
-      "size": 33029870,
-      "digest": "sha256:5b73a0314d443f35e58f9ff020376add8aba7a9d18517f57cd532e599da77925",
-      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.5/shujian-0.2.5-armeabi-v7a.apk"
+      "name": "shujian-0.2.6-armeabi-v7a.apk",
+      "size": 33095406,
+      "digest": "sha256:59d93a84416f696f3aaf2816392bef45900d7ab71757c739e9e9334461714447",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6/shujian-0.2.6-armeabi-v7a.apk"
     },
     {
-      "name": "shujian-0.2.5-x86_64.apk",
-      "size": 40922832,
-      "digest": "sha256:5b605f6059c74147a8a023700d50383d4b84a5a4e1e7a6f468e4511b1007ed52",
-      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.5/shujian-0.2.5-x86_64.apk"
+      "name": "shujian-0.2.6-x86_64.apk",
+      "size": 40988368,
+      "digest": "sha256:0dff72ef1c61763a29b9da874202b8130101990fa090dfb8c319ca9dfd9364a3",
+      "browser_download_url": "https://github.com/guoyaojia77-ux/Shujian/releases/download/v0.2.6/shujian-0.2.6-x86_64.apk"
     }
   ]
 }

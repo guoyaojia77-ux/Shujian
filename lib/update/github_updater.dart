@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -16,6 +17,7 @@ import '../contracts/diagnostics.dart';
 import '../contracts/repositories.dart';
 import '../contracts/update.dart';
 import '../net/http_download.dart';
+import 'background_download.dart';
 
 /// 发布仓库（GitHub 用户名/仓库名）。
 const String kReleaseRepo = 'guoyaojia77-ux/Shujian';
@@ -61,6 +63,9 @@ abstract interface class UpdatePlatform {
 
   /// 这台手机能跑的处理器架构，最合适的在前（安卓 Build.SUPPORTED_ABIS，如 arm64-v8a）。
   Future<List<String>> supportedAbis();
+
+  /// 当前网络是否计流量（移动网络、手机热点等）。没联网也算，反正下不了。
+  Future<bool> isMetered();
 }
 
 /// 取「最新发布」的原始 JSON，测试里可以换成假的。
@@ -73,6 +78,15 @@ typedef FileDownloader = Future<void> Function(
   required void Function(int received, int? total) onProgress,
   required DownloadCancel cancel,
 });
+
+/// 默认下载函数：文件已有半截就接着下。
+Future<void> downloadResumable(
+  Uri url,
+  File dest, {
+  required void Function(int received, int? total) onProgress,
+  required DownloadCancel cancel,
+}) =>
+    downloadToFile(url, dest, onProgress: onProgress, cancel: cancel, resume: true);
 
 class GitHubUpdater implements AppUpdater {
   final String repo;
@@ -93,7 +107,7 @@ class GitHubUpdater implements AppUpdater {
     DateTime Function()? now,
   })  : platform = platform ?? const AndroidUpdatePlatform(),
         fetchLatest = fetchLatest ?? fetchGitHubLatestRelease,
-        downloader = downloader ?? downloadToFile,
+        downloader = downloader ?? downloadResumable,
         now = now ?? DateTime.now;
 
   @override
@@ -128,66 +142,157 @@ class GitHubUpdater implements AppUpdater {
     }
   }
 
-  @override
   UpdateDownloadCancel newCancelToken() => _CancelToken();
 
+  late final BackgroundUpdateDownload _background = BackgroundUpdateDownload(
+    settings: settings,
+    diagnostics: diagnostics,
+    now: now,
+    download: download,
+    newCancelToken: newCancelToken,
+    isMetered: platform.isMetered,
+    isNewer: (r) async => compareVersions(r.version, await platform.currentVersion()) > 0,
+    findDownloaded: findDownloaded,
+    partialSize: (r) async {
+      final part = _partOf(await _apkFile(r));
+      return await part.exists() ? await part.length() : 0;
+    },
+    clearFiles: () async => _removePackages(await platform.downloadDir()),
+  );
+
   @override
+  ValueListenable<UpdateTask?> get task => _background.task;
+  @override
+  Future<bool> autoDownloadEnabled() => _background.autoEnabled();
+  @override
+  Future<void> setAutoDownloadEnabled(bool enabled) => _background.setAutoEnabled(enabled);
+  @override
+  Future<void> startDownload(AppRelease release) => _background.start(release, silent: false);
+  @override
+  Future<bool> startSilentDownload(AppRelease release) => _background.startSilent(release);
+  @override
+  Future<void> resumeDownload() => _background.resume();
+  @override
+  Future<void> cancelDownload() => _background.cancel();
+  @override
+  Future<bool> takeReadyNotice() => _background.takeReadyNotice();
+
+  Future<File> _apkFile(AppRelease r) async =>
+      File(p.join((await platform.downloadDir()).path, 'shujian-${r.version}.apk'));
+
+  /// 没下完、没校验的都叫 .part；叫 .apk 的一定校验过。
+  File _partOf(File apk) => File('${apk.path}.part');
+
+  /// 删掉下载目录里的安装包和半截文件，[keep] 除外。只认自己起的名字。
+  Future<void> _removePackages(Directory dir, {Set<String> keep = const {}}) async {
+    if (!await dir.exists()) return;
+    await for (final f in dir.list()) {
+      final name = p.basename(f.path);
+      if (f is File && !keep.contains(name) && RegExp(r'^shujian-.*\.apk(\.part)?$').hasMatch(name)) await f.delete();
+    }
+  }
+
+  Future<void> _verify(AppRelease release, File f) async {
+    final size = await f.length();
+    if (release.apkSize != null && size != release.apkSize) {
+      throw UpdateVerifyError('安装包大小不对：应为 ${release.apkSize} 字节，实际 $size 字节');
+    }
+    if (release.sha256 != null) {
+      final digest = (await sha256.bind(f.openRead()).first).toString();
+      if (digest != release.sha256) {
+        throw UpdateVerifyError('安装包校验不通过：sha256 应为 ${release.sha256}，实际 $digest');
+      }
+    }
+  }
+
+  /// 之前下好的安装包：重新校验一遍才算数，对不上就删掉。
+  Future<File?> findDownloaded(AppRelease release) async {
+    final apk = await _apkFile(release);
+    if (!await apk.exists()) return null;
+    try {
+      await _verify(release, apk);
+      return apk;
+    } on UpdateVerifyError catch (e, st) {
+      diagnostics.record(DiagLevel.warning, 'update', '之前下好的安装包对不上，重新下载', error: e, stack: st);
+      await apk.delete();
+      return null;
+    }
+  }
+
+  /// 下载安装包并校验（大小、sha256），按候选源依次尝试。
+  /// 断线留着半截，换源和下次都接着下；取消或校验不过就删掉，绝不交给安装器。
+  /// [beforeSource] 在每个源开始前调用，抛错就整个停下（半截保留）。
   Future<File> download(
     AppRelease release, {
     required void Function(int received, int? total) onProgress,
     required UpdateDownloadCancel cancel,
+    Future<void> Function()? beforeSource,
   }) async {
     final token = cancel is _CancelToken ? cancel : (throw ArgumentError('取消令牌要用 newCancelToken() 创建'));
     final dir = await platform.downloadDir();
     await dir.create(recursive: true);
-    final dest = File(p.join(dir.path, 'shujian-${release.version}.apk'));
+    final dest = await _apkFile(release);
+    final part = _partOf(dest);
     final candidates = apkDownloadCandidates(release.apkUrl);
     final failures = <String>[];
+    var verifyFailed = false;
+    // 没有摘要就没法确认接起来的文件是好的，只能每次从头下
+    final canResume = release.sha256 != null;
 
-    Future<void> clean() async {
-      if (await dest.exists()) {
-        try {
-          await dest.delete();
-        } catch (_) {}
-      }
+    Future<void> dropPart() async {
+      if (await part.exists()) await part.delete();
     }
 
-    await clean();
+    await _removePackages(dir, keep: {p.basename(dest.path), p.basename(part.path)});
+    final done = await findDownloaded(release);
+    if (done != null) return done;
+
     for (final url in candidates) {
       if (token.isCancelled) {
-        await clean();
+        await dropPart();
         throw UpdateCancelledException();
       }
-      try {
-        await downloader(url, dest, onProgress: onProgress, cancel: token);
-        if (token.isCancelled) throw UpdateCancelledException();
-        final size = await dest.length();
-        if (release.apkSize != null && size != release.apkSize) {
-          throw StateError('安装包大小不对：应为 ${release.apkSize} 字节，实际 $size 字节');
-        }
-        if (release.sha256 != null) {
-          final digest = (await sha256.bind(dest.openRead()).first).toString();
-          if (digest != release.sha256) {
-            throw StateError('安装包校验不通过：sha256 应为 ${release.sha256}，实际 $digest');
+      await beforeSource?.call();
+      // 接着旧半截下完却对不上，可能是旧半截坏了：同一个源从头再来一次，不冤枉它
+      for (var fresh = false;; fresh = true) {
+        var offset = 0;
+        try {
+          if (!canResume || fresh) await dropPart();
+          if (await part.exists()) offset = await part.length();
+          if (release.apkSize == null || offset != release.apkSize) {
+            await downloader(url, part, onProgress: onProgress, cancel: token);
           }
+          if (token.isCancelled) throw UpdateCancelledException();
+          await _verify(release, part);
+          if (token.isCancelled) throw UpdateCancelledException();
+          return await part.rename(dest.path);
+        } catch (e) {
+          if (token.isCancelled || e is UpdateCancelledException) {
+            await dropPart();
+            throw UpdateCancelledException();
+          }
+          if (e is UpdateVerifyError) {
+            await dropPart();
+            if (offset > 0) continue;
+            verifyFailed = true;
+          }
+          if (!canResume) await dropPart();
+          if (candidates.length == 1) rethrow;
+          failures.add('$url => $e');
+          break;
         }
-        if (token.isCancelled) throw UpdateCancelledException();
-        return dest;
-      } on UpdateCancelledException {
-        await clean();
-        rethrow;
-      } catch (e) {
-        await clean();
-        if (token.isCancelled) throw UpdateCancelledException();
-        if (candidates.length == 1) rethrow;
-        failures.add('$url => $e');
       }
     }
-    throw StateError('所有更新下载源均失败：${failures.join('；')}');
+    final message = '所有更新下载源均失败：${failures.join('；')}';
+    throw verifyFailed ? UpdateVerifyError(message) : StateError(message);
   }
 
   @override
   Future<InstallOutcome> install(File apk) async {
+    if (!await apk.exists()) {
+      _background.markFileLost();
+      throw StateError('安装包不在了（可能被系统清理缓存时删掉），请重新下载：${apk.path}');
+    }
     final r = await platform.install(apk.path);
     switch (r) {
       case 'started':
@@ -353,4 +458,11 @@ class AndroidUpdatePlatform implements UpdatePlatform {
 
   @override
   Future<List<String>> supportedAbis() async => await _channel.invokeListMethod<String>('abis') ?? const [];
+
+  @override
+  Future<bool> isMetered() async {
+    final r = await _channel.invokeMethod<bool>('isMetered');
+    if (r == null) throw StateError('系统没有返回网络是否计流量');
+    return r;
+  }
 }

@@ -2,6 +2,8 @@
     <!-- 联网只用于三处：本机回环 127.0.0.1（阅读引擎的本地服务）、用户点下载字体、检查与下载软件更新（可在设置里关掉自动检查）。
          不上传任何用户数据。 -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 自动下载新版本前，看当前是不是 Wi-Fi（计流量的网络不自动下） -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- 软件内更新：把下载好的新版安装包交给系统安装器（每次都要用户在系统界面确认） -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- 便签长图「存到相册」：安卓 10 起存相册不要权限；9 及以下要这个写存储权限，用的时候才问 -->

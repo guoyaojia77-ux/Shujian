@@ -75,10 +75,16 @@ class _AppShellState extends State<AppShell> {
   final Queue<IntakeBatch> _intakeQueue = Queue<IntakeBatch>();
   bool _processingIntake = false;
 
+  AppUpdater? _updater;
+  AppRelease? _availableNotice; // 查到新版、但没有静默下载，等主界面在最前时提示
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex.clamp(0, _tabCount - 1);
+    // 离开书笺太久，系统会冻住进程、断掉下载；回来接着下
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_updater?.resumeDownload()));
   }
 
   @override
@@ -92,37 +98,76 @@ class _AppShellState extends State<AppShell> {
         _onIntakeBatch,
         onError: _onIntakeError,
       );
+      _updater?.task.removeListener(_flushUpdateNotices);
+      _updater = services.updater?..task.addListener(_flushUpdateNotices);
+      _availableNotice = null;
       _scheduleAutoUpdateCheck(services);
+    }
+    // 从阅读页、设置面板等回到主界面时这里会再走一遍：补上刚才没打扰用户的更新提示
+    if (ModalRoute.isCurrentOf(context) ?? true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _flushUpdateNotices());
     }
   }
 
   /// 启动后自动检查更新（开关和「一天一次」由 updater 自己管；出错只记诊断，不打扰）。
-  /// 等首屏稳定几秒再查，不跟启动抢资源。
+  /// 等首屏稳定几秒再查，不跟启动抢资源。能静默下载就不出声，下好了再提示。
   void _scheduleAutoUpdateCheck(AppServices services) {
     final updater = services.updater;
     if (updater == null) return;
     Future<void>.delayed(const Duration(seconds: 3), () async {
+      if (!mounted || !identical(_boundServices, services)) return;
+      await updater.resumeDownload();
       final release = await updater.autoCheck();
-      if (release == null || !mounted || !identical(_boundServices, services)) return;
-      String? current;
-      try {
-        current = await updater.currentVersion();
-      } catch (_) {
-        current = null; // 读不到当前版本也照样提示新版，面板里就不写「当前」那一行
-      }
-      if (!mounted) return;
-      ShujianToast.show(
-        context,
-        message: context.l.updateAvailable(release.version),
-        actionLabel: context.l.view,
-        duration: const Duration(seconds: 8),
-        onAction: () => showUpdateSheet(context, updater: updater, release: release, currentVersion: current),
-      );
+      if (release == null || await updater.startSilentDownload(release)) return;
+      if (!mounted || !identical(_boundServices, services)) return;
+      _availableNotice = release;
+      await _flushUpdateNotices();
     });
+  }
+
+  /// 更新提示只在主界面就是最前页面时才弹：看书时不打扰，等回来再说。
+  Future<void> _flushUpdateNotices() async {
+    final updater = _updater;
+    bool canShow() => mounted && identical(_updater, updater) && (ModalRoute.of(context)?.isCurrent ?? true);
+    if (updater == null || !canShow()) return;
+    final task = updater.task.value;
+    // 用户已经自己点了下载，就不用再告诉他有新版
+    if (task?.phase == UpdatePhase.downloading) _availableNotice = null;
+    final ready = task?.phase == UpdatePhase.ready ? task!.release : null;
+    final AppRelease release;
+    final String Function(String version) message;
+    if (ready != null) {
+      if (!await updater.takeReadyNotice()) return;
+      if (!mounted || !canShow()) return;
+      release = ready;
+      message = context.l.updateReadyToast;
+    } else if (_availableNotice != null) {
+      release = _availableNotice!;
+      message = context.l.updateAvailable;
+    } else {
+      return;
+    }
+    _availableNotice = null;
+    String? current;
+    try {
+      current = await updater.currentVersion();
+    } catch (_) {
+      current = null; // 读不到当前版本也照样提示新版，面板里就不写「当前」那一行
+    }
+    if (!mounted) return;
+    ShujianToast.show(
+      context,
+      message: message(release.version),
+      actionLabel: context.l.view,
+      duration: const Duration(seconds: 8),
+      onAction: () => showUpdateSheet(context, updater: updater, release: release, currentVersion: current),
+    );
   }
 
   @override
   void dispose() {
+    _updater?.task.removeListener(_flushUpdateNotices);
+    _lifecycle.dispose();
     _intakeSub?.cancel();
     _intakeQueue.clear();
     super.dispose();

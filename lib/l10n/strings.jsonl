@@ -366,6 +366,19 @@
 {"k": "currentVersion", "p": "version:String", "zh": "当前版本 {version}", "en": "Current version {version}", "ja": "現在のバージョン {version}"}
 {"k": "autoCheckUpdates", "zh": "自动检查更新", "en": "Check for updates automatically", "ja": "アップデートを自動確認"}
 {"k": "autoCheckHint", "zh": "打开书笺时，一天最多查一次 GitHub；连不上时改试第三方镜像", "en": "When Shujian opens, checks GitHub at most once a day; tries third-party mirrors if GitHub is unreachable", "ja": "書箋を開いたとき、1 日 1 回まで GitHub を確認します。接続できないときは第三者のミラーを試します"}
+{"k": "autoDownloadUpdates", "zh": "Wi-Fi 下自动下载新版本", "en": "Download new versions on Wi-Fi", "ja": "Wi-Fi で新しいバージョンを自動ダウンロード"}
+{"k": "autoDownloadHint", "zh": "在后台下好再提醒你安装；用流量时只提醒，不下载", "en": "Downloads in the background, then reminds you to install; on mobile data it only notifies you", "ja": "バックグラウンドでダウンロードしてからお知らせします。モバイル通信では通知のみです"}
+{"k": "errSaveAutoDownload", "zh": "保存自动下载新版本", "en": "Save auto-download setting", "ja": "自動ダウンロードの設定の保存"}
+{"k": "updateReadyToast", "p": "version:String", "zh": "新版本 {version} 已下载好", "en": "Version {version} is ready to install", "ja": "バージョン {version} の準備ができました"}
+{"k": "updateRowDownloading", "p": "version:String,percent:int", "zh": "正在后台下载 {version} · {percent}%", "en": "Downloading {version} in background · {percent}%", "ja": "{version} をダウンロード中 · {percent}%"}
+{"k": "updateRowPaused", "p": "version:String,percent:int", "zh": "{version} 下载暂停在 {percent}%，点这里继续", "en": "{version} paused at {percent}%; tap to continue", "ja": "{version} は {percent}% で一時停止中。タップで再開"}
+{"k": "updateRowReady", "p": "version:String", "zh": "{version} 已下载好，点这里安装", "en": "{version} is downloaded; tap to install", "ja": "{version} をダウンロード済み。タップでインストール"}
+{"k": "downloadKeepsGoing", "zh": "关掉这个面板也会继续下。离开书笺太久可能被系统暂停，回来会接着下。", "en": "It keeps going after you close this panel. Android may pause it while you're away from Shujian; it picks up when you return.", "ja": "このパネルを閉じても続きます。書箋から離れると一時停止することがありますが、戻ると続きから再開します。"}
+{"k": "downloadPausedAt", "p": "size:String", "zh": "下载已暂停，已下 {size}，可以接着下。用移动网络继续会消耗流量。", "en": "Paused at {size}; you can continue from here. Continuing on mobile data uses your allowance.", "ja": "{size} で一時停止中。続きから再開できます。モバイル通信では通信量を消費します。"}
+{"k": "downloadInBackground", "zh": "后台下载", "en": "Hide", "ja": "バックグラウンドへ"}
+{"k": "continueDownload", "zh": "继续下载", "en": "Continue", "ja": "再開"}
+{"k": "updateReadyVerified", "zh": "已下载好，大小和 sha256 都核对过。", "en": "Downloaded; size and sha256 verified.", "ja": "ダウンロード済み。サイズと sha256 を確認しました。"}
+{"k": "updateReadySizeOnly", "zh": "已下载好。这次发布没有校验摘要，只核对了文件大小。", "en": "Downloaded. This release has no checksum, so only the file size was verified.", "ja": "ダウンロード済み。チェックサムがないため、ファイルサイズだけを確認しました。"}
 {"k": "errDownloadUpdate", "zh": "下载新版本", "en": "Download new version", "ja": "新しいバージョンのダウンロード"}
 {"k": "errInstallUpdate", "zh": "安装新版本", "en": "Install new version", "ja": "新しいバージョンのインストール"}
 {"k": "updateNoDigest", "zh": "这次发布没有提供校验摘要，下载后只核对文件大小。", "en": "This release has no checksum, so only the file size will be verified.", "ja": "このリリースにはチェックサムがないため、ファイルサイズだけを確認します。"}

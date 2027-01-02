@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Environment
@@ -75,6 +77,21 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         receive(intent)
+    }
+
+    /** 当前网络是否计流量；没联网也返回 true。开着 VPN 时看它底下的真实网络：
+     *  很多代理软件没声明自己不计流量，系统会把 VPN 一律当成计流量，连着 Wi-Fi 也会误判。 */
+    private fun isMetered(): Boolean {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val active = cm.getNetworkCapabilities(cm.activeNetwork) ?: return true
+        if (!active.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
+            return !active.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        @Suppress("DEPRECATION")
+        return cm.allNetworks.mapNotNull { cm.getNetworkCapabilities(it) }.none {
+            !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        }
     }
 
     private fun urisOf(intent: Intent?): List<Uri> {
@@ -343,6 +360,11 @@ class MainActivity : FlutterActivity() {
                     result.error("version_failed", "${e.javaClass.simpleName}: ${e.message}", null)
                 }
                 "abis" -> result.success(Build.SUPPORTED_ABIS.toList())
+                "isMetered" -> try {
+                    result.success(isMetered())
+                } catch (e: Exception) {
+                    result.error("network_failed", "${e.javaClass.simpleName}: ${e.message}", null)
+                }
                 "install" -> {
                     val path = call.argument<String>("path")
                     val file = path?.let { File(it) }

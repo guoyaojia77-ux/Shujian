@@ -373,6 +373,19 @@ abstract class L10n {
   String currentVersion(String version);
   String get autoCheckUpdates;
   String get autoCheckHint;
+  String get autoDownloadUpdates;
+  String get autoDownloadHint;
+  String get errSaveAutoDownload;
+  String updateReadyToast(String version);
+  String updateRowDownloading(String version, int percent);
+  String updateRowPaused(String version, int percent);
+  String updateRowReady(String version);
+  String get downloadKeepsGoing;
+  String downloadPausedAt(String size);
+  String get downloadInBackground;
+  String get continueDownload;
+  String get updateReadyVerified;
+  String get updateReadySizeOnly;
   String get errDownloadUpdate;
   String get errInstallUpdate;
   String get updateNoDigest;
@@ -1202,6 +1215,32 @@ class L10nZh extends L10n {
   String get autoCheckUpdates => '自动检查更新';
   @override
   String get autoCheckHint => '打开书笺时，一天最多查一次 GitHub；连不上时改试第三方镜像';
+  @override
+  String get autoDownloadUpdates => 'Wi-Fi 下自动下载新版本';
+  @override
+  String get autoDownloadHint => '在后台下好再提醒你安装；用流量时只提醒，不下载';
+  @override
+  String get errSaveAutoDownload => '保存自动下载新版本';
+  @override
+  String updateReadyToast(String version) => '新版本 ${version} 已下载好';
+  @override
+  String updateRowDownloading(String version, int percent) => '正在后台下载 ${version} · ${percent}%';
+  @override
+  String updateRowPaused(String version, int percent) => '${version} 下载暂停在 ${percent}%，点这里继续';
+  @override
+  String updateRowReady(String version) => '${version} 已下载好，点这里安装';
+  @override
+  String get downloadKeepsGoing => '关掉这个面板也会继续下。离开书笺太久可能被系统暂停，回来会接着下。';
+  @override
+  String downloadPausedAt(String size) => '下载已暂停，已下 ${size}，可以接着下。用移动网络继续会消耗流量。';
+  @override
+  String get downloadInBackground => '后台下载';
+  @override
+  String get continueDownload => '继续下载';
+  @override
+  String get updateReadyVerified => '已下载好，大小和 sha256 都核对过。';
+  @override
+  String get updateReadySizeOnly => '已下载好。这次发布没有校验摘要，只核对了文件大小。';
   @override
   String get errDownloadUpdate => '下载新版本';
   @override
@@ -2119,6 +2158,32 @@ class L10nEn extends L10n {
   @override
   String get autoCheckHint => 'When Shujian opens, checks GitHub at most once a day; tries third-party mirrors if GitHub is unreachable';
   @override
+  String get autoDownloadUpdates => 'Download new versions on Wi-Fi';
+  @override
+  String get autoDownloadHint => 'Downloads in the background, then reminds you to install; on mobile data it only notifies you';
+  @override
+  String get errSaveAutoDownload => 'Save auto-download setting';
+  @override
+  String updateReadyToast(String version) => 'Version ${version} is ready to install';
+  @override
+  String updateRowDownloading(String version, int percent) => 'Downloading ${version} in background · ${percent}%';
+  @override
+  String updateRowPaused(String version, int percent) => '${version} paused at ${percent}%; tap to continue';
+  @override
+  String updateRowReady(String version) => '${version} is downloaded; tap to install';
+  @override
+  String get downloadKeepsGoing => 'It keeps going after you close this panel. Android may pause it while you\'re away from Shujian; it picks up when you return.';
+  @override
+  String downloadPausedAt(String size) => 'Paused at ${size}; you can continue from here. Continuing on mobile data uses your allowance.';
+  @override
+  String get downloadInBackground => 'Hide';
+  @override
+  String get continueDownload => 'Continue';
+  @override
+  String get updateReadyVerified => 'Downloaded; size and sha256 verified.';
+  @override
+  String get updateReadySizeOnly => 'Downloaded. This release has no checksum, so only the file size was verified.';
+  @override
   String get errDownloadUpdate => 'Download new version';
   @override
   String get errInstallUpdate => 'Install new version';
@@ -3034,6 +3099,32 @@ class L10nJa extends L10n {
   String get autoCheckUpdates => 'アップデートを自動確認';
   @override
   String get autoCheckHint => '書箋を開いたとき、1 日 1 回まで GitHub を確認します。接続できないときは第三者のミラーを試します';
+  @override
+  String get autoDownloadUpdates => 'Wi-Fi で新しいバージョンを自動ダウンロード';
+  @override
+  String get autoDownloadHint => 'バックグラウンドでダウンロードしてからお知らせします。モバイル通信では通知のみです';
+  @override
+  String get errSaveAutoDownload => '自動ダウンロードの設定の保存';
+  @override
+  String updateReadyToast(String version) => 'バージョン ${version} の準備ができました';
+  @override
+  String updateRowDownloading(String version, int percent) => '${version} をダウンロード中 · ${percent}%';
+  @override
+  String updateRowPaused(String version, int percent) => '${version} は ${percent}% で一時停止中。タップで再開';
+  @override
+  String updateRowReady(String version) => '${version} をダウンロード済み。タップでインストール';
+  @override
+  String get downloadKeepsGoing => 'このパネルを閉じても続きます。書箋から離れると一時停止することがありますが、戻ると続きから再開します。';
+  @override
+  String downloadPausedAt(String size) => '${size} で一時停止中。続きから再開できます。モバイル通信では通信量を消費します。';
+  @override
+  String get downloadInBackground => 'バックグラウンドへ';
+  @override
+  String get continueDownload => '再開';
+  @override
+  String get updateReadyVerified => 'ダウンロード済み。サイズと sha256 を確認しました。';
+  @override
+  String get updateReadySizeOnly => 'ダウンロード済み。チェックサムがないため、ファイルサイズだけを確認しました。';
   @override
   String get errDownloadUpdate => '新しいバージョンのダウンロード';
   @override

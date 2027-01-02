@@ -27,6 +27,10 @@ class _FakePlatform implements UpdatePlatform {
     return installResult;
   }
 
+  bool metered = false;
+  @override
+  Future<bool> isMetered() async => metered;
+
   List<String> abis = const ['arm64-v8a', 'armeabi-v7a', 'armeabi'];
   @override
   Future<List<String>> supportedAbis() async => abis;

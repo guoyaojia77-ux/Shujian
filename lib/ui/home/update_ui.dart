@@ -2,7 +2,6 @@
 // 只依赖契约 AppUpdater，不知道新版从哪里来。出错一律用 showErrorSheet 给原话（D-026）。
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -14,7 +13,12 @@ import '../widgets/glass_sheet.dart';
 import '../widgets/shujian_toast.dart';
 import '../../l10n/l10n.dart';
 
-/// 设置面板里的「软件更新」：一行「检查更新 · 当前版本」，一个「自动检查更新」开关。
+int _percent(UpdateTask t) {
+  final total = t.total ?? 0;
+  return total > 0 ? (t.received * 100 ~/ total).clamp(0, 100) : 0;
+}
+
+/// 设置面板里的「软件更新」：一行「检查更新 · 当前版本 / 下载进度」，「自动检查」和「自动下载」两个开关。
 class UpdateSettingsSection extends StatefulWidget {
   final AppUpdater updater;
   const UpdateSettingsSection({super.key, required this.updater});
@@ -26,6 +30,7 @@ class UpdateSettingsSection extends StatefulWidget {
 class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
   String? _version;
   bool? _auto;
+  bool? _autoDownload;
   bool _checking = false;
 
   @override
@@ -38,10 +43,12 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
     try {
       final v = await widget.updater.currentVersion();
       final a = await widget.updater.autoCheckEnabled();
+      final d = await widget.updater.autoDownloadEnabled();
       if (mounted) {
         setState(() {
           _version = v;
           _auto = a;
+          _autoDownload = d;
         });
       }
     } catch (e, st) {
@@ -51,6 +58,12 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
 
   Future<void> _check() async {
     if (_checking) return;
+    // 正在下或已经下好：直接看它，不用再联网查一遍
+    final task = widget.updater.task.value;
+    if (task != null && task.phase != UpdatePhase.paused) {
+      await showUpdateSheet(context, updater: widget.updater, release: task.release, currentVersion: _version);
+      return;
+    }
     setState(() => _checking = true);
     AppRelease? release;
     Object? error;
@@ -84,6 +97,24 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
     }
   }
 
+  Future<void> _setAutoDownload(bool v) async {
+    setState(() => _autoDownload = v);
+    try {
+      await widget.updater.setAutoDownloadEnabled(v);
+    } catch (e, st) {
+      if (!mounted) return;
+      setState(() => _autoDownload = !v);
+      await showErrorSheet(context, source: context.l.errSaveAutoDownload, error: e, stackTrace: st);
+    }
+  }
+
+  String _status(BuildContext context, UpdateTask? t) => switch (t?.phase) {
+        UpdatePhase.downloading => context.l.updateRowDownloading(t!.release.version, _percent(t)),
+        UpdatePhase.paused => context.l.updateRowPaused(t!.release.version, _percent(t)),
+        UpdatePhase.ready => context.l.updateRowReady(t!.release.version),
+        null => _version == null ? context.l.readingVersion : context.l.currentVersion(_version!),
+      };
+
   @override
   Widget build(BuildContext context) {
     final tok = Tok.of(context);
@@ -111,10 +142,13 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
                       children: [
                         Text(context.l.checkUpdates, style: tok.cardTitleStyle.copyWith(fontSize: 15)),
                         const SizedBox(height: 2),
-                        Text(
-                          _version == null ? context.l.readingVersion : context.l.currentVersion(_version!),
-                          key: const ValueKey('settings_current_version'),
-                          style: tok.microStyle.copyWith(color: tok.label3),
+                        ValueListenableBuilder<UpdateTask?>(
+                          valueListenable: widget.updater.task,
+                          builder: (context, task, _) => Text(
+                            _status(context, task),
+                            key: const ValueKey('settings_current_version'),
+                            style: tok.microStyle.copyWith(color: task == null ? tok.label3 : tok.accent),
+                          ),
                         ),
                       ],
                     ),
@@ -143,6 +177,15 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
             value: _auto ?? true,
             onChanged: _auto == null ? null : _setAuto,
           ),
+          SwitchListTile(
+            key: const ValueKey('settings_auto_download'),
+            contentPadding: const EdgeInsets.fromLTRB(14, 0, 8, 4),
+            dense: true,
+            title: Text(context.l.autoDownloadUpdates, style: TextStyle(color: tok.label, fontSize: 14.5)),
+            subtitle: Text(context.l.autoDownloadHint, style: tok.microStyle.copyWith(color: tok.label3)),
+            value: _autoDownload ?? true,
+            onChanged: _autoDownload == null ? null : _setAutoDownload,
+          ),
         ],
       ),
     );
@@ -150,6 +193,7 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
 }
 
 /// 「发现新版本」面板：更新说明 → 下载（进度、可取消）→ 校验 → 交给系统安装器。
+/// 下载任务在 [AppUpdater] 手里，这里只看进度：关掉面板照样下，再打开接着看。
 Future<void> showUpdateSheet(
   BuildContext context, {
   required AppUpdater updater,
@@ -162,7 +206,7 @@ Future<void> showUpdateSheet(
   );
 }
 
-enum _Stage { idle, downloading, ready, needsPermission, installing }
+enum _Stage { idle, downloading, paused, ready, handedOff, needsPermission, installing }
 
 class _UpdateSheet extends StatefulWidget {
   final AppUpdater updater;
@@ -175,72 +219,94 @@ class _UpdateSheet extends StatefulWidget {
 }
 
 class _UpdateSheetState extends State<_UpdateSheet> {
-  _Stage _stage = _Stage.idle;
-  int _received = 0;
-  int? _total;
-  File? _apk;
-  UpdateDownloadCancel? _cancel;
+  /// 安装这一步的状态；还没走到安装时为 null，看下载任务的阶段。
+  _Stage? _installStage;
+
+  /// 在这个面板里点过「下载并安装」：下好就接着装；出错当场弹出来。
+  bool _installWhenReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.updater.task.addListener(_onTask);
+    if (_task?.phase == UpdatePhase.ready) _markNoticed();
+  }
 
   @override
   void dispose() {
-    _cancel?.cancel(); // 面板关了就别在后台接着下
+    widget.updater.task.removeListener(_onTask);
     super.dispose();
   }
 
-  Future<void> _download() async {
-    final cancel = widget.updater.newCancelToken();
-    setState(() {
-      _stage = _Stage.downloading;
-      _received = 0;
-      _total = widget.release.apkSize;
-      _cancel = cancel;
-    });
+  /// 这个版本的下载任务。
+  UpdateTask? get _task {
+    final t = widget.updater.task.value;
+    return t?.release.version == widget.release.version ? t : null;
+  }
+
+  _Stage get _stage =>
+      _installStage ??
+      switch (_task?.phase) {
+        null => _Stage.idle,
+        UpdatePhase.downloading => _Stage.downloading,
+        UpdatePhase.paused => _Stage.paused,
+        UpdatePhase.ready => _Stage.ready,
+      };
+
+  void _onTask() {
+    if (!mounted) return;
+    setState(() {});
+    final t = _task;
+    if (t?.phase == UpdatePhase.ready) {
+      _markNoticed();
+      if (_installWhenReady) {
+        _installWhenReady = false;
+        unawaited(_install());
+      }
+    } else if (t?.phase == UpdatePhase.paused && _installWhenReady) {
+      _installWhenReady = false;
+      if (t!.error != null) {
+        unawaited(showErrorSheet(context, source: context.l.errDownloadUpdate, error: t.error!, stackTrace: t.stack));
+      }
+    }
+  }
+
+  /// 在面板里已经看到「下载好了」，主界面就不用再提示一次。
+  Future<void> _markNoticed() async {
     try {
-      final apk = await widget.updater.download(
-        widget.release,
-        cancel: cancel,
-        onProgress: (r, t) {
-          if (mounted) {
-            setState(() {
-              _received = r;
-              _total = t ?? widget.release.apkSize;
-            });
-          }
-        },
-      );
-      if (!mounted) return;
-      setState(() {
-        _apk = apk;
-        _cancel = null;
-      });
-      await _install();
-    } on UpdateCancelledException {
-      if (mounted) setState(_reset);
+      await widget.updater.takeReadyNotice();
     } catch (e, st) {
-      if (!mounted) return;
-      setState(_reset);
-      await showErrorSheet(context, source: context.l.errDownloadUpdate, error: e, stackTrace: st);
+      if (mounted) await showErrorSheet(context, source: context.l.errDownloadUpdate, error: e, stackTrace: st);
+    }
+  }
+
+  void _download() {
+    _installWhenReady = true;
+    unawaited(widget.updater.startDownload(widget.release));
+  }
+
+  Future<void> _cancelDownload() async {
+    _installWhenReady = false;
+    try {
+      await widget.updater.cancelDownload();
+    } catch (e, st) {
+      if (mounted) await showErrorSheet(context, source: context.l.errDownloadUpdate, error: e, stackTrace: st);
     }
   }
 
   Future<void> _install() async {
-    final apk = _apk;
+    final apk = _task?.apk;
     if (apk == null) return;
-    setState(() => _stage = _Stage.installing);
+    setState(() => _installStage = _Stage.installing);
     try {
       final outcome = await widget.updater.install(apk);
       if (!mounted) return;
-      setState(() => _stage = outcome == InstallOutcome.needsPermission ? _Stage.needsPermission : _Stage.ready);
+      setState(() => _installStage = outcome == InstallOutcome.needsPermission ? _Stage.needsPermission : _Stage.handedOff);
     } catch (e, st) {
       if (!mounted) return;
-      setState(() => _stage = _Stage.ready);
+      setState(() => _installStage = null);
       await showErrorSheet(context, source: context.l.errInstallUpdate, error: e, stackTrace: st);
     }
-  }
-
-  void _reset() {
-    _stage = _Stage.idle;
-    _cancel = null;
   }
 
   String _mb(int bytes) => '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
@@ -249,21 +315,32 @@ class _UpdateSheetState extends State<_UpdateSheet> {
   Widget build(BuildContext context) {
     final tok = Tok.of(context);
     final r = widget.release;
-    final frac = (_total != null && _total! > 0) ? (_received / _total!).clamp(0.0, 1.0) : null;
+    final stage = _stage;
+    final task = _task;
+    final received = task?.received ?? 0;
+    final total = task?.total ?? r.apkSize;
+    final frac = (total != null && total > 0) ? (received / total).clamp(0.0, 1.0) : null;
 
     final String hint;
-    switch (_stage) {
+    switch (stage) {
       case _Stage.idle:
         hint = r.sha256 == null
             ? context.l.updateNoDigest
             : context.l.updateDigestHint;
       case _Stage.downloading:
-        hint = frac == null
-            ? context.l.downloadedSize(_mb(_received))
-            : context.l.downloadedOf(_mb(_received), _mb(_total!));
+        final size = frac == null
+            ? context.l.downloadedSize(_mb(received))
+            : context.l.downloadedOf(_mb(received), _mb(total!));
+        hint = '$size\n${context.l.downloadKeepsGoing}';
+      case _Stage.paused:
+        // 后台出的错没有当场弹窗，在这里给原话
+        final error = task?.error;
+        hint = '${context.l.downloadPausedAt(_mb(received))}${error == null ? '' : '\n$error'}';
       case _Stage.installing:
         hint = context.l.openingInstaller;
       case _Stage.ready:
+        hint = r.sha256 == null ? context.l.updateReadySizeOnly : context.l.updateReadyVerified;
+      case _Stage.handedOff:
         hint = context.l.installerHandedOff;
       case _Stage.needsPermission:
         hint = context.l.installPermissionHint;
@@ -294,7 +371,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
           AnimatedSize(
             duration: Fx.quick,
             curve: Fx.fluid,
-            child: _stage == _Stage.downloading
+            child: stage == _Stage.downloading || stage == _Stage.paused
                 ? Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: ClipRRect(
@@ -312,7 +389,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
           ),
           AnimatedSwitcher(
             duration: Fx.quick,
-            child: Text(hint, key: ValueKey(hint), style: tok.microStyle.copyWith(color: tok.label3, height: 1.5)),
+            child: Text(hint, key: ValueKey(stage), maxLines: 8, overflow: TextOverflow.ellipsis, style: tok.microStyle.copyWith(color: tok.label3, height: 1.5)),
           ),
           const SizedBox(height: 16),
           Row(
@@ -320,11 +397,11 @@ class _UpdateSheetState extends State<_UpdateSheet> {
               Expanded(
                 child: _SheetButton(
                   key: const ValueKey('update_secondary'),
-                  label: _stage == _Stage.downloading ? context.l.cancel : context.l.later,
+                  label: stage == _Stage.downloading ? context.l.cancel : context.l.later,
                   filled: false,
                   onTap: () {
-                    if (_stage == _Stage.downloading) {
-                      _cancel?.cancel();
+                    if (stage == _Stage.downloading) {
+                      _cancelDownload();
                     } else {
                       Navigator.of(context).maybePop();
                     }
@@ -335,17 +412,19 @@ class _UpdateSheetState extends State<_UpdateSheet> {
               Expanded(
                 child: _SheetButton(
                   key: const ValueKey('update_primary'),
-                  label: switch (_stage) {
+                  label: switch (stage) {
                     _Stage.idle => context.l.downloadAndInstall,
-                    _Stage.downloading => context.l.downloading,
+                    _Stage.downloading => context.l.downloadInBackground,
+                    _Stage.paused => context.l.continueDownload,
                     _Stage.installing => context.l.opening,
-                    _Stage.ready || _Stage.needsPermission => context.l.install,
+                    _Stage.ready || _Stage.handedOff || _Stage.needsPermission => context.l.install,
                   },
                   filled: true,
-                  onTap: switch (_stage) {
-                    _Stage.idle => _download,
-                    _Stage.ready || _Stage.needsPermission => _install,
-                    _ => null,
+                  onTap: switch (stage) {
+                    _Stage.idle || _Stage.paused => _download,
+                    _Stage.downloading => () => Navigator.of(context).maybePop(),
+                    _Stage.ready || _Stage.handedOff || _Stage.needsPermission => _install,
+                    _Stage.installing => null,
                   },
                 ),
               ),
